@@ -34,6 +34,17 @@ Voice or text. 2D and 3D explanations. Mac actions only after you say yes. Open 
 
 ## Quickstart
 
+**Install in about a minute:**
+
+1. Download **[Notch.dmg](https://github.com/ArunSiddardha/notch/releases/latest)** and drag Notch into Applications. It is signed and notarised by Apple, so it opens without warnings.
+2. Open it. A short guide in the notch asks for the microphone, screen and clicking permissions, one at a time, and says what still works if you skip one.
+3. **Bring your setup.** Notch finds Claude Code, Hermes, OpenClaw, Codex and Gemini CLI on your Mac and offers their memory, skills and API keys with a switch for each. No Claude Code yet? One click installs it with Anthropic's own installer and signs you in. Answers then use your own Claude plan: no API key needed, no account with us.
+
+Needs macOS 14.2 or later on Apple silicon.
+
+<details>
+<summary>Build from source</summary>
+
 ```bash
 git clone https://github.com/ArunSiddardha/notch.git && cd notch
 brew install xcodegen
@@ -42,7 +53,8 @@ xcodebuild -project Notch.xcodeproj -scheme Notch -derivedDataPath build build
 open build/Build/Products/Debug/Notch.app
 ```
 
-Set your own signing team in `project.yml` (`DEVELOPMENT_TEAM`) first. If [Claude Code](https://claude.com/claude-code) is installed and logged in, Notch uses it straight away: no API key, no account with us. A first-run guide in the notch walks you through the microphone and screen permissions.
+Set your own signing team in `project.yml` (`DEVELOPMENT_TEAM`) first.
+</details>
 
 **Hold Control+Option and talk.** Release to send. Click the notch to type.
 
