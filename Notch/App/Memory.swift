@@ -1,7 +1,7 @@
 //
 //  Memory.swift
 //  Shared memory: Notch reads what the user's other agents already know
-//  (Claude Code's memory files and Hermes Agent's memory), plus its own
+//  (Claude Code's memory files, Hermes Agent's and OpenClaw's), plus its own
 //  notes, so all of them work from the same picture of the user.
 //  Read locally; only a short summary goes into each request.
 //
@@ -32,11 +32,17 @@ enum Memory {
         return FileManager.default.fileExists(atPath: dir) ? dir : nil
     }
 
+    static var openClawUserFile: String? {
+        let f = "\(home)/.openclaw/workspace/USER.md"
+        return FileManager.default.fileExists(atPath: f) ? f : nil
+    }
+
     /// Which sources were found (for Settings).
     static var sources: [String] {
         var s: [String] = []
         if claudeMemoryDir != nil { s.append("Claude Code") }
         if hermesMemoryDir != nil { s.append("Hermes") }
+        if openClawUserFile != nil { s.append("OpenClaw") }
         if FileManager.default.fileExists(atPath: ownFile.path) { s.append("Notch") }
         return s
     }
@@ -72,6 +78,10 @@ enum Memory {
         if let dir = hermesMemoryDir {
             let user = read("\(dir)/USER.md", limit: 1600)
             if !user.isEmpty { parts.append("From Hermes memory (about the user):\n" + user.replacingOccurrences(of: "§", with: "")) }
+        }
+        if let f = openClawUserFile {
+            let user = read(f, limit: 1200)
+            if !user.isEmpty { parts.append("From OpenClaw (about the user):\n" + user) }
         }
         let own = read(ownFile.path, limit: 1500)
         if !own.isEmpty { parts.append("Notch notes:\n" + own) }

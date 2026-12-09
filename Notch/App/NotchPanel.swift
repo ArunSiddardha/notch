@@ -1835,8 +1835,15 @@ struct SettingsView: View {
                 }
             }
             .tint(.orange)
-            Toggle("Use what my other Claude apps remember",
-                   isOn: $settings.useSharedMemory)
+            Toggle(isOn: $settings.useSharedMemory) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Use what my other agents remember")
+                    Text(Memory.sources.isEmpty ? "None found yet: Claude Code, Hermes and OpenClaw are read when present."
+                         : "Found: " + Memory.sources.joined(separator: ", ") + ". Read on this Mac; only a short summary is sent.")
+                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                }
+            }
+            ImportSkillsToggle()
             Button("Forget apps I said \"Always\" to") { Privacy.forgetAllowedApps() }
             Section("Apps agents can use") { ConnectorsSettings() }
             Section("Look") { GlassSetting() }

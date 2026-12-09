@@ -614,6 +614,56 @@ extension AgentsModule {
             let to = dest.appendingPathComponent(name)
             if !fm.fileExists(atPath: to.path) { try? fm.copyItem(at: src.appendingPathComponent(name), to: to) }
         }
+        if importAgentSkills { linkOtherAgentSkills(into: dest) }
+    }
+
+    /// Skills from the user's other agents come along too (on by default; Settings key notch.import.agentSkills):
+    /// Hermes, OpenClaw, Codex, Gemini CLI and the shared ~/.agents standard folder. They nest skills in category folders;
+    /// Claude Code only looks one level deep, so each skill folder is linked in flat (a symlink: nothing copied, always
+    /// current, and agents can't write through it). Earlier sources win on a name clash, and names the user already has in
+    /// ~/.claude/skills or that Notch ships are skipped, so nothing is listed twice.
+    static let otherAgentSkillSources: [(name: String, path: String)] = [
+        ("Hermes", ".hermes/skills"), ("OpenClaw", ".openclaw/skills"), ("Codex", ".codex/skills"),
+        ("Gemini CLI", ".gemini/skills"), ("Agent Skills", ".agents/skills")]
+
+    static var importAgentSkills: Bool {
+        UserDefaults.standard.object(forKey: "notch.import.agentSkills") as? Bool ?? true
+    }
+
+    static func skillFolders(under relative: String) -> [URL] {
+        let fm = FileManager.default
+        let root = fm.homeDirectoryForCurrentUser.appendingPathComponent(relative, isDirectory: true)
+        guard fm.fileExists(atPath: root.path),
+              let walker = fm.enumerator(at: root, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) else { return [] }
+        var found: [URL] = []
+        for case let url as URL in walker {
+            if walker.level > 5 { walker.skipDescendants(); continue }
+            if url.lastPathComponent == "SKILL.md" { found.append(url.deletingLastPathComponent()) }
+            if found.count >= 500 { break }
+        }
+        return found
+    }
+
+    /// "Hermes 165 · OpenClaw 28 · Codex 25" for Settings (only sources that exist).
+    static var otherAgentSkillSummary: String {
+        otherAgentSkillSources.compactMap { src in
+            let n = skillFolders(under: src.path).count
+            return n > 0 ? "\(src.name) \(n)" : nil
+        }.joined(separator: " · ")
+    }
+
+    static func linkOtherAgentSkills(into dest: URL) {
+        let fm = FileManager.default
+        let mine = Set((try? fm.contentsOfDirectory(atPath: fm.homeDirectoryForCurrentUser.appendingPathComponent(".claude/skills").path)) ?? [])
+        var taken = Set((try? fm.contentsOfDirectory(atPath: dest.path)) ?? []).union(mine)
+        for src in otherAgentSkillSources {
+            for dir in skillFolders(under: src.path) {
+                let name = dir.lastPathComponent
+                guard !name.isEmpty, !name.hasPrefix("."), !taken.contains(name) else { continue }
+                taken.insert(name)
+                try? fm.createSymbolicLink(at: dest.appendingPathComponent(name), withDestinationURL: dir)
+            }
+        }
     }
 
     static var jailSettings: [String] {
@@ -622,5 +672,23 @@ extension AgentsModule {
                                                            "hooks": [["type": "command", "command": "/usr/bin/osascript -l JavaScript '\(js)'"]]]]]]
         guard let d = try? JSONSerialization.data(withJSONObject: hook), let str = String(data: d, encoding: .utf8) else { return [] }
         return ["--settings", str]
+    }
+}
+
+
+/// Settings row: bring skills from the user's other agents (Hermes, OpenClaw, Codex, Gemini CLI, ~/.agents) into agent jobs.
+struct ImportSkillsToggle: View {
+    @AppStorage("notch.import.agentSkills") private var on = true
+    @State private var found = ""
+    var body: some View {
+        Toggle(isOn: $on) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Agents use skills from my other agents")
+                Text(found.isEmpty ? "Hermes, OpenClaw, Codex and Gemini CLI skills are linked in when present. Your Claude Code skills always work."
+                     : "Found: \(found). Linked in read-only; your Claude Code skills always work.")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+            }
+        }
+        .task { let s = await Task.detached { AgentsModule.otherAgentSkillSummary }.value; found = s }
     }
 }

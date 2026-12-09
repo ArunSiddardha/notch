@@ -20,6 +20,7 @@ Voice or text. 2D and 3D explanations. Mac actions only after you say yes. Open 
 
 <p align="center">
   <a href="#quickstart">Quickstart</a> ·
+  <a href="USE_CASES.md">Use cases</a> ·
   <a href="#what-it-does">What it does</a> ·
   <a href="#notch-vs-heyclicky">vs HeyClicky</a> ·
   <a href="#it-grows-with-you">Grows with you</a> ·
@@ -55,6 +56,8 @@ Set your own signing team in `project.yml` (`DEVELOPMENT_TEAM`) first. If [Claud
 - **Approves Claude Code from the notch.** When any Claude Code session wants to run a command or edit a file, Allow · Always · Deny slides out of the notch. You also see which sessions are working and which need you.
 - **A real Dynamic Island for the Mac.** Now playing, calendar, timers, reminders, clipboard history, a file shelf, focus, weather, downloads, a teleprompter, notes and more. Turn each module on or off.
 - **Draw on screen and ask.** Press Control+Option+D, circle anything, and ask about it.
+
+**→ [Every use case, with example prompts, and a feature-by-feature checklist against HeyClicky](USE_CASES.md)**
 
 <p align="center">
   <img src="assets/glance.png" width="560" alt="The notch at a glance: time, next event, and Claude Code sessions that need you" /><br/>
@@ -101,13 +104,15 @@ Every explanation with a visual becomes a **lesson** you can replay later, with 
 
 ### Skills included
 
-Background agents come with 17 skills, in [`Notch/Resources/Skills`](Notch/Resources/Skills). Add your own next to them, or let Notch learn them as you go; your existing Claude Code skills work too.
+Background agents come with 25 skills, in [`Notch/Resources/Skills`](Notch/Resources/Skills), and bring your other agents' skills along (see below). Add your own next to them, or let Notch learn them as you go.
 
 | Make things | Your apps (through your own connectors) |
 |---|---|
 | `notch-plan-trip`: day-by-day plan with a map that points at every stop | `notch-gmail`, `notch-outlook`, `notch-google-calendar` |
-| `notch-research-report`: answer first, every source linked and dated | `notch-google-docs`, `notch-google-tasks`, `notch-dropbox` |
-| `notch-website`: one polished page that works offline | `notch-teams`, `notch-linear`, `notch-jira`, `notch-clickup` |
+| `notch-research-report`: answer first, every source linked and dated | `notch-google-docs`, `notch-google-drive`, `notch-google-sheets` |
+| `notch-website`: one polished page that works offline | `notch-google-tasks`, `notch-dropbox`, `notch-notion` |
+| `notch-presentation`: a slide deck that prints to PDF | `notch-slack`, `notch-teams` |
+| `notch-study-guide`: a lesson with diagrams and practice questions | `notch-linear`, `notch-jira`, `notch-asana`, `notch-clickup`, `notch-github` |
 | `notch-browser`: signed-in sites, safely, when a browser tool is connected | `notch-hubspot`, `notch-salesforce` |
 | `notch-connected-apps`: the ground rules every app skill follows | |
 
@@ -115,11 +120,17 @@ Agents never send, post, delete, invite or pay: those actions are blocked, so an
 
 ## One memory with Claude Code and Hermes
 
-You should not have to introduce yourself to every agent you use. Notch reads, on your Mac, what your other agents already know:
+You should not have to introduce yourself, or teach the same skill, to every agent you use. Notch brings in, on your Mac, what your other agents already know:
 
-- **Claude Code**: its memory files, and your sessions, so Notch knows your projects and shows which sessions are working or need you.
-- **[Hermes Agent](https://github.com/NousResearch/hermes-agent)**, if you use it: what Hermes has learned about you, Notch uses too.
-- **Its own notes**, learned as above.
+| From | Memory | Skills for background agents |
+|---|---|---|
+| **Claude Code** | Memory files, plus your sessions and projects | Your `~/.claude/skills`, always |
+| **[Hermes Agent](https://github.com/NousResearch/hermes-agent)** | What Hermes learned about you | Every skill in `~/.hermes/skills` |
+| **OpenClaw** | Your workspace profile | `~/.openclaw/skills` |
+| **Codex**, **Gemini CLI**, the shared `~/.agents` folder | | Their skill folders |
+| **Notch itself** | What it learns as you use it | 25 built in, plus skills it learned |
+
+Skills are linked in read-only, nothing is copied, and a skill you already have is never listed twice. Both imports can be switched off in Settings.
 
 Only a short summary goes with each request. Nothing is copied to a server of ours, because there isn't one.
 
