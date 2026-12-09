@@ -5,7 +5,8 @@
 <h1 align="center">Notch</h1>
 
 <p align="center"><b>An AI that lives in your Mac's notch, sees what you see, explains it by drawing on your screen, and grows with you.</b><br/>
-Voice or text. 2D and 3D explanations. Mac actions only after you say yes. Open source, on your own Claude plan.</p>
+Voice or text. 2D and 3D explanations. Mac actions only after you say yes. Open source, on your own Claude plan.<br/>
+<b>The open-source alternative to HeyClicky.</b></p>
 
 <p align="center">From <a href="https://feynixai.com">Feynix AI</a>. Built to share one memory with the agents you already use: Claude Code and Hermes.</p>
 
@@ -20,6 +21,7 @@ Voice or text. 2D and 3D explanations. Mac actions only after you say yes. Open 
 <p align="center">
   <a href="#quickstart">Quickstart</a> ·
   <a href="#what-it-does">What it does</a> ·
+  <a href="#notch-vs-heyclicky">vs HeyClicky</a> ·
   <a href="#it-grows-with-you">Grows with you</a> ·
   <a href="#one-memory-with-claude-code-and-hermes">Claude Code + Hermes</a> ·
   <a href="#privacy-you-can-check">Privacy</a> ·
@@ -59,6 +61,30 @@ Set your own signing team in `project.yml` (`DEVELOPMENT_TEAM`) first. If [Claud
   <img src="assets/island-done.png" width="560" alt="A background job finished: North Kerala itinerary is ready, Open" />
 </p>
 
+## Notch vs HeyClicky
+
+[HeyClicky](https://heyclicky.com) made "an AI that sees your screen and draws on it" popular, and it is very good. Notch is for people who want that experience open, private and on the plan they already pay for.
+
+| | **Notch** | HeyClicky (as of 1 Dec 2026) |
+|---|---|---|
+| Source code | Open, MIT | Closed (its early open-source version stopped in April 2026) |
+| Price | Free. Uses your own Claude plan or API key | Free tier, then $20/mo Pro or $100/mo Max ($16 / $80 billed yearly) |
+| Usage limits | Whatever your Claude plan allows | One shared monthly allowance for voice and agents |
+| Bring your own key | Yes | No |
+| Where your screen goes | Only to the model you chose. No Notch server | Its cloud, then several AI providers; text summaries of screenshots are kept |
+| Screenshots on disk | Never | n/a (cloud) |
+| Private apps masked before sending | Yes (messages, mail, password managers) | Not documented |
+| Learns new skills and routines from use | Yes, offered for you to keep | Skills from a library, or written on request |
+| Shares memory with Claude Code and Hermes | Yes | Not documented |
+| Approve Claude Code sessions from the notch | Yes | Not documented |
+| Notch modules (media, calendar, timers, clipboard, shelf ...) | Yes, each can be turned on or off | Not documented |
+| Replay past explanations | Yes, with the same drawing and voice | Not documented |
+| Read and change the code and prompts | Yes | No |
+
+**Where HeyClicky is still ahead, honestly:** a Windows app, 100+ app connections with no setup, a Chrome extension, a polished hosted service that works without Claude Code, and weekly releases from a funded team. If that is what you need, use it.
+
+<sub>HeyClicky facts from its website, pricing page and changelog, checked 1 Dec 2026. Notch is not affiliated with HeyClicky or Humansongs, Inc. Notch's push-to-talk and dictation code started from Farza's open-source Clicky (MIT), which we are grateful for.</sub>
+
 ## It grows with you
 
 Most assistants forget you when the chat ends. Notch keeps learning, quietly and cheaply. After a conversation goes quiet, one small background pass (Haiku, about two seconds and a fraction of a cent) keeps what will still matter next month:
@@ -73,7 +99,19 @@ Most assistants forget you when the chat ends. Notch keeps learning, quietly and
 
 Every explanation with a visual becomes a **lesson** you can replay later, with the same drawing and the same voice.
 
-Notch also ships with its own skills for background jobs, in [`Notch/Resources/Skills`](Notch/Resources/Skills): **trip plans with a map that points at every stop**, research reports, websites, and safe ways to work with your email, calendar, documents, work trackers and CRM through the apps you have connected. Skills you teach it sit next to these, and your own Claude Code skills work too.
+### Skills included
+
+Background agents come with 17 skills, in [`Notch/Resources/Skills`](Notch/Resources/Skills). Add your own next to them, or let Notch learn them as you go; your existing Claude Code skills work too.
+
+| Make things | Your apps (through your own connectors) |
+|---|---|
+| `notch-plan-trip`: day-by-day plan with a map that points at every stop | `notch-gmail`, `notch-outlook`, `notch-google-calendar` |
+| `notch-research-report`: answer first, every source linked and dated | `notch-google-docs`, `notch-google-tasks`, `notch-dropbox` |
+| `notch-website`: one polished page that works offline | `notch-teams`, `notch-linear`, `notch-jira`, `notch-clickup` |
+| `notch-browser`: signed-in sites, safely, when a browser tool is connected | `notch-hubspot`, `notch-salesforce` |
+| `notch-connected-apps`: the ground rules every app skill follows | |
+
+Agents never send, post, delete, invite or pay: those actions are blocked, so anything that should go out comes back to you as a draft.
 
 ## One memory with Claude Code and Hermes
 

@@ -1,6 +1,6 @@
 ---
-name: notch-calendar
-description: Use when the task needs the user's calendar (Google Calendar or Outlook through connected apps): what's on, find free time, prepare for a meeting, plan a week around events.
+name: notch-google-calendar
+description: Use when the task needs the user's Google Calendar (for Outlook calendars use notch-outlook): what's on, find free time, prepare for a meeting, plan a week around events.
 ---
 
 # Calendar through the user's connected apps
