@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>checkout · total.ts</title>
+<style>
+html,body{margin:0;height:100%;background:#0E1014;color:#C9D1D9;font-family:-apple-system,'SF Pro Text',system-ui,sans-serif;overflow:hidden}
+.app{position:absolute;inset:44px 0 0 0;display:flex}
+.top{position:absolute;top:0;left:0;right:0;height:44px;display:flex;align-items:center;gap:18px;padding:0 22px;background:#15181E;border-bottom:1px solid #22262E;font-size:13px;color:#8E939C}
+.top b{color:#E6E8EB;font-weight:600}
+.side{width:250px;background:#111318;border-right:1px solid #1D2027;padding:20px 18px;display:flex;flex-direction:column;gap:11px;font-size:14px;color:#8E939C}
+.side .on{color:#E6E8EB;background:#1C2028;margin:0 -10px;padding:5px 10px;border-radius:7px}
+.main{flex:1;display:flex;flex-direction:column}
+.tabs{height:40px;display:flex;align-items:flex-end;gap:2px;padding:0 16px;background:#111318}
+.tab{padding:9px 16px;font-size:13px;border-radius:8px 8px 0 0;color:#8E939C}.tab.on{background:#0E1014;color:#E6E8EB}
+pre{margin:0;padding:22px 30px;font:15px/27px 'SF Mono',ui-monospace,Menlo,monospace;color:#C9D1D9;flex:1}
+.n{display:inline-block;width:34px;color:#4B5260;user-select:none}
+.k{color:#FF7B72}.s{color:#A5D6FF}.f{color:#D2A8FF}.c{color:#6B7280}.t{color:#79C0FF}
+.term{height:190px;border-top:1px solid #1D2027;background:#0B0D11;padding:16px 30px;font:14px/24px 'SF Mono',ui-monospace,monospace}
+.err{color:#FF7B72}.dim{color:#6B7280}
+</style></head><body>
+<div class="top"><b>checkout</b><span>main</span><span style="flex:1"></span><span>npm run dev</span><span style="color:#3FB950">● running</span></div>
+<div class="app">
+<div class="side"><b style="color:#E6E8EB">checkout</b><span>cart.ts</span><span>pay.ts</span><span class="on">total.ts</span><span>tax.ts</span><span>api.ts</span><span>ui/Summary.tsx</span></div>
+<div class="main">
+<div class="tabs"><span class="tab">cart.ts</span><span class="tab on">total.ts</span><span class="tab">tax.ts</span></div>
+<pre><span class="n">1</span><span class="k">import</span> { Item } <span class="k">from</span> <span class="s">'./cart'</span>
+<span class="n">2</span><span class="k">import</span> { formatMoney } <span class="k">from</span> <span class="s">'./ui/money'</span>
+<span class="n">3</span>
+<span class="n">4</span><span class="c">// totals for the checkout page</span>
+<span class="n">5</span><span class="k">const</span> <span class="t">FREE_SHIPPING</span> = <span class="t">50</span>
+<span class="n">6</span>
+<span class="n">7</span><span class="k">export function</span> <span class="f">shipping</span>(sum: <span class="t">number</span>) {
+<span class="n">8</span>  <span class="k">return</span> sum &gt;= <span class="t">FREE_SHIPPING</span> ? <span class="t">0</span> : <span class="t">4.99</span>
+<span class="n">9</span>}
+<span class="n">10</span>
+<span class="n">11</span><span class="c">// price of every item, with tax</span>
+<span class="n">12</span><span class="k">export function</span> <span class="f">total</span>(items: Item[]) {
+<span class="n">13</span>  <span class="k">let</span> sum = <span class="t">0</span>
+<span class="n">14</span>  <span class="k">for</span> (<span class="k">const</span> i <span class="k">of</span> items) sum += i.price
+<span class="n">15</span>  <span class="k">return</span> sum * tax.rate + <span class="f">shipping</span>(sum)
+<span class="n">16</span>}
+<span class="n">17</span>
+<span class="n">18</span><span class="k">export const</span> <span class="f">label</span> = (n: <span class="t">number</span>) =&gt; <span class="f">formatMoney</span>(n)
+</pre>
+<div class="term"><span class="dim">$ npm run dev</span><br><span class="dim">ready on http://localhost:3000</span><br><span class="err">TypeError: Cannot read properties of undefined (reading 'rate')</span><br><span class="dim">    at total (total.ts:15:20)</span><br><span class="dim">    at Summary (ui/Summary.tsx:22:15)</span></div>
+</div></div>
+</body></html>

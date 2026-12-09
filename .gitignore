@@ -23,3 +23,6 @@ tools/
 .claude/
 .agents/
 skills-lock.json
+demo/raw/
+demo/chrome-profile/
+dist/demo/
