@@ -105,6 +105,7 @@ final class AgentsModule: NotchModule {
         let df = DateFormatter(); df.dateFormat = "yyyy-MM-dd HHmm"
         let folder = existing ?? Self.root.appendingPathComponent("\(df.string(from: Date())) \(title)", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        Self.installBundledSkills(into: folder)
         var job = AgentJob(goal: brief, title: title, folder: folder)
         job.step = "Planning…"
         job.access = Connectors.shared.summary
@@ -601,6 +602,20 @@ struct ConnectorsSettings: View {
 extension AgentsModule {
     /// The jail: a check that runs before every file write (even when the user's Claude runs in bypass mode) and
     /// refuses any path outside the agent's own folder. Without it an agent could write anywhere on the Mac.
+    /// Notch's own skills (trip plans with a pointing map, research, websites, email, calendar, docs, trackers, CRM)
+    /// ship in the app and are copied into each job's .claude/skills, where Claude Code finds them as project skills.
+    /// The user's global ~/.claude/skills is never touched; a skill already in the folder is left as it is.
+    static func installBundledSkills(into folder: URL) {
+        guard let src = Bundle.main.resourceURL?.appendingPathComponent("Skills", isDirectory: true) else { return }
+        let fm = FileManager.default
+        let dest = folder.appendingPathComponent(".claude/skills", isDirectory: true)
+        try? fm.createDirectory(at: dest, withIntermediateDirectories: true)
+        for name in (try? fm.contentsOfDirectory(atPath: src.path)) ?? [] where name.hasPrefix("notch-") {
+            let to = dest.appendingPathComponent(name)
+            if !fm.fileExists(atPath: to.path) { try? fm.copyItem(at: src.appendingPathComponent(name), to: to) }
+        }
+    }
+
     static var jailSettings: [String] {
         guard let js = Bundle.main.url(forResource: "agent-jail", withExtension: "js")?.path else { return [] }
         let hook: [String: Any] = ["hooks": ["PreToolUse": [["matcher": "Write|Edit|MultiEdit|NotebookEdit",

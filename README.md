@@ -73,6 +73,8 @@ Most assistants forget you when the chat ends. Notch keeps learning, quietly and
 
 Every explanation with a visual becomes a **lesson** you can replay later, with the same drawing and the same voice.
 
+Notch also ships with its own skills for background jobs, in [`Notch/Resources/Skills`](Notch/Resources/Skills): **trip plans with a map that points at every stop**, research reports, websites, and safe ways to work with your email, calendar, documents, work trackers and CRM through the apps you have connected. Skills you teach it sit next to these, and your own Claude Code skills work too.
+
 ## One memory with Claude Code and Hermes
 
 You should not have to introduce yourself to every agent you use. Notch reads, on your Mac, what your other agents already know:

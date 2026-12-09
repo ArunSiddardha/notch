@@ -110,6 +110,7 @@
 		D9A6F2AE4830D436640F5A2B /* ActionLogModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECB5BAA58B3701ACC6B0BB44 /* ActionLogModule.swift */; };
 		D9CDF3B0B8F00C05331CE14D /* TeleprompterModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF003D45D0EA6E14285284AC /* TeleprompterModule.swift */; };
 		D9D15300A1B06A475E2405E2 /* NotchExpand.swift in Sources */ = {isa = PBXBuildFile; fileRef = B70C43739D2A0D506CED40B7 /* NotchExpand.swift */; };
+		DB520F3BA31DFB04A890909E /* Skills in Resources */ = {isa = PBXBuildFile; fileRef = 18CEEB71B131C7111CC0FA26 /* Skills */; };
 		E02F6251373B082CD23121D5 /* AssemblyAIStreamingTranscriptionProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = C703157DEF3683C56227D15C /* AssemblyAIStreamingTranscriptionProvider.swift */; };
 		E79E58CD36C3829A703FA8E4 /* kit3d.js in Resources */ = {isa = PBXBuildFile; fileRef = D39F5694070195DEE360A696 /* kit3d.js */; };
 		F04105E619FB6AE161574CA7 /* DrawMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E05A031CB1D0045AD4ED18 /* DrawMode.swift */; };
@@ -132,6 +133,7 @@
 		14E30F2A48F4D59E9AC64371 /* agent-jail.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "agent-jail.js"; sourceTree = "<group>"; };
 		15060BF2951BCF06B7EDB200 /* CloudVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudVoice.swift; sourceTree = "<group>"; };
 		15F6338D8E588412F05FE5F3 /* PermissionHealth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionHealth.swift; sourceTree = "<group>"; };
+		18CEEB71B131C7111CC0FA26 /* Skills */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Skills; path = Notch/Resources/Skills; sourceTree = SOURCE_ROOT; };
 		1A3D903FCD9A26836CDC4D9D /* AgentsModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentsModule.swift; sourceTree = "<group>"; };
 		1AA925936C215E7A880B234B /* ShelfModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShelfModule.swift; sourceTree = "<group>"; };
 		1AD2A7BEB6D4D02F021C20FA /* NotchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchApp.swift; sourceTree = "<group>"; };
@@ -426,6 +428,7 @@
 		BF62F47FEB7CA1A4F36315FA = {
 			isa = PBXGroup;
 			children = (
+				18CEEB71B131C7111CC0FA26 /* Skills */,
 				33001D3932D0CBA883199D46 /* Notch */,
 				1CF480926D168F7EEBDC7F27 /* Products */,
 			);
@@ -497,6 +500,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				FB07AF9717356CECCBBE9738 /* Assets.xcassets in Resources */,
+				DB520F3BA31DFB04A890909E /* Skills in Resources */,
 				01080A0D22E4A1AC1C3E98A2 /* Virgil-LICENSE.md in Resources */,
 				AD339216A016A75213DEF4C4 /* Virgil-Regular.woff2 in Resources */,
 				9630B021D36DBD09A0C401B8 /* agent-jail.js in Resources */,

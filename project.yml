@@ -11,7 +11,12 @@ targets:
   Notch:
     type: application
     platform: macOS
-    sources: [Notch]
+    sources:
+      - path: Notch
+        excludes: ["Resources/Skills/**"]
+      - path: Notch/Resources/Skills
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: FluidAudio
         product: FluidAudio
