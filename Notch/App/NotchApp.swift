@@ -52,6 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         overlay = OverlayController()
         agent = Agent(overlay: overlay)
+        Sounds.isSpeaking = { [weak agent] in agent?.speaking ?? false }
         // Everyday Dynamic Island features.
         let notes = NotesModule()
         let agents = AgentsModule()
@@ -1628,7 +1629,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         guard let self else { return }
                         self.agent.phase = .idle
                         self.agent.liveTranscript = ""
-                        guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+                        let said = !text.trimmingCharacters(in: .whitespaces).isEmpty
+                        Sounds.play(said ? .listenStop : .listenCancel)
+                        guard said else { return }
                         // During setup, talking is the mic test (not a question yet).
                         if self.notch.ui.showOnboarding && self.notch.onboarding.step == 1 {
                             self.notch.onboarding.heard(text); return
@@ -1637,6 +1640,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         self.agent.ask(text)
                     }
                 })
+            // The mic is really open now: the start cue (never before it, so people don't talk too early).
+            if dictation.isRecordingFromKeyboardShortcut { Sounds.play(.listenStart) }
             // If recording never started (permissions), reset the state.
             if !dictation.isRecordingFromKeyboardShortcut && !dictation.isKeyboardShortcutSessionActiveOrFinalizing {
                 agent.phase = .idle

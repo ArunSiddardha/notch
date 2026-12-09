@@ -144,6 +144,7 @@ final class OnboardingModel: ObservableObject {
     /// Called when the user speaks during setup.
     func heard(_ text: String) {
         guard step == 1 else { return }
+        if heardHi.isEmpty { Sounds.play(.permissionOK) }
         withAnimation(.spring(duration: 0.35, bounce: 0.3)) { heardHi = text }
     }
 }
@@ -182,7 +183,10 @@ struct OnboardingView: View {
         .onAppear {
             model.startWatching()
             // the hatch plays, then moves on by itself
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { withAnimation(.easeOut(duration: 1.2)) { model.hatched = true } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                withAnimation(.easeOut(duration: 1.2)) { model.hatched = true }
+                if model.step == 0 { Sounds.playHatchOnce() }
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) { if model.step == 0 { model.advance() } }
         }
         .onDisappear { model.stopWatching() }

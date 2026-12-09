@@ -1802,6 +1802,7 @@ struct SettingsView: View {
             }
             Toggle("Large text", isOn: $settings.largeText)
             Toggle("Captions of what I say", isOn: $settings.captions)
+            SoundModePicker()
             Toggle("Speak replies", isOn: $settings.speakReplies)
             VoicePicker()
             Toggle("Always show the buddy cursor", isOn: $settings.showBuddy)
@@ -2516,6 +2517,21 @@ struct GlassControlBackground<S: InsettableShape>: View {
         } else {
             shape.fill(Color.white.opacity(0.10))
                 .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0.06)], startPoint: .top, endPoint: .bottom), lineWidth: 0.75))
+        }
+    }
+}
+
+/// Settings › Sounds: Off · Subtle · Full, with a one-line description and a preview on change.
+struct SoundModePicker: View {
+    @State private var mode = Sounds.mode
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Picker("Sounds", selection: $mode) {
+                ForEach(SoundMode.allCases) { Text($0.label).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .onChange(of: mode) { _, m in Sounds.mode = m; Sounds.preview(m) }
+            Text(mode.help).font(.system(size: 11)).foregroundStyle(.secondary)
         }
     }
 }

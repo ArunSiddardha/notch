@@ -172,7 +172,7 @@ final class TimersModule: NotchModule {
     }
 
     private func finished(_ t: TimersItem) {
-        NSSound(named: "Glass")?.play()
+        Sounds.play(.timerDone)
         guard Bundle.main.bundleIdentifier != nil else { return }
         let c = UNMutableNotificationContent()
         c.title = t.label.isEmpty ? "Timer finished" : t.label

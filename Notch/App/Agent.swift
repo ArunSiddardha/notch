@@ -45,6 +45,7 @@ final class Agent: ObservableObject {
         didSet {
             if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1", let l = lines.last { print("LINE[\(l.role)]:", l.text); fflush(stdout) }
             if !restoring { ChatStore.shared.save(id: chatID, started: chatStarted, lines: lines) }
+            if !restoring, lines.count > oldValue.count, lines.last?.role == .error { Sounds.play(.error) }
         }
     }
     /// Short text the closed island shows while working (e.g. the current walkthrough step).

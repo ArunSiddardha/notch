@@ -37,7 +37,7 @@ final class JobCards {
         panel.alphaValue = 0
         panel.orderFrontRegardless()
         NSAnimationContext.runAnimationGroup { c in c.duration = 0.28; panel.animator().alphaValue = AppDelegate.devRun ? 0 : 1 }   // test copies stay invisible
-        NSSound(named: job.state == .done ? "Glass" : "Basso")?.play()
+        Sounds.play(job.state == .done ? .agentDone : .needsApproval)   // background: Full mode only, rate-limited
         scheduleHide(after: 20)
     }
 

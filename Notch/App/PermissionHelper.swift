@@ -67,6 +67,7 @@ final class PermissionHelper {
                 guard let self else { return }
                 if kind.granted && !preview {
                     self.model.granted = true
+                    Sounds.play(.permissionOK)
                     self.timer?.invalidate(); self.timer = nil
                     done?()
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { self.close() }

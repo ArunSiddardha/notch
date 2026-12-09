@@ -287,6 +287,7 @@ final class OverlayController {
             parsed.append(el)
         }
         moveToScreen(mapping.displayFrame)
+        if parsed.contains(where: { $0.kind == .highlight || $0.kind == .point }) { Sounds.play(.point) }   // Full only
         // Only one live 3D scene at a time (memory): a new 3D graphic replaces an older one.
         if parsed.contains(where: { $0.kind == .graphic && $0.html.contains("Kit3D") }) {
             model.elements.removeAll { $0.kind == .graphic && $0.html.contains("Kit3D") && !$0.pinned }
