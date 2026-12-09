@@ -21,6 +21,8 @@ struct ChatLine: Identifiable {
     var rich = false
     /// A token-use line for the task above (shown small, no tick).
     var usage = false
+    /// The app whose screen this answer looked at (one picture, deleted after): shown as a quiet receipt.
+    var lookedAt: String? = nil
 }
 
 struct PendingApproval: Identifiable {
@@ -64,6 +66,8 @@ final class Agent: ObservableObject {
     @Published var liveTranscript = ""
     /// The app whose screen Notch is looking at right now (shown in the notch, like a camera dot).
     @Published var lookingAt: String?
+    /// After an answer that used the screen: "Showing you in Safari" / "Looked at Safari" (the receipt in the notch).
+    @Published var receipt: String?
     /// "Read with me": margin notes beside each equation, refreshed when the page changes.
     @Published var readingMode = false
     /// Notch is talking through an explanation (voice and/or drawing): the island shows Stop.
@@ -396,6 +400,7 @@ final class Agent: ObservableObject {
         guide.finish()
         islandNote = nil
         lookingAt = nil
+        receipt = nil
         let wasActing = phase == .acting
         overlay.setActing(nil)
         if phase != .listening { phase = .idle }
@@ -418,6 +423,7 @@ final class Agent: ObservableObject {
     func ask(_ text: String) {
         let request = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !request.isEmpty else { return }
+        receipt = nil
         LiveGraphic.shared.fallbackTitle = LiveGraphic.titleFrom(question: request)
         // pills that were shown and passed over: after 6 in a row they rest for 4 hours (no nagging)
         if !nextSteps.isEmpty {
@@ -913,6 +919,12 @@ final class Agent: ObservableObject {
                 lines.append(ChatLine(role: .status, text: "Remembered: \(answer.remember)"))
             }
             islandNote = nil
+            if let app = lookingAt, mapping != nil {
+                // the receipt: which app's screen this answer used (the picture itself is already gone)
+                let points = ((answer.ui["elements"] as? [JSON]) ?? []).contains { ["highlight", "point"].contains($0["type"] as? String ?? "") }
+                receipt = points ? "Showing you in \(app)" : "Looked at \(app)"
+                if let i = lines.lastIndex(where: { $0.role == .assistant }) { lines[i].lookedAt = app }
+            }
             lookingAt = nil
             let allEls = (answer.ui["elements"] as? [JSON]) ?? []
             if let g = allEls.first(where: { ($0["type"] as? String) == "graphic" }) { refineGraphic(g, question: request) }

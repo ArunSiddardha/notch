@@ -852,6 +852,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                             ["label": "Collect passport", "detail": "About 4 working days", "display": "4 days"]]]
                 m.elements = [ex]; m.laser = []; m.buddyVisible = false; m.marked = nil; m.markedPath = []
             }
+            if ProcessInfo.processInfo.environment["NOTCH_SHOWME"] == "1" {
+                // show-me: the thread from the notch, the white outline and the glass label (canvas board "Pointing")
+                var h = OverlayElement(kind: .highlight, rect: CGRect(x: 1062, y: 162, width: 292, height: 46), title: "Drag Exposure to +0.6", body: "The street is a stop too dark", items: [])
+                h.say = ""
+                m.elements = [h]; m.laser = []; m.buddyVisible = false; m.marked = nil; m.markedPath = []
+            }
             let root = ZStack {
                 (ProcessInfo.processInfo.environment["NOTCH_DARK"] == "1"
                     ? LinearGradient(colors: [Color(white: 0.13), Color(white: 0.11)], startPoint: .top, endPoint: .bottom)

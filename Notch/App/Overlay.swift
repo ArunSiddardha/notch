@@ -807,6 +807,14 @@ struct OverlayView: View {
             ForEach(Array(model.userStrokes.enumerated()), id: \.offset) { _, st in
                 UserStrokeView(stroke: st)
             }
+            // the thread: a thin blue line from the notch to the first thing Notch is showing you
+            if let target = model.elements.first(where: { $0.kind == .highlight || $0.kind == .point }) {
+                ShowMeThread(canvas: model.canvas, target: target.kind == .point
+                             ? CGRect(x: target.rect.minX - 26, y: target.rect.minY - 22, width: 52, height: 44) : target.rect)
+                    .id(target.id)
+                    .transition(.opacity)
+                    .allowsHitTesting(false)
+            }
             ForEach(model.elements) { el in
                 element(el)
             }
@@ -851,6 +859,11 @@ struct OverlayView: View {
                 .frame(width: max(el.rect.width, 24), height: max(el.rect.height, 24))
                 .offset(x: el.rect.minX, y: el.rect.minY)
                 .transition(.opacity.combined(with: .scale(scale: 1.06)))
+            if !el.title.isEmpty {
+                ShowMeLabel(title: el.title, detail: el.body.isEmpty ? el.say : el.body)
+                    .modifier(LabelBeside(target: el.rect, canvas: screen))
+                    .transition(.opacity.combined(with: .offset(y: 4)))
+            }
         case .point:
             InkTarget(title: el.title)
                 .offset(x: el.rect.minX - 26, y: el.rect.minY - 22)
@@ -1028,16 +1041,96 @@ struct BuddyWave: View {
     }
 }
 
+/// "This one": a crisp white outline round the control (a dark halo keeps it visible on light apps), breathing gently.
 struct HighlightView: View {
     let title: String
     var labelBelow = false
     @State private var pulse = false
+    private let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     var body: some View {
-        RoundedRectangle(cornerRadius: 8)
-            .stroke(accent, lineWidth: 2.5)
-            .background(RoundedRectangle(cornerRadius: 8).fill(accent.opacity(0.08)))
-            .shadow(color: accent.opacity(pulse ? 0.7 : 0.25), radius: pulse ? 12 : 5)
-            .onAppear { withAnimation(.easeInOut(duration: 0.9).repeatForever()) { pulse = true } }
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        shape.inset(by: -3)
+            .stroke(Color.black.opacity(0.35), lineWidth: 5)
+            .overlay(shape.inset(by: -3).stroke(Color.white, lineWidth: 2))
+            .shadow(color: NotchStyle.brand.opacity(pulse ? 0.55 : 0.2), radius: pulse ? 12 : 5)
+            .onAppear {
+                guard !reduce else { return }
+                withAnimation(.easeInOut(duration: 1.4).repeatForever()) { pulse = true }
+            }
+    }
+}
+
+/// The glass label beside a highlight: a blue dot, what to do (bold), and why (small).
+struct ShowMeLabel: View {
+    let title: String
+    var detail: String = ""
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 7) {
+                Circle().fill(NotchStyle.brand).frame(width: 7, height: 7)
+                    .shadow(color: NotchStyle.brand.opacity(0.8), radius: 3)
+                Text(title).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(2)
+            }
+            if !detail.isEmpty {
+                Text(detail).font(.system(size: 12)).foregroundStyle(.white.opacity(0.7)).lineLimit(2)
+                    .padding(.leading, 14)
+            }
+        }
+        .padding(.horizontal, 13).padding(.vertical, 9)
+        .frame(maxWidth: 280, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .notchGlass(RoundedRectangle(cornerRadius: 14, style: .continuous), fallback: Color(white: 0.09).opacity(0.94))
+        .shadow(color: .black.opacity(0.3), radius: 14, y: 6)
+    }
+}
+
+/// Puts the label left of the target if there is room (as in the mockup), else right, else below.
+struct LabelBeside: ViewModifier {
+    let target: CGRect
+    let canvas: CGSize
+    @State private var size: CGSize = CGSize(width: 240, height: 52)
+    func body(content: Content) -> some View {
+        content
+            .background(GeometryReader { g in Color.clear.onAppear { size = g.size }.onChange(of: g.size) { _, s in size = s } })
+            .offset(x: origin.x, y: origin.y)
+    }
+    private var origin: CGPoint {
+        let gap: CGFloat = 14
+        let y = min(max(8, target.midY - size.height / 2), canvas.height - size.height - 8)
+        if target.minX - gap - size.width >= 8 { return CGPoint(x: target.minX - gap - size.width, y: y) }
+        if target.maxX + gap + size.width <= canvas.width - 8 { return CGPoint(x: target.maxX + gap, y: y) }
+        let x = min(max(8, target.midX - size.width / 2), canvas.width - size.width - 8)
+        return CGPoint(x: x, y: min(target.maxY + gap, canvas.height - size.height - 8))
+    }
+}
+
+/// A thin blue thread from the bottom of the notch to the target: you see where the answer came from and where
+/// to look. It draws itself in, then softens so it never competes with the target.
+struct ShowMeThread: View {
+    let canvas: CGSize
+    let target: CGRect
+    @State private var drawn: CGFloat = 0
+    @State private var settled = false
+    private let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    var body: some View {
+        let start = CGPoint(x: canvas.width / 2 + 60, y: 34)
+        let end = CGPoint(x: target.midX, y: target.minY - 4)
+        let below = end.y > start.y + 20
+        let tip = below ? end : CGPoint(x: target.midX, y: target.maxY + 4)
+        Path { p in
+            p.move(to: start)
+            p.addCurve(to: tip,
+                       control1: CGPoint(x: start.x + (tip.x - start.x) * 0.55, y: start.y),
+                       control2: CGPoint(x: tip.x, y: start.y + (tip.y - start.y) * 0.45))
+        }
+        .trim(from: 0, to: drawn)
+        .stroke(NotchStyle.brand.opacity(settled ? 0.45 : 0.95), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+        .shadow(color: NotchStyle.brand.opacity(0.5), radius: 4)
+        .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
+        .onAppear {
+            withAnimation(.easeInOut(duration: reduce ? 0.01 : 0.55)) { drawn = 1 }
+            withAnimation(.easeOut(duration: 0.8).delay(2.5)) { settled = true }
+        }
     }
 }
 

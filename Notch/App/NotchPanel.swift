@@ -760,7 +760,7 @@ struct NotchView: View {
             let tone: IslandTone = agent.phase == .acting ? .acting
                 : (agent.phase == .idle && agent.speaking) ? .speaking
                 : (agent.readingMode && agent.phase == .idle) ? .reading : .thinking
-            let detail = agent.islandNote ?? agent.lookingAt.map { "Looking at \($0)" }
+            let detail = agent.islandNote ?? agent.lookingAt.map { "Looking at \($0)" } ?? (tone == .speaking ? agent.receipt : nil)
             HStack(spacing: 10) {
                 if let app = agent.lookingAt {
                     // Like the camera dot: you always know when Notch has your screen.
@@ -1452,6 +1452,18 @@ struct MessageRow: View {
         if showAvatar { Orb(size: 16, active: false, still: true).padding(.top, 2) }
         else { Color.clear.frame(width: 16, height: 1) }
     }
+    /// "Looked at Safari · picture deleted": every answer that used the screen says which app, quietly.
+    @ViewBuilder private var receipt: some View {
+        if let app = line.lookedAt {
+            HStack(spacing: 5) {
+                Image(systemName: "eye").font(.system(size: 9.5 * k, weight: .semibold))
+                Text("Looked at \(app) · picture deleted").font(.system(size: 11 * k, weight: .medium))
+            }
+            .foregroundStyle(.white.opacity(0.42))
+            .help("Notch took one picture of \(app) for this answer and deleted it right after.")
+        }
+    }
+
     var body: some View {
         switch line.role {
         case .user:
@@ -1467,17 +1479,23 @@ struct MessageRow: View {
         case .assistant where line.rich || RichAnswer.looksRich(line.text):
             HStack(alignment: .top, spacing: 10) {
                 avatar
-                RichAnswer(text: line.text, k: k)
+                VStack(alignment: .leading, spacing: 6) {
+                    RichAnswer(text: line.text, k: k)
+                    receipt
+                }
             }
         case .assistant:
             HStack(alignment: .top, spacing: 10) {
                 avatar
-                Text(line.text)
-                    .font(.system(size: 14.5 * k))
-                    .lineSpacing(3)
-                    .foregroundStyle(.white.opacity(0.95))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(line.text)
+                        .font(.system(size: 14.5 * k))
+                        .lineSpacing(3)
+                        .foregroundStyle(.white.opacity(0.95))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    receipt
+                }
             }
         case .status where line.usage:
             // what this answer cost, quietly: tokens in (cache share), out, ≈ $, time
