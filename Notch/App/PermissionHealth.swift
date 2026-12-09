@@ -24,7 +24,7 @@ struct PermissionHealthStrip: View {
                    fix: "Set up") { ImportSetupModel().installClaude() }),
             (force == "screen" || (force == nil && !CGPreflightScreenCaptureAccess()),
              Issue(id: "screen", icon: "eye.slash", title: "I can't see your screen",
-                   detail: "I can still answer in words, but I can't point at things. macOS asks about this now and then; choose Allow.",
+                   detail: "macOS checks on this every so often. Choose Allow and I'll see again. Until then I answer in words.",
                    fix: "Fix") { PermissionHelper.shared.show(.screenRecording) }),
             (force == "hands" || (force == nil && !AXIsProcessTrusted()),
              Issue(id: "hands", icon: "hand.raised.slash", title: "I can't click or type for you",

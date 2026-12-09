@@ -3,7 +3,10 @@
 //  The easiest possible permission flow: open the exact System Settings pane, then
 //  float a small card right next to the Settings window with Notch's icon that the
 //  user simply DRAGS into the list ("pull it in"). Notch watches for the switch to
-//  turn on, shows a tick, and closes the card by itself. No "+" button, no file browser.
+//  turn on, shows a tick, and closes the card by itself. No file browser.
+//  macOS 27.3 and later: dragging into the list no longer works and the Accessibility list is now
+//  "System & App Protection Override", so the card shows three numbered steps (click +, choose Notch,
+//  switch it on) and suggests Choose Apps + Ask First instead of the whole Mac.
 //
 
 import AppKit
@@ -20,16 +23,24 @@ final class PermissionHelper {
             }
         }
         var title: String { self == .accessibility ? "Let Notch click and type" : "Let Notch see your screen" }
-        /// The list's name as this macOS shows it (macOS 27 renamed Accessibility's list).
+        /// The list's name as this macOS shows it. Checks the minor version: 27.0–27.2 and 27.3 differ.
         var listName: String {
-            let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
-            if self == .accessibility { return major >= 27 ? "Device Control and Data Access" : "Accessibility" }
+            if self == .accessibility {
+                if PermissionHelper.plusOnly { return "System & App Protection Override" }
+                return ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 ? "Device Control and Data Access" : "Accessibility"
+            }
             return "Screen & System Audio Recording"
         }
         var granted: Bool { self == .accessibility ? AXIsProcessTrusted() : CGPreflightScreenCaptureAccess() }
     }
 
     static let shared = PermissionHelper()
+    /// macOS 27.3+: apps are added only with the + button (drag-in stopped working), and the prompt APIs
+    /// no longer show anything useful, so Notch opens Settings directly.
+    nonisolated static var plusOnly: Bool {
+        if ProcessInfo.processInfo.environment["NOTCH_PLUS_ONLY"] == "1" { return true }
+        return ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0))
+    }
     private var panel: NSPanel?
     private var timer: Timer?
     private let model = HelperModel()
@@ -37,7 +48,9 @@ final class PermissionHelper {
     /// Open Settings at the right list and show the drag-in card beside it. `done` runs when granted.
     func show(_ kind: Kind, preview: Bool = false, done: (() -> Void)? = nil) {
         if kind.granted && !preview { done?(); return }
-        if kind == .accessibility {
+        if Self.plusOnly {
+            // nothing to prompt: Settings is the only way in
+        } else if kind == .accessibility {
             let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
             _ = AXIsProcessTrustedWithOptions([key: false] as CFDictionary)
         } else {
@@ -73,7 +86,7 @@ final class PermissionHelper {
 
     /// Put the card just right of the System Settings window (or bottom-centre if it can't be found).
     private func place() {
-        let size = CGSize(width: 300, height: 190)
+        let size = CGSize(width: 300, height: PermissionHelper.plusOnly ? 220 : 190)
         var frame = CGRect(x: (NSScreen.main?.frame.midX ?? 800) - size.width / 2, y: 120, width: size.width, height: size.height)
         if let s = settingsWindowFrame() {
             let screen = NSScreen.screens.first { $0.frame.intersects(s) } ?? NSScreen.main!
@@ -133,6 +146,14 @@ private struct HelperCard: View {
                     Text("Notch is switched on. You can close Settings.").font(.system(size: 13)).foregroundStyle(.white.opacity(0.85))
                 }
                 .transition(.scale.combined(with: .opacity))
+            } else if PermissionHelper.plusOnly {
+                VStack(alignment: .leading, spacing: 8) {
+                    stepRow(1, "Click **+** under \(model.kind.listName)")
+                    stepRow(2, "Choose **Notch** in Applications")
+                    stepRow(3, model.kind == .accessibility ? "Pick **Choose Apps** and **Ask First**" : "Switch **Notch** on")
+                }
+                Label("I'll notice and carry on by myself", systemImage: "sparkles")
+                    .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.55))
             } else {
                 HStack(spacing: 14) {
                     DraggableAppIcon()
@@ -152,11 +173,19 @@ private struct HelperCard: View {
             }
         }
         .padding(16)
-        .frame(width: 300, height: 190, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(white: 0.08).opacity(0.96)))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.white.opacity(0.12)))
+        .frame(width: 300, height: PermissionHelper.plusOnly ? 220 : 190, alignment: .topLeading)
+        .notchGlass(RoundedRectangle(cornerRadius: 22, style: .continuous), fallback: Color(white: 0.08).opacity(0.96))
         .animation(.spring(duration: 0.4, bounce: 0.25), value: model.granted)
         .onAppear { nudge = true }
+    }
+
+    private func stepRow(_ n: Int, _ text: LocalizedStringKey) -> some View {
+        HStack(spacing: 10) {
+            Text("\(n)").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                .frame(width: 22, height: 22).background(Circle().fill(NotchStyle.brand))
+            Text(text).font(.system(size: 13)).foregroundStyle(.white.opacity(0.88))
+            Spacer(minLength: 0)
+        }
     }
 }
 

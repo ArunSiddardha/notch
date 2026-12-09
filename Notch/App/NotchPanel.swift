@@ -1588,7 +1588,7 @@ struct Waveform: View {
     }
 }
 
-/// Siri-like living orb: soft angular gradient that slowly turns, faster when active.
+/// Notch's mark, alive: the D1 "Drop" (a white capsule, the notch, with a blue drop under it). Our own design.
 struct Orb: View {
     let size: CGFloat
     let active: Bool
@@ -1596,89 +1596,53 @@ struct Orb: View {
     var still: Bool = false
     var body: some View {
         if still {
-            NibFace(size: size, t: 0, active: false)
+            DropMark(size: size, drop: 0, glow: 0.35)
         } else {
-            NibMotion(size: size, active: active)
+            DropMotion(size: size, active: active)
         }
     }
 }
 
-/// The nib is drawn ONCE and only moved (tilt and bob as transforms). Redrawing its Canvas 12-60 times a second
+/// The mark is drawn once and only moved (the drop bobs as a transform). Redrawing a Canvas many times a second
 /// made SwiftUI re-rasterise it on the GPU constantly: ~400 MB graphics-memory bursts every few seconds (measured).
-struct NibMotion: View {
+struct DropMotion: View {
     let size: CGFloat
     let active: Bool
     @State private var on = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
-        NibFace(size: size, t: 0, active: false)
-            .rotationEffect(.degrees(on ? (active ? 9 : 2) : (active ? -9 : -2)), anchor: .bottom)
-            .offset(y: on ? size * (active ? 0.05 : 0.02) : -size * (active ? 0.05 : 0.02))
+        DropMark(size: size, drop: on ? (active ? 1 : 0.35) : 0, glow: active ? (on ? 0.9 : 0.5) : 0.4)
             .onAppear { start() }
             .onChange(of: active) { _, _ in start() }
     }
     private func start() {
         guard !reduceMotion else { on = false; return }
         on = false
-        withAnimation(.easeInOut(duration: active ? 0.5 : 2.4).repeatForever(autoreverses: true)) { on = true }
+        withAnimation(.easeInOut(duration: active ? 0.55 : 2.4).repeatForever(autoreverses: true)) { on = true }
     }
 }
 
-/// Notch's character: the golden pen nib that writes on your screen, with a face.
-struct NibFace: View {
+/// The D1 mark in a square of `size`: capsule 500×168 and drop r72 on the 1024 icon grid (assets/logo-source.html).
+/// `drop` 0…1 moves the drop down a little (it "drips"); `glow` is the blue glow under it.
+struct DropMark: View {
     let size: CGFloat
-    let t: Double
-    let active: Bool
+    var drop: CGFloat = 0
+    var glow: Double = 0.4
     var body: some View {
-        let s = size
-        let tilt = active ? 9 * sin(t * 3.1) : 2 * sin(t * 0.8)
-        let bob = active ? s * 0.05 * sin(t * 6.2) : s * 0.02 * sin(t * 1.3)
-        let blink = (t.truncatingRemainder(dividingBy: 4.2)) < 0.12        // a quick blink every ~4 s
-        Canvas { ctx, sz in
-            let w = sz.width, h = sz.height
-            // nib body: round shoulders tapering to a point at the bottom
-            var nib = Path()
-            nib.move(to: CGPoint(x: w * 0.5, y: h * 0.97))
-            nib.addCurve(to: CGPoint(x: w * 0.12, y: h * 0.38), control1: CGPoint(x: w * 0.36, y: h * 0.8), control2: CGPoint(x: w * 0.12, y: h * 0.58))
-            nib.addCurve(to: CGPoint(x: w * 0.88, y: h * 0.38), control1: CGPoint(x: w * 0.12, y: h * 0.02), control2: CGPoint(x: w * 0.88, y: h * 0.02))
-            nib.addCurve(to: CGPoint(x: w * 0.5, y: h * 0.97), control1: CGPoint(x: w * 0.88, y: h * 0.58), control2: CGPoint(x: w * 0.64, y: h * 0.8))
-            nib.closeSubpath()
-            ctx.fill(nib, with: .linearGradient(Gradient(colors: [Color(red: 1.0, green: 0.86, blue: 0.42), Color(red: 1.0, green: 0.62, blue: 0.18)]),
-                                                startPoint: CGPoint(x: w * 0.3, y: 0), endPoint: CGPoint(x: w * 0.7, y: h)))
-            // top-left sheen
-            ctx.fill(Path(ellipseIn: CGRect(x: w * 0.24, y: h * 0.12, width: w * 0.26, height: h * 0.14)), with: .color(.white.opacity(0.45)))
-            // slit + breather hole
-            var slit = Path(); slit.move(to: CGPoint(x: w * 0.5, y: h * 0.62)); slit.addLine(to: CGPoint(x: w * 0.5, y: h * 0.93))
-            ctx.stroke(slit, with: .color(Color(red: 0.45, green: 0.25, blue: 0.05).opacity(0.7)), style: StrokeStyle(lineWidth: max(1, w * 0.05), lineCap: .round))
-            ctx.fill(Path(ellipseIn: CGRect(x: w * 0.455, y: h * 0.56, width: w * 0.09, height: w * 0.09)), with: .color(Color(red: 0.45, green: 0.25, blue: 0.05).opacity(0.7)))
-            // eyes
-            let eyeH = blink ? h * 0.025 : h * 0.12
-            for ex in [w * 0.37, w * 0.63] {
-                ctx.fill(Path(roundedRect: CGRect(x: ex - w * 0.045, y: h * 0.33 - eyeH / 2, width: w * 0.09, height: eyeH), cornerRadius: w * 0.045),
-                         with: .color(Color(red: 0.16, green: 0.10, blue: 0.04)))
-            }
+        let k = size / 520                       // the mark (500 × 364 on the grid) fills the square with a margin
+        VStack(spacing: 0) {
+            Capsule()
+                .fill(LinearGradient(colors: [.white, Color(red: 0.89, green: 0.90, blue: 0.93)], startPoint: .top, endPoint: .bottom))
+                .frame(width: 500 * k, height: 168 * k)
+            Circle()
+                .fill(RadialGradient(colors: [Color(red: 0.50, green: 0.66, blue: 1.0), NotchStyle.brand, Color(red: 0.14, green: 0.35, blue: 0.84)],
+                                     center: UnitPoint(x: 0.38, y: 0.3), startRadius: 0, endRadius: 115 * k))
+                .frame(width: 144 * k, height: 144 * k)
+                .shadow(color: NotchStyle.brand.opacity(glow), radius: 26 * k)
+                .padding(.top, 52 * k)
+                .offset(y: drop * 22 * k)
         }
-        .frame(width: s, height: s)
-        .rotationEffect(.degrees(tilt), anchor: .bottom)
-        .offset(y: bob)
-        .overlay(alignment: .bottom) {
-            if active {
-                // the ink it's writing with: a little scribble that keeps coming
-                Path { p in
-                    let n = 14
-                    for i in 0...n {
-                        let x = CGFloat(i) / CGFloat(n) * s * 0.9
-                        let y = sin(Double(i) * 0.9 + t * 9) * Double(s) * 0.06
-                        if i == 0 { p.move(to: CGPoint(x: x, y: y)) } else { p.addLine(to: CGPoint(x: x, y: y)) }
-                    }
-                }
-                .trim(from: 0, to: 0.5 + 0.5 * CGFloat((sin(t * 2) + 1) / 2))
-                .stroke(Color(red: 1.0, green: 0.78, blue: 0.3).opacity(0.85), style: StrokeStyle(lineWidth: max(1, s * 0.06), lineCap: .round))
-                .frame(width: s * 0.9, height: s * 0.2)
-                .offset(x: s * 0.2, y: s * 0.22)
-            }
-        }
-        .shadow(color: Color(red: 1.0, green: 0.7, blue: 0.2).opacity(active ? 0.55 : 0.25), radius: s * 0.28)
+        .frame(width: size, height: size)
     }
 }
 
@@ -2021,7 +1985,14 @@ struct AskPill: View {
         if agent.accessAsk != nil { accessBody } else { mainBody }
     }
 
-    /// "Let Notch click and type for you?" — asked the first time it's needed.
+    /// The app Notch is about to work in (the frontmost one that isn't Notch).
+    private var targetApp: String {
+        let app = NSWorkspace.shared.frontmostApplication
+        guard let app, app.bundleIdentifier != Bundle.main.bundleIdentifier, let n = app.localizedName else { return "this app" }
+        return n
+    }
+
+    /// "Let me click and type in <App>?" — asked the first time it's needed, never during setup.
     private var accessBody: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 11) {
@@ -2030,20 +2001,22 @@ struct AskPill: View {
                     .frame(width: 30, height: 30)
                     .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(mint))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(agent.accessWaiting ? "Switch on Notch, then come back" : "Let Notch click and type for you?")
+                    Text(agent.accessWaiting ? "Add Notch in Settings, then come back" : "Let me click and type in \(targetApp)?")
                         .font(.system(size: 14, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
-                    Text(agent.accessWaiting ? "Accessibility → turn on Notch. I'll carry on."
-                                             : "macOS asks once. I only act when you ask.")
+                    Text(agent.accessWaiting
+                         ? (PermissionHelper.plusOnly ? "Click +, choose Notch, pick Choose Apps, add \(targetApp), Ask First. I'll carry on."
+                                                      : "\(PermissionHelper.Kind.accessibility.listName) → turn on Notch. I'll carry on.")
+                         : "macOS shows a strong warning: that's its standard message. I only act when you ask.")
                         .font(.system(size: 12)).foregroundStyle(.white.opacity(0.6)).lineLimit(2)
                 }
                 Spacer(minLength: 0)
             }
             HStack(spacing: 8) {
                 Spacer()
-                Button { agent.declineAccessibility() } label: { keyPill("Guide me instead", key: "esc", primary: false) }
+                Button { agent.declineAccessibility() } label: { keyPill("Just show me", key: "esc", primary: false) }
                     .buttonStyle(PressableStyle()).keyboardShortcut(.cancelAction)
                 Button { agent.openAccessibilitySettings() } label: {
-                    keyPill(agent.accessWaiting ? "Waiting…" : "Open Settings", key: agent.accessWaiting ? nil : "⏎", primary: true)
+                    keyPill(agent.accessWaiting ? "Waiting…" : "Continue", key: agent.accessWaiting ? nil : "⏎", primary: true)
                 }
                 .buttonStyle(PressableStyle()).keyboardShortcut(.defaultAction)
             }

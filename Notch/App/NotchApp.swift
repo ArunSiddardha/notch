@@ -1081,16 +1081,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let dir = ProcessInfo.processInfo.environment["NOTCH_ONBOARD_TEST"] {
             notch.ignoreOutsideClicks = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.notch.startOnboarding() }
-            for i in 0..<6 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.0 + Double(i) * 1.4) { [weak self] in
+            for i in 0..<5 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3.0 + Double(i) * 1.4 + (i >= 2 ? 1.4 : 0)) { [weak self] in
                     guard let self else { return }
-                    if i == 1 { self.notch.onboarding.heardHi = "" }
                     Snapshot.save(self.notch.window.contentView, dir + "/onb-\(i).png")
-                    if i == 1 { self.notch.onboarding.heardHi = "hi notch, nice to meet you" }
-                    self.notch.onboarding.step = min(5, i + 1)
+                    if i == 1 { return }
+                    self.notch.onboarding.step = min(4, i + 1)
                 }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 12) { NSApp.terminate(nil) }
+            // the setup screen again once the mic has heard "hi" (the screen card is then the next thing to do)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.6) { [weak self] in self?.notch.onboarding.heard("hi notch, nice to meet you") }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.6) { [weak self] in
+                guard let self else { return }
+                Snapshot.save(self.notch.window.contentView, dir + "/onb-1b.png"); self.notch.onboarding.step = 2
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 13) { NSApp.terminate(nil) }
             return
         }
         if ProcessInfo.processInfo.environment["NOTCH_DRAWMODE_TEST"] == "1" {

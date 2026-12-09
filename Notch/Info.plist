@@ -39,7 +39,7 @@
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Notch shows and creates your reminders when you ask.</string>
 	<key>NSScreenCaptureUsageDescription</key>
-	<string>Notch looks at your screen when you ask it something.</string>
+	<string>Notch takes one picture of your screen when you ask it something, then deletes it.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Notch turns your voice into text on your Mac.</string>
 	<key>VoiceTranscriptionProvider</key>
