@@ -212,6 +212,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+        if let path = ProcessInfo.processInfo.environment["NOTCH_RECORD"] {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let secs = Double(ProcessInfo.processInfo.environment["NOTCH_RECORD_SECONDS"] ?? "60") ?? 60
+            if #available(macOS 15.0, *) {
+                Task { await DemoRecorder.shared.record(to: URL(fileURLWithPath: path), seconds: secs,
+                                                        quitAfter: ProcessInfo.processInfo.environment["NOTCH_RECORD_QUIT"] == "1") }
+            } else { print("REC needs macOS 15") }
+        }
+        if let script = ProcessInfo.processInfo.environment["NOTCH_ASK_SCRIPT"] {
+            // "t|question;;t|question": ask each at t seconds after launch, opening the panel like a person would
+            notch.ignoreOutsideClicks = true
+            for step in script.components(separatedBy: ";;") {
+                let parts = step.split(separator: "|", maxSplits: 1).map(String.init)
+                guard parts.count == 2, let t = Double(parts[0].trimmingCharacters(in: .whitespaces)) else { continue }
+                let q = parts[1].trimmingCharacters(in: .whitespaces)
+                DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in
+                    guard let self else { return }
+                    print("ASK at \(t)s: \(q)")
+                    if q == "<home>" { self.notch.expand(); return }
+                    if q == "<close>" { self.notch.collapse(); return }
+                    self.agent.ask(q)
+                }
+            }
+        }
         if ProcessInfo.processInfo.environment["NOTCH_OPEN_HOME"] == "1" {
             // Dev: open Home on the real screen (with NOTCH_GLASS=1 and NOTCH_SHOT_AFTER, photographs real Liquid Glass).
             setvbuf(stdout, nil, _IONBF, 0)

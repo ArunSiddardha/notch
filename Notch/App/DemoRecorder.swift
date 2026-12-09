@@ -1,0 +1,55 @@
+//
+//  DemoRecorder.swift
+//  Dev only (env-gated): records the whole screen, with Notch's own sound, to an .mp4 using ScreenCaptureKit.
+//  Notch already holds the Screen Recording permission, so demos are filmed from inside the app.
+//    NOTCH_RECORD=/path/demo.mp4  NOTCH_RECORD_SECONDS=120
+//    NOTCH_ASK_SCRIPT="2|first question;;40|second question"   (seconds after launch | question)
+//
+
+import AppKit
+import ScreenCaptureKit
+
+@available(macOS 15.0, *)
+final class DemoRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegate {
+    static let shared = DemoRecorder()
+    private var stream: SCStream?
+    private var output: SCRecordingOutput?
+
+    func record(to url: URL, seconds: Double, quitAfter: Bool) async {
+        do {
+            let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+            guard let display = content.displays.first else { print("REC no display"); return }
+            let scale = NSScreen.screens.first(where: {
+                ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == display.displayID
+            })?.backingScaleFactor ?? 2
+            let cfg = SCStreamConfiguration()
+            cfg.width = Int(CGFloat(display.width) * scale)
+            cfg.height = Int(CGFloat(display.height) * scale)
+            cfg.minimumFrameInterval = CMTime(value: 1, timescale: 60)
+            cfg.showsCursor = true
+            cfg.capturesAudio = true
+            cfg.excludesCurrentProcessAudio = false
+            let s = SCStream(filter: SCContentFilter(display: display, excludingWindows: []), configuration: cfg, delegate: self)
+            let oc = SCRecordingOutputConfiguration()
+            oc.outputURL = url
+            oc.outputFileType = .mp4
+            oc.videoCodecType = .hevc
+            let o = SCRecordingOutput(configuration: oc, delegate: self)
+            try s.addRecordingOutput(o)
+            try await s.startCapture()
+            stream = s; output = o
+            print("REC started \(cfg.width)x\(cfg.height) → \(url.path)")
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            try await s.stopCapture()
+            print("REC stopped")
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+        } catch {
+            print("REC failed: \(error.localizedDescription)")
+        }
+        if quitAfter { await MainActor.run { NSApp.terminate(nil) } }
+    }
+
+    func recordingOutputDidFinishRecording(_ recordingOutput: SCRecordingOutput) { print("REC finished") }
+    func recordingOutput(_ recordingOutput: SCRecordingOutput, didFailWithError error: Error) { print("REC error \(error.localizedDescription)") }
+    func stream(_ stream: SCStream, didStopWithError error: Error) { print("REC stream stopped: \(error.localizedDescription)") }
+}
