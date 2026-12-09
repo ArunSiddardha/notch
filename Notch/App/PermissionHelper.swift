@@ -119,7 +119,7 @@ private struct HelperCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(model.granted ? "All set" : model.kind.title)
-                    .font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundStyle(.white)
+                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
                 Spacer()
                 Button(action: close) {
                     Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.7))

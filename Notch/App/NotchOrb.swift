@@ -1,7 +1,7 @@
 //
 //  NotchOrb.swift
 //  One status mark for the closed notch, in the spirit of Siri and Apple Intelligence on macOS: a small glowing
-//  orb in a blue-purple-pink-orange gradient that changes how it moves, not what it is.
+//  orb in Notch's brand blues that changes how it moves, not what it is.
 //    • listening: the orb swells with the voice (the live mic level)
 //    • thinking: a calm turning ring of colour around a dark core
 //    • working: the same ring, turning faster
@@ -21,8 +21,8 @@ struct NotchOrb: View {
     @State private var spin = false
     @State private var breathe = false
 
-    /// Siri's vivid palette in Apple system colours (cyan, indigo, purple, pink, orange), looped.
-    static let colors: [Color] = [0x64D2FF, 0x5E5CE6, 0xBF5AF2, 0xFF375F, 0xFF9F0A, 0x64D2FF].map {
+    /// Notch's own blue family (brand #3D7BFF), looped. Not Siri's rainbow: that now reads as Apple's assistant.
+    static let colors: [Color] = [0x8FB4FF, 0x3D7BFF, 0x2459D6, 0x6FA0FF, 0xC9DAFF, 0x8FB4FF].map {
         Color(red: Double(($0 >> 16) & 0xFF) / 255, green: Double(($0 >> 8) & 0xFF) / 255, blue: Double($0 & 0xFF) / 255)
     }
     private var gradient: AngularGradient { AngularGradient(colors: Self.colors, center: .center) }

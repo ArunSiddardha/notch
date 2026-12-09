@@ -27,7 +27,7 @@ enum Paper {
     /// Calm ink (quiet restraint): a clean rounded sans for anything you must read; handwriting for asides.
     static var calm: Bool { UserDefaults.standard.object(forKey: "notch.calmInk") as? Bool ?? true }
     static func read(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
-        calm ? .system(size: size, weight: weight, design: .rounded) : font(size + 1)
+        calm ? .system(size: size, weight: weight) : font(size + 1)
     }
     /// One ink for every mark on the screen; red is kept only for a problem.
     static func markInk(_ name: String, default d: Color) -> Color {

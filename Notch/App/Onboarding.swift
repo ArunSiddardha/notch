@@ -194,7 +194,7 @@ struct OnboardingView: View {
             }
             .frame(height: 150)
             VStack(spacing: 6) {
-                Text("Hi, \(model.firstName).").font(.system(size: 26, weight: .semibold, design: .rounded)).foregroundStyle(.white)
+                Text("Hi, \(model.firstName).").font(.system(size: 26, weight: .semibold)).foregroundStyle(.white)
                     .opacity(model.hatched ? 1 : 0).animation(.easeOut(duration: 0.3).delay(1.0), value: model.hatched)
                 Text("I'm Notch. I live up here.").font(.system(size: 15)).foregroundStyle(.white.opacity(0.7))
                     .opacity(model.hatched ? 1 : 0).animation(.easeOut(duration: 0.3).delay(1.5), value: model.hatched)
@@ -217,7 +217,7 @@ struct OnboardingView: View {
                 }
             }
             Text(model.heardHi.isEmpty ? (ok ? "Hold ⌃⌥ and say hi" : "Talk to me") : "loud and clear")
-                .font(.system(size: 22, weight: .semibold, design: .rounded)).foregroundStyle(.white)
+                .font(.system(size: 22, weight: .semibold)).foregroundStyle(.white)
             Text(model.heardHi.isEmpty
                  ? (ok ? "Hold both keys, say anything, let go. That's how you talk to me, anywhere."
                        : "So you can just say what you need. I only listen while you hold the keys.")
@@ -246,7 +246,7 @@ struct OnboardingView: View {
                 }
             }
                 .animation(.spring(duration: 0.35, bounce: 0.3), value: ok)
-            Text(ok ? "Ready" : title).font(.system(size: 22, weight: .semibold, design: .rounded)).foregroundStyle(.white)
+            Text(ok ? "Ready" : title).font(.system(size: 22, weight: .semibold)).foregroundStyle(.white)
             Text(text).font(.system(size: 14)).foregroundStyle(.white.opacity(0.7))
                 .multilineTextAlignment(.center).frame(maxWidth: 420).fixedSize(horizontal: false, vertical: true)
             if !ok {
@@ -262,7 +262,7 @@ struct OnboardingView: View {
     private var demo: some View {
         VStack(spacing: 14) {
             Orb(size: 44, active: true)
-            Text("Let me show you").font(.system(size: 22, weight: .semibold, design: .rounded)).foregroundStyle(.white)
+            Text("Let me show you").font(.system(size: 22, weight: .semibold)).foregroundStyle(.white)
             Text("I'm looking at what you have open right now. Watch your screen.")
                 .font(.system(size: 14)).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
             Button("Next") { model.advance() }
@@ -272,7 +272,7 @@ struct OnboardingView: View {
 
     private var tryThings: some View {
         VStack(spacing: 12) {
-            Text("You're all set, \(model.firstName)").font(.system(size: 22, weight: .semibold, design: .rounded)).foregroundStyle(.white)
+            Text("You're all set, \(model.firstName)").font(.system(size: 22, weight: .semibold)).foregroundStyle(.white)
             Text("Hold ⌃⌥ and talk, or try one of these:").font(.system(size: 13.5)).foregroundStyle(.white.opacity(0.65))
             if !model.claudeFound {
                 Label("Answers need Claude Code signed in on this Mac. Home shows how.", systemImage: "exclamationmark.circle")
@@ -315,7 +315,7 @@ private struct KeyCap: View {
     let label: String
     init(_ l: String) { label = l }
     var body: some View {
-        Text(label).font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(.white)
+        Text(label).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
             .padding(.horizontal, 7).frame(height: 26)
             .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.white.opacity(0.14)))
             .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(Color.white.opacity(0.2)))

@@ -73,7 +73,7 @@ final class TimersModule: NotchModule {
             .symbolRenderingMode(.palette).foregroundStyle(.white, NotchStyle.mint).help("Done")) }
         return AnyView(
             Text(NotchStyle.clock(Int(ceil(t.remaining(now)))))
-                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .font(.system(size: 12, weight: .medium))
                 .monospacedDigit().minimumScaleFactor(0.75)
                 .foregroundStyle(t.state == .done ? NotchStyle.mint : .white)
                 .lineLimit(1)
@@ -386,7 +386,7 @@ private struct TimersRow: View {
                         .foregroundStyle(NotchStyle.mint)
                 } else {
                     Text(NotchStyle.clock(Int(ceil(item.remaining(now)))))
-                        .font(.system(size: 22, weight: .semibold, design: .rounded))
+                        .font(.system(size: 22, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(item.state == .paused ? NotchStyle.secondary : .white)
                 }

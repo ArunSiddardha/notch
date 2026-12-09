@@ -175,7 +175,7 @@ struct ExplainerView: View {
                     Circle().trim(from: 0, to: shown ? 1 : 0).stroke(stroke, lineWidth: 2.4).rotationEffect(.degrees(-90))
                         .animation(.easeOut(duration: 0.35).delay(d(k)), value: shown)
                     Image(systemName: Self.icon(for: it)).font(.system(size: 17, weight: .semibold)).foregroundStyle(stroke)
-                    Text("\(k + 1)").font(.system(size: 9.5, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                    Text("\(k + 1)").font(.system(size: 9.5, weight: .bold)).foregroundStyle(.white)
                         .frame(width: 16, height: 16).background(Circle().fill(stroke)).offset(x: 17, y: -17)
                 }
                 .frame(width: 44, height: 44)
@@ -190,7 +190,7 @@ struct ExplainerView: View {
                         WriteOn(text: detail(it), font: Paper.font(12.5), color: look.muted, delay: d(k) + 0.45, halo: look == .ink, lines: 2)
                     }
                     if let chip = Self.chip(for: it) {
-                        Text(chip).font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(stroke)
+                        Text(chip).font(.system(size: 11, weight: .semibold)).foregroundStyle(stroke)
                             .padding(.horizontal, 8).padding(.vertical, 2)
                             .background(Capsule().fill(fill.opacity(look == .paper ? 1 : 0.3)))
                             .overlay(Capsule().stroke(stroke.opacity(0.5), lineWidth: 1))

@@ -39,7 +39,7 @@ final class FocusModule: NotchModule {
         if let s = current {
             let left = Int(ceil(remaining(s) / 60))
             if s.paused != nil { return AnyView(Image(systemName: "pause.fill").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)) }
-            return AnyView(Text("\(left)m").font(.system(size: 12, weight: .medium, design: .rounded))
+            return AnyView(Text("\(left)m").font(.system(size: 12, weight: .medium))
                 .monospacedDigit().foregroundStyle(s.phase == .rest ? NotchStyle.secondary : .white))
         }
         if let e = justEnded {

@@ -82,7 +82,7 @@ final class SystemModule: NotchModule {
             guard let b = battery else { return nil }
             let tint: Color = transient == .low ? .red : .white
             return AnyView(Text("\(b.percent)%")
-                .font(.system(size: 13, weight: .medium, design: .rounded)).monospacedDigit()
+                .font(.system(size: 13, weight: .medium)).monospacedDigit()
                 .foregroundStyle(tint).lineLimit(1))
         case nil:
             guard awake else { return nil }
@@ -407,7 +407,7 @@ private struct SystemDeviceRow: View {
             Spacer(minLength: 4)
             SystemMiniBar(percent: device.percent)
             Text("\(device.percent)%")
-                .font(.system(size: 12, weight: .medium, design: .rounded)).monospacedDigit()
+                .font(.system(size: 12, weight: .medium)).monospacedDigit()
                 .foregroundStyle(.white).frame(minWidth: 34, alignment: .trailing)
         }
         .frame(minHeight: 28)
@@ -442,7 +442,7 @@ private struct SystemCard: View {
                         SystemBatteryRing(percent: b.percent, charging: b.charging)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(b.percent)%")
-                                .font(.system(size: 24, weight: .semibold, design: .rounded)).monospacedDigit()
+                                .font(.system(size: 24, weight: .semibold)).monospacedDigit()
                                 .foregroundStyle(.white)
                             Text(module.batteryStatus)
                                 .font(.system(size: 11.5)).foregroundStyle(NotchStyle.secondary).lineLimit(1)

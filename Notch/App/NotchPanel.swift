@@ -898,7 +898,7 @@ struct NotchView: View {
             Orb(size: 18, active: agent.phase != .idle, still: agent.phase == .idle)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
-                    Text("Notch").font(.system(size: 14, weight: .semibold, design: .rounded)).foregroundStyle(.white)
+                    Text("Notch").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
                     if settings.bypassApprovals && !ui.showOnboarding {
                         // Tap once: "Turn off?"; tap again: off. No hidden menus.
                         Button {
@@ -2105,7 +2105,7 @@ struct AskPill: View {
         HStack(spacing: 6) {
             Text(text).font(.system(size: 13, weight: .semibold))
             if let key {
-                Text(key).font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                Text(key).font(.system(size: 10.5, weight: .semibold))
                     .padding(.horizontal, 5).padding(.vertical, 1)
                     .background(RoundedRectangle(cornerRadius: 4, style: .continuous)
                         .fill(primary ? Color.black.opacity(0.12) : Color.white.opacity(0.12)))
@@ -2457,7 +2457,7 @@ struct GlanceView: View {
         TimelineView(.periodic(from: .now, by: 30)) { tl in
             HStack(alignment: .center, spacing: 18) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(tl.date, format: .dateTime.hour().minute()).font(.system(size: 30, weight: .semibold, design: .rounded).monospacedDigit())
+                    Text(tl.date, format: .dateTime.hour().minute()).font(.system(size: 30, weight: .semibold).monospacedDigit())
                         .foregroundStyle(.white)
                     Text(tl.date, format: .dateTime.weekday(.wide).day().month(.abbreviated)).font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.white.opacity(0.6))

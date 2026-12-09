@@ -265,7 +265,7 @@ enum NotchStyle {
 
     /// Numbers (clocks, timers, temperatures): SF Pro Rounded with steady digits, like Apple's own.
     static func number(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
-        .system(size: size, weight: weight, design: .rounded).monospacedDigit()
+        .system(size: size, weight: weight).monospacedDigit()
     }
 
     /// Format seconds as 4:05 or 1:02:03.

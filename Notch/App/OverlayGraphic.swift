@@ -858,7 +858,7 @@ struct GraphicView: View {
                 if el.refining {
                     HStack(spacing: 6) {
                         ProgressView().controlSize(.mini)
-                        Text("Making it better…").font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                        Text("Making it better…").font(.system(size: 11.5, weight: .semibold))
                     }
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 10).padding(.vertical, 5)

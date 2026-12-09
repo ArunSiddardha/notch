@@ -208,7 +208,7 @@ struct ImportSetupView: View {
                     .font(.system(size: 22, weight: .semibold)).foregroundStyle(.black)
                     .frame(width: 52, height: 52)
                     .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(.white))
-                Text("Bring your setup").font(.system(size: 22, weight: .semibold, design: .rounded)).foregroundStyle(.white)
+                Text("Bring your setup").font(.system(size: 22, weight: .semibold)).foregroundStyle(.white)
                 Text(model.scanning ? "Looking for your other agents on this Mac…"
                      : model.foundAnything ? "I can use what your other agents already know, so you don't start from zero."
                      : "No other agents found. You can bring them in later from Settings.")

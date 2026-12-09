@@ -66,7 +66,7 @@ final class DownloadsModule: NotchModule {
     var compactTrailing: AnyView? {
         if showingDone {
             return AnyView(Text("Done")
-                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(NotchStyle.mint).lineLimit(1))
         }
         guard let a = active.first else { return nil }
@@ -74,7 +74,7 @@ final class DownloadsModule: NotchModule {
         if let f = a.fraction { text = "\(Int((f * 100).rounded()))%" }
         else { text = DownloadsFormat.size(a.bytes) }
         return AnyView(Text(text)
-            .font(.system(size: 13, weight: .medium, design: .rounded))
+            .font(.system(size: 13, weight: .medium))
             .monospacedDigit().foregroundStyle(.white).lineLimit(1))
     }
 

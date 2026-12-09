@@ -786,7 +786,7 @@ extension CGPoint {
 
 // MARK: - Views
 
-private let accent = Color(red: 0.28, green: 0.95, blue: 0.72)   // Feynix mint
+private let accent = Color(red: 0.56, green: 0.71, blue: 1.0)   // Feynix mint
 
 struct OverlayView: View {
     @ObservedObject var model: OverlayModel
@@ -1052,7 +1052,7 @@ struct InkTag: View {
     private static let ink = Color(red: 0.12, green: 0.12, blue: 0.12)
     var body: some View {
         Text(text)
-            .font(.system(size: size, weight: .semibold, design: .rounded))
+            .font(.system(size: size, weight: .semibold))
             .foregroundStyle(Self.ink)
             .padding(.horizontal, 11).padding(.top, 5.5).padding(.bottom, 8)
             .overlay(alignment: .bottom) {
@@ -1103,7 +1103,7 @@ struct InkTarget: View {
                     .shadow(color: accent.opacity(glow ? 0.75 : 0.35), radius: glow ? 7 : 4)
                     .frame(width: 52, height: 44)
                 if let n = step {
-                    Text(n).font(.system(size: 10.5, weight: .heavy, design: .rounded)).foregroundStyle(Color(red: 0.02, green: 0.16, blue: 0.11))
+                    Text(n).font(.system(size: 10.5, weight: .heavy)).foregroundStyle(Color(red: 0.02, green: 0.16, blue: 0.11))
                         .frame(width: 18, height: 18).background(Circle().fill(accent))
                         .overlay(Circle().stroke(Color.black.opacity(0.25), lineWidth: 0.6))
                         .offset(x: 6, y: -6).opacity(drawn > 0.9 ? 1 : 0)
@@ -1459,8 +1459,8 @@ struct ActingGlow: View {
         GeometryReader { g in
             let w = min(22.0, min(g.size.width, g.size.height) * 0.02)
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(AngularGradient(colors: [Color(red: 0.28, green: 0.95, blue: 0.72), Color(red: 0.25, green: 0.65, blue: 1.0),
-                                                      Color(red: 0.28, green: 0.95, blue: 0.72).opacity(0.25), Color(red: 0.28, green: 0.95, blue: 0.72)],
+                .strokeBorder(AngularGradient(colors: [Color(red: 0.56, green: 0.71, blue: 1.0), Color(red: 0.24, green: 0.48, blue: 1.0),
+                                                      Color(red: 0.56, green: 0.71, blue: 1.0).opacity(0.25), Color(red: 0.56, green: 0.71, blue: 1.0)],
                                               center: .center, angle: .degrees(30)), lineWidth: w)
                 .blur(radius: w * 0.7)
                 .opacity(0.7)
@@ -1483,7 +1483,7 @@ struct CaptionBar: View {
         (Text(before).foregroundColor(.white)
          + Text(current).foregroundColor(Color(red: 1, green: 0.86, blue: 0.3))
          + Text(after).foregroundColor(.white.opacity(0.55)))
-            .font(.system(size: 21, weight: .semibold, design: .rounded))
+            .font(.system(size: 21, weight: .semibold))
             .multilineTextAlignment(.center)
             .lineSpacing(3)
             .padding(.horizontal, 20).padding(.vertical, 11)
@@ -1595,8 +1595,8 @@ struct ActingGlowOld: View {
         GeometryReader { g in
             let w = min(26.0, min(g.size.width, g.size.height) * 0.025)
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(AngularGradient(colors: [Color(red: 0.28, green: 0.95, blue: 0.72), Color(red: 0.25, green: 0.65, blue: 1.0),
-                                                      Color(red: 0.28, green: 0.95, blue: 0.72).opacity(0.25), Color(red: 0.28, green: 0.95, blue: 0.72)],
+                .strokeBorder(AngularGradient(colors: [Color(red: 0.56, green: 0.71, blue: 1.0), Color(red: 0.24, green: 0.48, blue: 1.0),
+                                                      Color(red: 0.56, green: 0.71, blue: 1.0).opacity(0.25), Color(red: 0.56, green: 0.71, blue: 1.0)],
                                               center: .center, angle: .degrees(turn)), lineWidth: w)
                 .blur(radius: w * 0.7)
                 .opacity(breathe ? 0.85 : 0.55)
