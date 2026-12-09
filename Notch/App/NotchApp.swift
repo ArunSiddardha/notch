@@ -1301,24 +1301,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(withTitle: "Grant permissions…", action: #selector(openPermissions), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem.menu = menu
+        watchMenuBarState()
     }
 
-    /// Menu bar glyph: a screen outline with the notch pill and a dot (matches the app icon). Template, so it
-    /// adapts to light/dark menu bars.
+    /// Menu bar glyph: the D1 mark (capsule = the notch, a drop under it), as a template so it adapts to light and
+    /// dark menu bars. 16 pt tall like Apple's own items; proportions follow the 1024 grid (capsule 500×168, drop r72).
     static let menuBarGlyph: NSImage = {
-        let img = NSImage(size: NSSize(width: 20, height: 16), flipped: true) { r in
-            let screen = NSBezierPath(roundedRect: NSRect(x: 1.5, y: 1.5, width: 17, height: 13), xRadius: 3.5, yRadius: 3.5)
-            screen.lineWidth = 1.6
-            NSColor.black.setStroke(); screen.stroke()
+        let img = NSImage(size: NSSize(width: 18, height: 16), flipped: true) { _ in
             NSColor.black.setFill()
-            NSBezierPath(roundedRect: NSRect(x: 6, y: 1.5, width: 8, height: 3.4), xRadius: 1.7, yRadius: 1.7).fill()
-            NSBezierPath(ovalIn: NSRect(x: 7.75, y: 7.4, width: 4.5, height: 4.5)).fill()
+            NSBezierPath(roundedRect: NSRect(x: 2.2, y: 3.4, width: 13.6, height: 4.6), xRadius: 2.3, yRadius: 2.3).fill()
+            NSBezierPath(ovalIn: NSRect(x: 7.05, y: 9.4, width: 3.9, height: 3.9)).fill()
             return true
         }
         img.isTemplate = true
         img.accessibilityDescription = "Notch"
         return img
     }()
+
+    /// The menu-bar mark breathes while Notch is listening (like a recording light), and is steady otherwise.
+    private var menuPulse: Timer?
+    private func watchMenuBarState() {
+        agent.$phase.removeDuplicates().sink { [weak self] phase in
+            guard let self, let button = self.statusItem?.button else { return }
+            self.menuPulse?.invalidate(); self.menuPulse = nil
+            button.alphaValue = 1
+            guard phase == .listening, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+            var t = 0.0
+            let timer = Timer(timeInterval: 1 / 20, repeats: true) { _ in
+                t += 1 / 20
+                MainActor.assumeIsolated { button.alphaValue = 0.675 + 0.325 * cos(t * 2 * .pi / 1.2) }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            self.menuPulse = timer
+        }
+        .store(in: &bag)
+    }
 
     @objc private func openPanel() { notch.expand() }
     @objc private func markArea() { startMarking() }
