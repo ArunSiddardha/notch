@@ -31,7 +31,7 @@ final class DownloadsModule: NotchModule {
     let symbol = "arrow.down.circle"
 
     private let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads", isDirectory: true)
-    private static let tempExts: Set<String> = ["crdownload", "download", "part"]
+    nonisolated private static let tempExts: Set<String> = ["crdownload", "download", "part"]
 
     private var active: [DownloadsEntry] = [] { didSet { if active != oldValue { objectWillChange.send() } } }
     private var recent: [DownloadsEntry] = [] { didSet { if recent != oldValue { objectWillChange.send() } } }
@@ -102,19 +102,32 @@ final class DownloadsModule: NotchModule {
         ]
     }
 
+    /// Reading ~/Downloads can wait on macOS's folder-access prompt; on the main thread that froze launch (9 Dec).
+    /// All folder reads happen on this queue; only the results touch the UI.
+    nonisolated private static let io = DispatchQueue(label: "notch.downloads.io", qos: .utility)
+
     func start() {
         guard !started else { return }
         started = true
-        scan(initial: true)
-        let fd = open(dir.path, O_EVTONLY)
-        guard fd >= 0 else { return }   // no access to Downloads: stay quiet
-        let s = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: .write, queue: .main)
-        s.setEventHandler { [weak self] in
-            Task { @MainActor in self?.scan(initial: false) }
+        let d = dir
+        Self.io.async { [weak self] in
+            let found = Self.read(d)
+            let fd = open(d.path, O_EVTONLY)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self else { if fd >= 0 { close(fd) }; return }
+                    if let found { self.apply(found, initial: true) }
+                    guard fd >= 0 else { return }   // no access to Downloads: stay quiet
+                    let s = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: .write, queue: .main)
+                    s.setEventHandler { [weak self] in
+                        Task { @MainActor in self?.scan(initial: false) }
+                    }
+                    s.setCancelHandler { close(fd) }
+                    s.resume()
+                    self.source = s
+                }
+            }
         }
-        s.setCancelHandler { close(fd) }
-        s.resume()
-        source = s
     }
 
     // MARK: Card actions
@@ -132,9 +145,20 @@ final class DownloadsModule: NotchModule {
     // MARK: Scanning
 
     private func scan(initial: Bool) {
+        let d = dir
+        Self.io.async { [weak self] in
+            let found = Self.read(d)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { if let found { self?.apply(found, initial: initial) } }
+            }
+        }
+    }
+
+    /// The folder read, off the main thread: (in progress, finished in the last 2 h), newest first.
+    nonisolated private static func read(_ dir: URL) -> (inProg: [DownloadsEntry], done: [DownloadsEntry])? {
         let fm = FileManager.default
         let keys: [URLResourceKey] = [.contentModificationDateKey, .fileSizeKey]
-        guard let urls = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles]) else { return }
+        guard let urls = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles]) else { return nil }
         let cutoff = Date().addingTimeInterval(-2 * 3600)
         var inProg: [DownloadsEntry] = []
         var done: [DownloadsEntry] = []
@@ -160,7 +184,12 @@ final class DownloadsModule: NotchModule {
         }
         inProg.sort { $0.date > $1.date }
         done.sort { $0.date > $1.date }
+        return (inProg, done)
+    }
 
+    private func apply(_ found: (inProg: [DownloadsEntry], done: [DownloadsEntry]), initial: Bool) {
+        let fm = FileManager.default
+        let inProg = found.inProg, done = found.done
         if !initial {
             let gone = active.filter { a in !inProg.contains { $0.id == a.id } }
             for g in gone {

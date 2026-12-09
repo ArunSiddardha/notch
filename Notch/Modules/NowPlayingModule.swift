@@ -10,6 +10,7 @@
 import AppKit
 import CoreAudio
 import SwiftUI
+import CoreServices
 import CoreImage
 
 private struct NowPlayingBrowser {
@@ -308,7 +309,7 @@ final class NowPlayingModule: NotchModule {
         // AppleScript work entirely. A paused browser card still gets the slow check.
         if !force && !Self.audioIsRunning() && source != .browser { return }
         var best: Snapshot?
-        for s in [Source.music, .spotify] where running(s) {
+        for s in [Source.music, .spotify] where running(s) && Self.mayAutomate(s.bundleID) {
             if let snap = snapshot(s) {
                 if best == nil || (snap.playing && !(best?.playing ?? false)) { best = snap }
             }
@@ -424,7 +425,7 @@ final class NowPlayingModule: NotchModule {
     private func pollBrowsers() -> Snapshot? {
         var pausedJS: Snapshot?
         var fallback: Snapshot?
-        for br in Self.browsers where browserRunning(br) {
+        for br in Self.browsers where browserRunning(br) && Self.mayAutomate(br.bundleID) {
             let tabs = findTabs(br)
             var blocked = false
             for tab in tabs.prefix(6) {
@@ -553,9 +554,48 @@ final class NowPlayingModule: NotchModule {
         return "https://i.ytimg.com/vi/\(v)/hqdefault.jpg"
     }
 
+    /// Background polling must never raise the "Notch wants to control Music" prompt on the main thread, or wait on an app:
+    /// asking macOS for permission talks to the target app and blocks while that app is busy or hung (seen 9 Dec: a
+    /// 5-day-old Music froze Notch at launch). So the check runs on a background thread and its answer is cached; until an
+    /// app is known to be allowed, polling simply leaves it alone. A first-time "not decided" is asked once per launch,
+    /// also off the main thread (never in test copies, where nobody would answer).
+    private static var automationCache: [String: (ok: Bool, at: Date)] = [:]
+    private static var checking: Set<String> = []
+    nonisolated private static let permissionQueue = DispatchQueue(label: "notch.nowplaying.permission", qos: .utility)
+    private static var askedThisLaunch: Set<String> = []
+
+    static func mayAutomate(_ bundleID: String) -> Bool {
+        let cached = automationCache[bundleID]
+        if let c = cached, Date().timeIntervalSince(c.at) < 30 { return c.ok }
+        if !checking.contains(bundleID) {
+            checking.insert(bundleID)
+            let mayAsk = !AppDelegate.devRun && !askedThisLaunch.contains(bundleID)
+            if mayAsk { askedThisLaunch.insert(bundleID) }
+            // a plain GCD queue: a Task started here would inherit the main actor and block it (seen in a stack sample)
+            Self.permissionQueue.async {
+                var status = Self.automationStatus(bundleID, ask: false)
+                if status == OSStatus(errAEEventWouldRequireUserConsent), mayAsk { status = Self.automationStatus(bundleID, ask: true) }
+                let ok = status == noErr
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        automationCache[bundleID] = (ok, Date())
+                        checking.remove(bundleID)
+                    }
+                }
+            }
+        }
+        return cached?.ok ?? false
+    }
+
+    nonisolated static func automationStatus(_ bundleID: String, ask: Bool) -> OSStatus {
+        guard let desc = NSAppleEventDescriptor(bundleIdentifier: bundleID).aeDesc else { return OSStatus(procNotFound) }
+        return AEDeterminePermissionToAutomateTarget(desc, typeWildCard, typeWildCard, ask)
+    }
+
     private static func run(_ source: String) -> NSAppleEventDescriptor? {
         var err: NSDictionary?
-        guard let script = NSAppleScript(source: source) else { return nil }
+        // a hung app must not hang Notch: every script gives up after 3 s
+        guard let script = NSAppleScript(source: "with timeout of 3 seconds\n" + source + "\nend timeout") else { return nil }
         let d = script.executeAndReturnError(&err)
         return err == nil ? d : nil
     }

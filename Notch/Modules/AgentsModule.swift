@@ -622,7 +622,7 @@ extension AgentsModule {
     /// Claude Code only looks one level deep, so each skill folder is linked in flat (a symlink: nothing copied, always
     /// current, and agents can't write through it). Earlier sources win on a name clash, and names the user already has in
     /// ~/.claude/skills or that Notch ships are skipped, so nothing is listed twice.
-    static let otherAgentSkillSources: [(name: String, path: String)] = [
+    nonisolated static let otherAgentSkillSources: [(name: String, path: String)] = [
         ("Hermes", ".hermes/skills"), ("OpenClaw", ".openclaw/skills"), ("Codex", ".codex/skills"),
         ("Gemini CLI", ".gemini/skills"), ("Agent Skills", ".agents/skills")]
 
@@ -630,7 +630,7 @@ extension AgentsModule {
         UserDefaults.standard.object(forKey: "notch.import.agentSkills") as? Bool ?? true
     }
 
-    static func skillFolders(under relative: String) -> [URL] {
+    nonisolated static func skillFolders(under relative: String) -> [URL] {
         let fm = FileManager.default
         let root = fm.homeDirectoryForCurrentUser.appendingPathComponent(relative, isDirectory: true)
         guard fm.fileExists(atPath: root.path),
@@ -645,7 +645,7 @@ extension AgentsModule {
     }
 
     /// "Hermes 165 · OpenClaw 28 · Codex 25" for Settings (only sources that exist).
-    static var otherAgentSkillSummary: String {
+    nonisolated static var otherAgentSkillSummary: String {
         otherAgentSkillSources.compactMap { src in
             let n = skillFolders(under: src.path).count
             return n > 0 ? "\(src.name) \(n)" : nil

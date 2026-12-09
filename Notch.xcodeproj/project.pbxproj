@@ -91,6 +91,7 @@
 		AD63058D2B3697955FC6B26E /* DevExploreTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CA84F564FF2A0EE0F8F4CA9 /* DevExploreTest.swift */; };
 		ADA8EAFD7E39C9546380139D /* RecapModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F7D73AFB1536DF801DAB3ED /* RecapModule.swift */; };
 		B3E06E80335F52A92E6577C9 /* Snapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88F384686540C976EBF190FC /* Snapshot.swift */; };
+		B748E033957394DDEAA8097E /* ImportSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19B705B77AB7A850F4B86D0B /* ImportSetup.swift */; };
 		BA7A240BFDED119F33E2FF95 /* TimersModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C43E9EFFF18C24D39A6C572 /* TimersModule.swift */; };
 		BB8BBCAFBC27125D175932A0 /* GlobalPushToTalkShortcutMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09E79C3A3FCC8C9B5DA45FF5 /* GlobalPushToTalkShortcutMonitor.swift */; };
 		BB9BF72719CA19B8E94A82E8 /* Uninstall.swift in Sources */ = {isa = PBXBuildFile; fileRef = F47D532772ABE691C7EFA211 /* Uninstall.swift */; };
@@ -134,6 +135,7 @@
 		15060BF2951BCF06B7EDB200 /* CloudVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudVoice.swift; sourceTree = "<group>"; };
 		15F6338D8E588412F05FE5F3 /* PermissionHealth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionHealth.swift; sourceTree = "<group>"; };
 		18CEEB71B131C7111CC0FA26 /* Skills */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Skills; path = Notch/Resources/Skills; sourceTree = SOURCE_ROOT; };
+		19B705B77AB7A850F4B86D0B /* ImportSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportSetup.swift; sourceTree = "<group>"; };
 		1A3D903FCD9A26836CDC4D9D /* AgentsModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentsModule.swift; sourceTree = "<group>"; };
 		1AA925936C215E7A880B234B /* ShelfModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShelfModule.swift; sourceTree = "<group>"; };
 		1AD2A7BEB6D4D02F021C20FA /* NotchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchApp.swift; sourceTree = "<group>"; };
@@ -339,6 +341,7 @@
 				522F0123EB43A888442C9188 /* GraphicExampleMath.swift */,
 				73EE04BA7F15A9FDA50BF191 /* GraphicExampleStoryboard.swift */,
 				91773DCB3420A794F4578282 /* Guide.swift */,
+				19B705B77AB7A850F4B86D0B /* ImportSetup.swift */,
 				0506C14F11D98465749101F8 /* Instant.swift */,
 				D60C168BEB2319136F5073A3 /* IslandEvents.swift */,
 				A2529483512858FE5DDC1119 /* JobCards.swift */,
@@ -561,6 +564,7 @@
 				48499D04A624D9E7E33AB37C /* GraphicExampleStoryboard.swift in Sources */,
 				4451B79C2003B6A4FC2A376B /* GrowthModule.swift in Sources */,
 				6F90A7FF7E6A108EDBA89317 /* Guide.swift in Sources */,
+				B748E033957394DDEAA8097E /* ImportSetup.swift in Sources */,
 				91971F199921C1F5A815F7BB /* Instant.swift in Sources */,
 				09BFA5009647ADEE364C61F0 /* IslandEvents.swift in Sources */,
 				3BD92EB0B4B320C52A703271 /* JobCards.swift in Sources */,

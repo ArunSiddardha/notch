@@ -20,8 +20,8 @@ struct PermissionHealthStrip: View {
         let all: [(Bool, Issue)] = [
             (force == "claude" || (force == nil && SubscriptionClient.cliPath == nil),
              Issue(id: "claude", icon: "sparkles", title: "Sign in to Claude to get answers",
-                   detail: "Notch answers through Claude Code on this Mac. Install it, sign in once, and Notch picks it up.",
-                   fix: "Set up") { NSWorkspace.shared.open(URL(string: "https://docs.claude.com/en/docs/claude-code/setup")!) }),
+                   detail: "Notch answers through your Claude plan. Set up opens Terminal, installs Claude Code and signs you in.",
+                   fix: "Set up") { ImportSetupModel().installClaude() }),
             (force == "screen" || (force == nil && !CGPreflightScreenCaptureAccess()),
              Issue(id: "screen", icon: "eye.slash", title: "I can't see your screen",
                    detail: "I can still answer in words, but I can't point at things. macOS asks about this now and then; choose Allow.",

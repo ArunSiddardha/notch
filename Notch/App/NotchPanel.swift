@@ -1845,6 +1845,7 @@ struct SettingsView: View {
             }
             ImportSkillsToggle()
             Button("Forget apps I said \"Always\" to") { Privacy.forgetAllowedApps() }
+            Section("Your other agents") { BringInSettingsRow() }
             Section("Apps agents can use") { ConnectorsSettings() }
             Section("Look") { GlassSetting() }
             Section("In the notch") { HoverOpensSetting(); NotchMomentsSettings() }

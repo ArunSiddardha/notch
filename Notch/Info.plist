@@ -23,7 +23,7 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Notch controls apps only when you approve an action.</string>
+	<string>Notch shows what is playing in Music, Spotify and your browser, and controls other apps only when you approve an action.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Notch shows the battery of your AirPods and other Bluetooth devices.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>

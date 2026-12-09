@@ -5,8 +5,10 @@
 //   1 mic        "Hold ⌃⌥ and say hi" — mic test + the lesson in one ("loud and clear")
 //   2 screen     one card; drag-in helper beside System Settings if needed
 //   3 hands      Accessibility, only if not already on; drag-in helper
-//   4 demo       Notch looks at what's open and shows one useful thing, live
-//   5 try        three one-tap things to try. No pricing, no forms.
+//   4 bring in   "Bring your setup": memory, skills and usable API keys from Claude Code, Hermes, OpenClaw,
+//                Codex and Gemini CLI, each with a switch; nothing imported without the click (ImportSetup.swift)
+//   5 demo       Notch looks at what's open and shows one useful thing, live
+//   6 try        three one-tap things to try. No pricing, no forms.
 //  Everything that is already granted ticks and moves on by itself. Model, look and
 //  voice are chosen automatically (smart routing, best natural voice).
 //
@@ -31,6 +33,9 @@ final class OnboardingModel: ObservableObject {
     @Published var heardHi = ""          // what the user said in the mic step
     @Published var hatched = false
     private var timer: Timer?
+
+    /// Step 4: what the user's other agents already have.
+    let importer = ImportSetupModel()
 
     /// Set by the app: run the live demo on the user's real screen.
     var runDemo: (() -> Void)?
@@ -78,7 +83,7 @@ final class OnboardingModel: ObservableObject {
             guard let self else { return }
             self.advancing = false
             withAnimation(.spring(duration: 0.4, bounce: 0.15)) { self.step = self.nextStep(after: self.step) }
-            if self.step == 4 { self.runDemo?() }
+            if self.step == 5 { self.runDemo?() }
         }
     }
 
@@ -108,7 +113,7 @@ final class OnboardingModel: ObservableObject {
         var n = s + 1
         if n == 2 && screen { n = 3 }
         if n == 3 && hands { n = 4 }
-        return min(n, 5)
+        return min(n, 6)
     }
 
     func askMic() {
@@ -151,7 +156,10 @@ struct OnboardingView: View {
                 case 3: permission(icon: "hand.point.up.left.fill", ok: model.hands, title: "Let me click and type for you",
                                    text: "Only when you ask, and I say what I'll do first.\nIf you skip this, I can still explain and draw, but not click or type.",
                                    button: "Allow") { PermissionHelper.shared.show(.accessibility) }
-                case 4: demo
+                case 4: ImportSetupView(model: model.importer,
+                                        onDone: { _ in model.advance(after: 1.6) },
+                                        onSkip: { model.advance() })
+                case 5: demo
                 default: tryThings
                 }
             }
@@ -160,7 +168,7 @@ struct OnboardingView: View {
             Spacer(minLength: 8)
             HStack {
                 Spacer()
-                Button(model.step >= 4 ? "Done" : "Skip setup") { finish() }
+                Button(model.step >= 5 ? "Done" : "Skip setup") { finish() }
                     .buttonStyle(.plain).font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.5))
             }
             .padding(.horizontal, 24).padding(.bottom, 16)
