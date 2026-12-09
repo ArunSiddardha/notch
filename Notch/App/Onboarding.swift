@@ -208,7 +208,7 @@ struct OnboardingView: View {
             ZStack {
                 Circle().fill(Color.white.opacity(0.06)).frame(width: 96, height: 96)
                 if !model.heardHi.isEmpty {
-                    Image(systemName: "checkmark").font(.system(size: 34, weight: .bold)).foregroundStyle(mint)
+                    DoneTick(size: 60)
                         .transition(.scale.combined(with: .opacity))
                 } else {
                     HStack(spacing: 6) {
@@ -236,10 +236,15 @@ struct OnboardingView: View {
 
     private func permission(icon: String, ok: Bool, title: String, text: String, button: String, action: @escaping () -> Void) -> some View {
         VStack(spacing: 14) {
-            Image(systemName: ok ? "checkmark" : icon)
-                .font(.system(size: 24, weight: .semibold)).foregroundStyle(ok ? .white : .black)
-                .frame(width: 56, height: 56)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(ok ? mint : .white))
+            ZStack {
+                if ok { DoneTick(size: 56).transition(.scale.combined(with: .opacity)) }
+                else {
+                    Image(systemName: icon)
+                        .font(.system(size: 24, weight: .semibold)).foregroundStyle(.black)
+                        .frame(width: 56, height: 56)
+                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white))
+                }
+            }
                 .animation(.spring(duration: 0.35, bounce: 0.3), value: ok)
             Text(ok ? "Ready" : title).font(.system(size: 22, weight: .semibold, design: .rounded)).foregroundStyle(.white)
             Text(text).font(.system(size: 14)).foregroundStyle(.white.opacity(0.7))

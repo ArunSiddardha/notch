@@ -247,7 +247,10 @@ struct ImportSetupView: View {
                     .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.45))
             }
             if !model.summary.isEmpty {
-                Label(model.summary, systemImage: "checkmark.circle.fill")
+                HStack(alignment: .top, spacing: 8) {
+                    DoneTick(size: 16)
+                    Text(model.summary)
+                }
                     .font(.system(size: 12.5, weight: .medium)).foregroundStyle(mint)
                     .frame(maxWidth: 440).fixedSize(horizontal: false, vertical: true).transition(.opacity)
             }
@@ -276,10 +279,15 @@ struct ImportSetupView: View {
     /// Claude is what answers: show it first, ready or one click away.
     private var claudeCard: some View {
         HStack(spacing: 10) {
-            Image(systemName: model.claudeSignedIn ? "checkmark" : "sparkles")
-                .font(.system(size: 12, weight: .bold)).foregroundStyle(.black)
-                .frame(width: 26, height: 26)
-                .background(Circle().fill(model.claudeSignedIn ? mint : Color(red: 0.85, green: 0.47, blue: 0.34)))
+            // the Claude icon itself, with the tick tucked on its corner once it's connected
+            AgentIcon(id: "claude", size: 30)
+                .overlay(alignment: .bottomTrailing) {
+                    if model.claudeSignedIn {
+                        DoneTick(size: 15).background(Circle().fill(Color(white: 0.1)).padding(-1.5))
+                            .offset(x: 5, y: 4).transition(.scale.combined(with: .opacity))
+                    }
+                }
+                .saturation(model.claudeSignedIn ? 1 : 0.7)
             VStack(alignment: .leading, spacing: 1) {
                 Text(model.claudeSignedIn ? "Claude is connected" : model.claudeInstalled ? "Sign in to Claude" : "Connect Claude")
                     .font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white)
@@ -463,5 +471,42 @@ private struct ClawMark: View {
             ctx.fill(jaw(P(0.50, 0.58), P(0.40, 0.80), P(0.94, 0.46), P(0.72, 0.48), P(0.78, 0.74)), with: .foreground)   // lower jaw
             ctx.fill(Path(ellipseIn: CGRect(x: 0.10 * w, y: 0.44 * h, width: 0.44 * w, height: 0.44 * h)), with: .foreground) // palm
         }
+    }
+}
+
+// MARK: - Done tick
+
+/// The one "done" mark used across setup: a glossy mint disc with a hand-weighted check that draws itself in.
+struct DoneTick: View {
+    var size: CGFloat = 22
+    @State private var drawn: CGFloat = 0
+
+    var body: some View {
+        ZStack {
+            Circle().fill(LinearGradient(colors: [Color(red: 0.62, green: 1.0, blue: 0.88), Color(red: 0.18, green: 0.74, blue: 0.60)],
+                                         startPoint: .top, endPoint: .bottom))
+            Circle().fill(LinearGradient(colors: [.white.opacity(0.45), .clear], startPoint: .top, endPoint: .center)).padding(size * 0.06)
+            Circle().strokeBorder(.white.opacity(0.35), lineWidth: max(0.5, size * 0.03))
+            CheckPath().trim(from: 0, to: drawn)
+                .stroke(Color(red: 0.02, green: 0.17, blue: 0.13), style: StrokeStyle(lineWidth: size * 0.11, lineCap: .round, lineJoin: .round))
+                .padding(size * 0.27)
+        }
+        .frame(width: size, height: size)
+        .shadow(color: Color(red: 0.2, green: 0.9, blue: 0.7).opacity(0.35), radius: size * 0.18)
+        .onAppear {
+            if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { drawn = 1 }
+            else { withAnimation(.easeOut(duration: 0.32).delay(0.05)) { drawn = 1 } }
+        }
+    }
+}
+
+/// A check with a short down-stroke and a long rise, like a pen tick.
+private struct CheckPath: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX + r.width * 0.02, y: r.minY + r.height * 0.54))
+        p.addLine(to: CGPoint(x: r.minX + r.width * 0.36, y: r.minY + r.height * 0.86))
+        p.addLine(to: CGPoint(x: r.minX + r.width * 0.98, y: r.minY + r.height * 0.16))
+        return p
     }
 }

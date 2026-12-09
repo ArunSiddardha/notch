@@ -129,7 +129,7 @@ private struct HelperCard: View {
             }
             if model.granted {
                 HStack(spacing: 10) {
-                    Image(systemName: "checkmark.circle.fill").font(.system(size: 30)).foregroundStyle(NotchStyle.mint)
+                    DoneTick(size: 30)
                     Text("Notch is switched on. You can close Settings.").font(.system(size: 13)).foregroundStyle(.white.opacity(0.85))
                 }
                 .transition(.scale.combined(with: .opacity))
