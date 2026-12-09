@@ -1,45 +1,128 @@
-# Notch
+<p align="center">
+  <img src="assets/logo.png" alt="Notch" width="120" />
+</p>
 
-A native macOS assistant that lives in the notch. Talk or type, it sees your screen,
-explains things by drawing over your apps, and does Mac actions only after you approve them.
-It also carries everyday notch modules (now playing, calendar, timers, clipboard, shelf and more).
+<h1 align="center">Notch</h1>
 
-Working name. Status: early, built for macOS 14.2+ on Apple silicon.
+<p align="center"><b>An AI that lives in your Mac's notch, sees what you see, explains it by drawing on your screen, and grows with you.</b><br/>
+Voice or text. 2D and 3D explanations. Mac actions only after you say yes. Open source, on your own Claude plan.</p>
 
-## Build
+<p align="center">From <a href="https://feynixai.com">Feynix AI</a>. Built to share one memory with the agents you already use: Claude Code and Hermes.</p>
 
-Requires Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT" /></a>
+  <img src="https://img.shields.io/badge/macOS-14.2%2B-black?logo=apple" alt="macOS 14.2+" />
+  <img src="https://img.shields.io/badge/Swift-5-orange?logo=swift&logoColor=white" alt="Swift" />
+  <img src="https://img.shields.io/badge/runs%20on-your%20Claude%20plan-d97757" alt="Runs on your Claude plan" />
+  <a href="https://github.com/ArunSiddardha/notch/stargazers"><img src="https://img.shields.io/github/stars/ArunSiddardha/notch?style=social" alt="GitHub stars" /></a>
+</p>
 
-    xcodegen generate
-    xcodebuild -project Notch.xcodeproj -scheme Notch -derivedDataPath build build
-    open build/Build/Products/Debug/Notch.app
+<p align="center">
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#what-it-does">What it does</a> ·
+  <a href="#it-grows-with-you">Grows with you</a> ·
+  <a href="#one-memory-with-claude-code-and-hermes">Claude Code + Hermes</a> ·
+  <a href="#privacy-you-can-check">Privacy</a> ·
+  <a href="#contributing">Contributing</a>
+</p>
 
-Set your own signing team in `project.yml` (`DEVELOPMENT_TEAM`) before building.
+<p align="center"><img src="assets/hero-3d.png" width="900" alt="Notch explanations replayed: a 3D heart, lungs, a jet engine cutaway and a watch movement, each with labels and spoken steps" /></p>
+<p align="center"><sub>Ask "how does a jet engine work?" and Notch builds it, labels it and talks you through it, step by step. Every explanation is saved and can be replayed.</sub></p>
 
-## Models
+## Quickstart
 
-- Default: your local Claude Code login (`claude -p`), so usage counts against your own Claude plan.
-- Or your own Anthropic API key, stored in the macOS Keychain (Settings).
+```bash
+git clone https://github.com/ArunSiddardha/notch.git && cd notch
+brew install xcodegen
+xcodegen generate
+xcodebuild -project Notch.xcodeproj -scheme Notch -derivedDataPath build build
+open build/Build/Products/Debug/Notch.app
+```
 
-Nothing is sent anywhere except the model provider you choose.
+Set your own signing team in `project.yml` (`DEVELOPMENT_TEAM`) first. If [Claude Code](https://claude.com/claude-code) is installed and logged in, Notch uses it straight away: no API key, no account with us. A first-run guide in the notch walks you through the microphone and screen permissions.
 
-## Permissions
+**Hold Control+Option and talk.** Release to send. Click the notch to type.
 
-Screen Recording (to see the screen), Microphone (voice), Accessibility (only when you
-let it click or type for you). The menu bar item has "Grant permissions…".
+## What it does
 
-## Use
+- **Sees your screen and points at things.** "How do I download this repo as a zip?" puts a highlight on the right button and a steps card beside it.
+- **Explains by drawing.** Diagrams are written on screen live in a handwritten style (loops, steps, comparisons, timelines) and machines become labelled 3D models, all while it talks.
+- **Talks back.** Push-to-talk, or a Live mode that keeps listening, with the best natural voice on your Mac.
+- **Does things, with your OK.** Opens apps and pages, clicks and types for you, runs multi-step tasks. Every action asks first, with a countdown and an undo for typing.
+- **Runs agents in the background.** "Research X and write a report", "build me a landing page": each job runs as its own Claude Code session and the notch tells you when it is done.
+- **Approves Claude Code from the notch.** When any Claude Code session wants to run a command or edit a file, Allow · Always · Deny slides out of the notch. You also see which sessions are working and which need you.
+- **A real Dynamic Island for the Mac.** Now playing, calendar, timers, reminders, clipboard history, a file shelf, focus, weather, downloads, a teleprompter, notes and more. Turn each module on or off.
+- **Draw on screen and ask.** Press Control+Option+D, circle anything, and ask about it.
 
-- Hold Control+Option to talk, release to send. Click the notch to type.
-- Control+Option+D: draw on screen and ask about what you circled.
+<p align="center">
+  <img src="assets/glance.png" width="560" alt="The notch at a glance: time, next event, and Claude Code sessions that need you" /><br/>
+  <img src="assets/island-done.png" width="560" alt="A background job finished: North Kerala itinerary is ready, Open" />
+</p>
 
-## Layout
+## It grows with you
 
-- `Notch/App`: app, notch panel, agent loop, overlay drawings and explainers
-- `Notch/Modules`: notch modules (media, calendar, timers, clipboard, shelf, ...)
-- `Notch/Reused`: MIT code adapted from Clicky (see `THIRD_PARTY_NOTICES.md`)
-- `Notch/Resources`: bundled fonts and JS libraries with their licences
+Most assistants forget you when the chat ends. Notch keeps learning, quietly and cheaply. After a conversation goes quiet, one small background pass (Haiku, about two seconds and a fraction of a cent) keeps what will still matter next month:
+
+| It notices | What Notch does with it |
+|---|---|
+| A fact or preference about you | Saves it to memory and uses it in every later answer |
+| How you like answers | Saves it as your style |
+| A procedure you will likely repeat | Offers it as a **skill**, kept only if you say Keep; agents then use it |
+| Something you keep asking for | Offers it as a **routine** ("every weekday at 9 summarise my unread email") |
+| A skill that got better | Adds the lesson to that skill |
+
+Every explanation with a visual becomes a **lesson** you can replay later, with the same drawing and the same voice.
+
+## One memory with Claude Code and Hermes
+
+You should not have to introduce yourself to every agent you use. Notch reads, on your Mac, what your other agents already know:
+
+- **Claude Code**: its memory files, and your sessions, so Notch knows your projects and shows which sessions are working or need you.
+- **[Hermes Agent](https://github.com/NousResearch/hermes-agent)**, if you use it: what Hermes has learned about you, Notch uses too.
+- **Its own notes**, learned as above.
+
+Only a short summary goes with each request. Nothing is copied to a server of ours, because there isn't one.
+
+## Privacy you can check
+
+<p align="center"><img src="assets/trust-cards.png" width="720" alt="What Notch is doing: not looking at your screen, 80 MB, 0.0% CPU, today's tokens and cost" /></p>
+
+- **No Notch server.** Requests go only to the model you chose: your Claude Code login, or your own Anthropic API key kept in the Keychain.
+- **Private apps are cut out** of every screenshot (messages, mail, password managers) before anything leaves the Mac.
+- **Asks before looking** at an app's screen the first time. Screenshots stay in memory and are never written to disk.
+- **One honest card** shows whether it is looking right now, what it may look at, and what it costs in memory, CPU and tokens today.
+- **Cheap when idle.** Hidden views never animate and polling is gated, so a closed notch sits near 0% CPU.
+
+## How it works
+
+| Layer | What |
+|---|---|
+| Notch UI | SwiftUI + AppKit panels shaped to the real notch, springy open and close, glance and events |
+| Brain | `claude -p` on your plan, or the Messages API with your key; a local router picks Haiku, Sonnet or Opus per request |
+| Eyes | ScreenCaptureKit, on-device OCR and the Accessibility tree, with private apps masked |
+| Hands | Approved clicks, typing and AppleScript through CGEvents and Accessibility |
+| Drawing | Native SwiftUI explainers, plus sandboxed web graphics (network blocked) with three.js for 3D |
+| Voice | Apple speech on device; optional cloud transcription with your own key |
+
+## Roadmap
+
+- Notarised DMG and a Homebrew cask
+- Snap drawings to real UI element frames
+- More hand-built 3D parts and explainer templates
+- A plugin API for community modules
+
+Ideas and votes go in [Issues](../../issues).
+
+## Contributing
+
+Pull requests are welcome, from typo fixes to new modules. For big changes, open an issue first so we can agree on the shape. New notch modules live in `Notch/Modules/` and are the easiest place to start.
+
+If Notch is useful to you, **a star helps other Mac users find it.**
+
+## Credits
+
+Notch's push-to-talk, dictation and screen-capture code started from Farza's open-source [Clicky](https://github.com/farzaa/clicky) (MIT). It also bundles three.js, KaTeX and the Virgil font, and uses FluidAudio. Details in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Licence
 
-MIT, see `LICENSE`. Third-party parts: `THIRD_PARTY_NOTICES.md`.
+MIT, see [LICENSE](LICENSE).
