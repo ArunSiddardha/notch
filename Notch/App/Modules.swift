@@ -227,7 +227,7 @@ enum NotchStyle {
         content()
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .notchGlass(cornerRadius: 14)                     // Apple's Liquid Glass (solid look if switched off)
+            .notchGlass(cornerRadius: 18)                     // Apple's Liquid Glass (solid look if switched off)
     }
 
     /// Feature colours, like app icons: each card is recognisable at a glance.
@@ -251,16 +251,28 @@ enum NotchStyle {
 
     /// Card heading: a small coloured icon tile + calm title (iOS widget style).
     static func heading(_ symbol: String, _ title: String) -> some View {
-        // One look everywhere: the symbol in Notch's mint ink on a quiet tile (no rainbow of app colours).
-        return HStack(spacing: 8) {
-            Image(systemName: symbol)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(mint)
-                .frame(width: 20, height: 20)
-                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(mint.opacity(0.12)))
+        // One look everywhere: a filled white symbol on a small glossy brand-blue tile, like System Settings.
+        return HStack(spacing: 9) {
+            tile(symbol, size: 22)
             Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.92))
                 .lineLimit(1)
         }
+    }
+
+    /// A small app-style tile: brand-blue gradient, a light from above, a hairline edge and a filled white symbol.
+    static func tile(_ symbol: String, size: CGFloat = 22) -> some View {
+        let r = RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+        return Image(systemName: symbol)
+            .symbolVariant(.fill)
+            .font(.system(size: size * 0.5, weight: .semibold))
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.25), radius: 0.5, y: 0.5)
+            .frame(width: size, height: size)
+            .background(r.fill(LinearGradient(colors: [Color(red: 0.43, green: 0.63, blue: 1.0), Color(red: 0.16, green: 0.40, blue: 0.92)],
+                                              startPoint: .top, endPoint: .bottom)))
+            .overlay(r.fill(LinearGradient(colors: [.white.opacity(0.28), .clear], startPoint: .top, endPoint: .center)).allowsHitTesting(false))
+            .overlay(r.strokeBorder(.white.opacity(0.22), lineWidth: 0.5))
+            .shadow(color: brand.opacity(0.35), radius: size * 0.18, y: size * 0.06)
     }
 
     /// Numbers (clocks, timers, temperatures): SF Pro Rounded with steady digits, like Apple's own.

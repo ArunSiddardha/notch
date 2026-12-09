@@ -937,7 +937,7 @@ struct NotchView: View {
     }
 
     private var headerButtons: some View {
-            HStack(spacing: 2) {
+            HStack(spacing: 6) {
                 iconButton("square.and.pencil", help: "New chat") { agent.newConversation(); ui.tab = .chat; ui.showHistory = false }
                 iconButton(ui.showHistory ? "xmark" : "bubble.left.and.bubble.right", help: "Chats") {
                     ui.showSettings = false; ui.showHistory.toggle()
@@ -1159,10 +1159,14 @@ struct NotchView: View {
     /// A suggestion as an Apple capsule button: SF Symbol + SF Pro 13 on a quiet white fill.
     private func heroChip(_ text: String, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(text, systemImage: symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(.white)
-                .padding(.horizontal, 10).frame(height: 24)
-                .background(Capsule().fill(Color.white.opacity(0.12)))
-                .contentShape(Capsule())
+            HStack(spacing: 6) {
+                Image(systemName: symbol).symbolVariant(.fill).font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(NotchStyle.brandLight)
+                Text(text).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white)
+            }
+            .padding(.horizontal, 12).frame(height: 28)
+            .background { GlassControlBackground(shape: Capsule()) }
+            .contentShape(Capsule())
         }
         .buttonStyle(PressableStyle())
     }
@@ -1357,9 +1361,10 @@ struct NotchView: View {
 
     private func iconButton(_ name: String, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: name).font(.system(size: 11.5, weight: .medium))
-                .foregroundStyle(.white.opacity(0.45)).frame(width: 26, height: 26)
-                .contentShape(Rectangle())
+            Image(systemName: name).font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.78)).frame(width: 28, height: 28)
+                .background { GlassControlBackground(shape: Circle()) }
+                .contentShape(Circle())
         }
         .buttonStyle(PressableStyle()).help(help).accessibilityLabel(a11y(help))
     }
@@ -2506,5 +2511,20 @@ struct GlanceView: View {
         if e.start <= now { return "Now · ends \(e.end.formatted(date: .omitted, time: .shortened))" }
         let m = Int(e.start.timeIntervalSince(now) / 60)
         return m < 60 ? "In \(m) min" : e.start.formatted(date: .omitted, time: .shortened)
+    }
+}
+
+
+/// A small interactive glass control (chips, header buttons): real Liquid Glass when it's on,
+/// otherwise a quiet fill with an inset hairline that never gets clipped.
+struct GlassControlBackground<S: InsettableShape>: View {
+    let shape: S
+    var body: some View {
+        if Glass.on {
+            Color.clear.notchGlass(shape, interactive: true)
+        } else {
+            shape.fill(Color.white.opacity(0.10))
+                .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0.06)], startPoint: .top, endPoint: .bottom), lineWidth: 0.75))
+        }
     }
 }

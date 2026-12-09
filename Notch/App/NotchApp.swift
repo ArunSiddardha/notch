@@ -212,6 +212,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+        if ProcessInfo.processInfo.environment["NOTCH_OPEN_HOME"] == "1" {
+            // Dev: open Home on the real screen (with NOTCH_GLASS=1 and NOTCH_SHOT_AFTER, photographs real Liquid Glass).
+            setvbuf(stdout, nil, _IONBF, 0)
+            notch.ignoreOutsideClicks = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.notch.expand() }
+        }
         if let after = ProcessInfo.processInfo.environment["NOTCH_SHOT_AFTER"].flatMap(Double.init),
            let dir = ProcessInfo.processInfo.environment["NOTCH_FILM_DIR"] {
             // Dev: photograph the whole screen (everything, incl. Notch's drawings) at these times.
@@ -224,11 +230,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         let cfg = SCStreamConfiguration()
                         cfg.width = display.width; cfg.height = display.height
                         let filter = SCContentFilter(display: display, excludingWindows: [])
-                        if let img = try? await SCScreenshotManager.captureImage(contentFilter: filter, configuration: cfg) {
+                        do {
+                            let img = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: cfg)
                             try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?
                                 .write(to: URL(fileURLWithPath: dir + "/shot-\(i).png"))
                             print("SHOT \(i) saved")
-                        }
+                        } catch { print("SHOT \(i) failed: \(error.localizedDescription)") }
                     }
                 }
             }
