@@ -1,0 +1,25 @@
+# build output
+build/
+dist/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+.DS_Store
+
+# local-only working folders (reviews, backups, research, upstream reference copy)
+_upstream/
+_backups/
+_old/
+_parked/
+_review/
+ux-test/
+research-prompts/
+research-scripts/
+MORNING.md
+DESIGN.md
+
+# local tooling: signing setup and the private QA gate
+tools/
+.claude/
+.agents/
+skills-lock.json

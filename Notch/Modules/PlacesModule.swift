@@ -1,0 +1,434 @@
+//
+//  PlacesModule.swift
+//  Places, food, sights and directions, from Apple Maps data (MapKit): no keys, no accounts, nothing leaves the
+//  Mac except Apple's own map search. "Where can I eat near here?", "things to do in Lisbon", "how do I get to the
+//  Louvre?", "plan my day in Goa". Results come back to the AI as text (so it can explain and compare them), show on a Home card with a
+//  small map (a still snapshot, not a live map view: a few MB instead of tens), and open in Apple Maps with one tap.
+//  Uses the last known location only if the user already allowed location (Weather asks); never asks by itself.
+//
+
+import AppKit
+import CoreLocation
+import MapKit
+import SwiftUI
+
+struct FoundPlace: Identifiable {
+    let id = UUID()
+    let n: Int
+    let item: MKMapItem
+    var name: String { item.name ?? "Place" }
+    var category: String {
+        guard let c = item.pointOfInterestCategory else { return "" }
+        return c.rawValue.replacingOccurrences(of: "MKPOICategory", with: "")
+            .replacingOccurrences(of: "([a-z])([A-Z])", with: "$1 $2", options: .regularExpression)
+    }
+    var area: String {
+        let p = item.placemark
+        return [p.subLocality ?? p.thoroughfare, p.locality].compactMap { $0 }.joined(separator: ", ")
+    }
+}
+
+@MainActor
+final class PlacesModule: NotchModule {
+    let id = "places"
+    let title = "Places"
+    let symbol = "map"
+
+    @Published private(set) var query = ""
+    @Published private(set) var results: [FoundPlace] = []
+    /// A multi-day trip: which day each stop belongs to (stop number → day). Empty for a plain search.
+    @Published private(set) var days: [Int: Int] = [:]
+    /// The day being shown (nil = the whole trip). Changing it redraws the map for that day.
+    @Published var dayFilter: Int? = nil { didSet { if dayFilter != oldValue { map = nil; Task { await snapshot() } } } }
+    var dayNumbers: [Int] { Array(Set(days.values)).sorted() }
+    /// The stops on screen now: all of them, or one day's.
+    var visible: [FoundPlace] { guard let d = dayFilter else { return results }; return results.filter { days[$0.n] == d } }
+    @Published private(set) var map: NSImage?
+    /// Driving time and distance from a stop (its number) to the next stop on screen.
+    @Published private(set) var legInfo: [Int: (time: TimeInterval, meters: CLLocationDistance)] = [:]
+    var totalDrive: TimeInterval { legInfo.values.reduce(0) { $0 + $1.time } }
+    static func driveText(_ t: TimeInterval) -> String {
+        let m = Int((t / 60).rounded()); return m < 60 ? "\(m) min" : (m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(m % 60) min")
+    }
+    @Published private(set) var searchedAt: Date?
+    private var origin: CLLocation?
+
+    var livePriority: Int { 0 }
+    var compactLeading: AnyView? { nil }
+    var compactTrailing: AnyView? { nil }
+    var card: AnyView? { results.isEmpty ? nil : AnyView(PlacesCard(module: self)) }
+    var quiet: Bool { results.isEmpty }
+    func start() {}
+
+    /// Last known location, only if the user already allowed it (no prompt from here).
+    private var here: CLLocation? {
+        let m = CLLocationManager()
+        let s = m.authorizationStatus
+        guard s == .authorizedAlways || s == .authorized else { return nil }
+        return m.location
+    }
+
+    var commands: [ModuleCommand] {
+        [
+            ModuleCommand(name: "place.search", help: "Find real local businesses from Apple Maps: food, cafés, bars, shops, hotels, pharmacies, petrol. args: 'what | where' (where = a city or area, or 'here' / empty for near the user), e.g. 'vegetarian dinner | here' or 'rooftop bars | Lisbon'. Returns a numbered list with area, distance and phone; the user sees them on a map card. Use this instead of opening a web search for places.") { [weak self] a in
+                await self?.search(a) ?? ""
+            },
+            ModuleCommand(name: "place.pin", help: "Pin places YOU chose on a map card and get their real address and location: sights, things to do, trip stops, a day plan. Pick the genuinely best places from what you know, then pin them. args: names separated by ';', each with its city, e.g. 'Belém Tower, Lisbon; Jerónimos Monastery, Lisbon; LX Factory, Lisbon'. Apple Maps has no popularity ranking, so never ask it for 'things to do'.") { [weak self] a in
+                await self?.pin(a) ?? ""
+            },
+            ModuleCommand(name: "place.open", help: "Open the last places in Apple Maps (pins). args: a number from the last list, 'all' to pin them all, or 'google' for the whole route in order in Google Maps.") { [weak self] a in
+                if a.lowercased().contains("google") { return self?.openGoogleRoute() ?? "" }
+                return self?.open(a) ?? ""
+            },
+            ModuleCommand(name: "place.directions", help: "Directions in Apple Maps from where the user is. args: 'destination | mode' where destination is a number from the last list or a place name/address, mode drive/walk/transit (default drive).") { [weak self] a in
+                await self?.directions(a) ?? ""
+            },
+        ]
+    }
+
+    // MARK: search
+
+    private func search(_ args: String) async -> String {
+        let parts = args.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+        let what = parts.first ?? ""
+        let whereText = parts.count > 1 ? parts[1] : ""
+        let nearMe = whereText.isEmpty || ["here", "near me", "nearby", "around me"].contains(whereText.lowercased())
+        var center: CLLocation? = nil
+        if nearMe { center = here }
+        else if let g = try? await CLGeocoder().geocodeAddressString(whereText).first?.location { center = g }
+        if nearMe && center == nil {
+            return "I don't know where the user is (location isn't allowed). Ask which city or area, then search again."
+        }
+        origin = here
+        let r = MKLocalSearch.Request()
+        r.naturalLanguageQuery = nearMe ? what : "\(what) in \(whereText)"
+        if let c = center { r.region = MKCoordinateRegion(center: c.coordinate, latitudinalMeters: nearMe ? 6_000 : 20_000, longitudinalMeters: nearMe ? 6_000 : 20_000) }
+        r.resultTypes = [.pointOfInterest]
+        var items = (try? await MKLocalSearch(request: r).start().mapItems) ?? []
+        if let o = origin, nearMe {      // near the user: nearest first
+            items.sort { ($0.placemark.location?.distance(from: o) ?? .infinity) < ($1.placemark.location?.distance(from: o) ?? .infinity) }
+        }
+        return show(items.prefix(8).map { $0 }, title: what.capitalized + (nearMe ? " nearby" : " · \(whereText)"))
+    }
+
+    /// Places the AI chose by name ("Sight, Town"), located by Apple Maps near their town, best name match first.
+    /// Roads, hotels and shops are rejected unless the name asks for one (Maps otherwise returns "Edakkal Caves Road").
+    private func pin(_ args: String) async -> String {
+        let names = args.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.prefix(10)
+        guard !names.isEmpty else { return "Give the places to pin, separated by ';'." }
+        origin = here
+        var items: [MKMapItem] = [], missing: [String] = [], itemDays: [Int] = []
+        var towns: [String: CLLocation] = [:]
+        for raw in names {
+            // "Day 3: Edakkal Caves, Wayanad" → day 3 + the place
+            var n = raw, day = 0
+            if let m = raw.range(of: #"^\s*day\s*(\d+)\s*[:\-–·]\s*"#, options: [.regularExpression, .caseInsensitive]) {
+                day = Int(raw[m].filter(\.isNumber)) ?? 0; n = String(raw[m.upperBound...])
+            }
+            let bits = n.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+            let place = bits.first ?? n, town = bits.count > 1 ? bits.dropFirst().joined(separator: ", ") : ""
+            if !town.isEmpty, towns[town] == nil, let g = try? await CLGeocoder().geocodeAddressString(town).first?.location { towns[town] = g }
+            if let best = await Self.bestMatch(place: place, query: n, near: towns[town]) { items.append(best); itemDays.append(day) } else { missing.append(n) }
+        }
+        let dayMap = Dictionary(uniqueKeysWithValues: itemDays.enumerated().compactMap { $0.element > 0 ? ($0.offset + 1, $0.element) : nil })
+        let nDays = Set(dayMap.values).count
+        var out = show(items, title: nDays > 1 ? "Your trip · \(nDays) days · \(items.count) stops" : items.count > 1 ? "Your route · \(items.count) stops" : (items.first?.name ?? "Your place"),
+                       route: true, days: dayMap)
+        if !missing.isEmpty { out += "\nNot found on the map: " + missing.joined(separator: "; ") }
+        return out
+    }
+
+    static func bestMatch(place: String, query: String, near: CLLocation?) async -> MKMapItem? {
+        let stop: Set<String> = ["the", "of", "and", "a", "at", "in"]
+        func tokens(_ s: String) -> Set<String> {
+            Set(s.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { $0.count > 1 && !stop.contains($0) })
+        }
+        let want = tokens(place)
+        let unwanted = ["road", "rd", "street", "hotel", "residency", "resort", "homestay", "lodge", "inn", "stop", "junction", "bus", "parking", "shop", "store"]
+            .filter { !want.contains($0) }
+        var pool: [MKMapItem] = []
+        for (q, types) in [(query, MKLocalSearch.ResultType.pointOfInterest), (place, .pointOfInterest), (query, .address)] {
+            let r = MKLocalSearch.Request(); r.naturalLanguageQuery = q; r.resultTypes = types
+            if let c = near { r.region = MKCoordinateRegion(center: c.coordinate, latitudinalMeters: 60_000, longitudinalMeters: 60_000) }
+            pool += (try? await MKLocalSearch(request: r).start().mapItems) ?? []
+            if pool.contains(where: { tokens($0.name ?? "").isSuperset(of: want) && Set(tokens($0.name ?? "")).isDisjoint(with: unwanted) }) { break }
+        }
+        func score(_ it: MKMapItem) -> Double {
+            let got = tokens(it.name ?? "")
+            var s = Double(got.intersection(want).count) / Double(max(1, want.count)) * 10
+            s -= Double(got.subtracting(want).count) * 0.8                      // extra words: "…Residency", "…Road"
+            if !got.isDisjoint(with: unwanted) { s -= 8 }
+            if let c = near, let l = it.placemark.location { s -= min(6, l.distance(from: c) / 20_000) }   // far from its town
+            return s
+        }
+        guard let best = pool.max(by: { score($0) < score($1) }), score(best) > 2 else { return pool.first }
+        return best
+    }
+
+    /// Put places on the card + map and describe them for the AI.
+    private var isRoute = false
+    private func show(_ items: [MKMapItem], title: String, route: Bool = false, days: [Int: Int] = [:]) -> String {
+        isRoute = route
+        self.days = days; dayFilter = nil
+        let found = items.enumerated().map { FoundPlace(n: $0.offset + 1, item: $0.element) }
+        query = title
+        results = found
+        searchedAt = Date()
+        map = nil
+        if found.isEmpty { return "Apple Maps found nothing for that. Try other words or another area." }
+        Task { await self.snapshot() }
+        return found.map { p in
+            var s = "\(p.n). \(p.name)"
+            if !p.category.isEmpty { s += " (\(p.category))" }
+            if !p.area.isEmpty { s += " — \(p.area)" }
+            if let o = origin, let l = p.item.placemark.location { s += " — \(Self.distance(l.distance(from: o))) away" }
+            if let ph = p.item.phoneNumber { s += " — \(ph)" }
+            return s
+        }.joined(separator: "\n") + "\n(Shown to the user on a map card in the notch; place.open / place.directions use these numbers.)"
+    }
+
+    static func distance(_ m: CLLocationDistance) -> String {
+        m < 1000 ? "\(Int((m / 10).rounded() * 10)) m" : String(format: "%.1f km", m / 1000)
+    }
+
+    // MARK: map picture (a still snapshot with numbered pins: light on memory)
+
+    private func snapshot() async {
+        let pts = visible.compactMap { $0.item.placemark.location?.coordinate }
+        guard !pts.isEmpty else { return }
+        var rect = MKMapRect.null
+        for c in pts { let p = MKMapPoint(c); rect = rect.union(MKMapRect(x: p.x, y: p.y, width: 1, height: 1)) }
+        let pad = max(rect.size.width, rect.size.height) * 0.35 + 1500
+        rect = rect.insetBy(dx: -pad, dy: -pad)
+        let o = MKMapSnapshotter.Options()
+        o.mapRect = rect
+        o.size = CGSize(width: 360, height: 180)
+        o.appearance = NSAppearance(named: .darkAqua)
+        o.pointOfInterestFilter = .excludingAll
+        // a trip: the real driving route between the stops, in order (straight ink line if Maps has no road answer)
+        var legs: [[CLLocationCoordinate2D]] = []
+        var info: [Int: (time: TimeInterval, meters: CLLocationDistance)] = [:]
+        let shown = visible.filter { $0.item.placemark.location != nil }
+        if isRoute && pts.count > 1 {
+            for k in 0..<(pts.count - 1) {
+                let r = MKDirections.Request()
+                r.source = MKMapItem(placemark: MKPlacemark(coordinate: pts[k])); r.destination = MKMapItem(placemark: MKPlacemark(coordinate: pts[k + 1]))
+                r.transportType = .automobile
+                if let route = try? await MKDirections(request: r).calculate().routes.first {
+                    var cs = [CLLocationCoordinate2D](repeating: kCLLocationCoordinate2DInvalid, count: route.polyline.pointCount)
+                    route.polyline.getCoordinates(&cs, range: NSRange(location: 0, length: route.polyline.pointCount))
+                    legs.append(cs)
+                    if k < shown.count { info[shown[k].n] = (route.expectedTravelTime, route.distance) }
+                } else { legs.append([pts[k], pts[k + 1]]) }
+            }
+        }
+        guard let snap = try? await MKMapSnapshotter(options: o).start() else { return }
+        let img = NSImage(size: o.size)
+        img.lockFocus()
+        snap.image.draw(at: .zero, from: .zero, operation: .copy, fraction: 1)
+        // MKMapSnapshotter points are already in the image's own (bottom-left) space on macOS: no flip
+        for leg in legs where leg.count > 1 {
+            let path = NSBezierPath()
+            for (j, c) in leg.enumerated() { let p = snap.point(for: c); j == 0 ? path.move(to: p) : path.line(to: p) }
+            path.lineWidth = 3; path.lineCapStyle = .round; path.lineJoinStyle = .round
+            NSColor.systemGreen.withAlphaComponent(0.9).setStroke(); path.stroke()
+        }
+        var placed: [CGPoint] = []
+        for (i, c) in pts.enumerated() {
+            var p = snap.point(for: c)
+            // stops a few km apart land on the same spot: fan the later pin out so every number stays readable
+            var tries = 0
+            while tries < 6, placed.contains(where: { hypot($0.x - p.x, $0.y - p.y) < 15 }) {
+                let a = Double(tries) * .pi / 3 + .pi / 4
+                p = CGPoint(x: p.x + 15 * cos(a), y: p.y + 15 * sin(a)); tries += 1
+            }
+            placed.append(p)
+            let r = CGRect(x: p.x - 9, y: p.y - 9, width: 18, height: 18)
+            let num = visible[i].n
+            Self.dayColor(days[num]).setFill()
+            NSBezierPath(ovalIn: r).fill()
+            let s = NSAttributedString(string: "\(i + 1)", attributes: [.font: NSFont.systemFont(ofSize: 10.5, weight: .bold), .foregroundColor: NSColor.white])
+            s.draw(at: CGPoint(x: r.midX - s.size().width / 2, y: r.midY - s.size().height / 2))
+        }
+        img.unlockFocus()
+        map = img; legInfo = info
+    }
+
+    // MARK: Apple Maps
+
+    /// One colour per day of a trip (mint for a plain route), so a 10-day map reads at a glance.
+    static func dayColor(_ d: Int?) -> NSColor {
+        let pal: [NSColor] = [.systemGreen, .systemBlue, .systemOrange, .systemPurple, .systemPink, .systemYellow, .systemTeal, .systemIndigo]
+        guard let d, d > 0 else { return pal[0] }
+        return pal[(d - 1) % pal.count]
+    }
+
+    private func item(_ arg: String) -> MKMapItem? {
+        if let n = Int(arg.trimmingCharacters(in: .whitespaces)), let p = results.first(where: { $0.n == n }) { return p.item }
+        return nil
+    }
+
+    /// The whole trip in Google Maps: every stop in order on one route (works in any browser, no key or sign-in).
+    @discardableResult
+    func openGoogleRoute() -> String {
+        // stops by NAME + town (Google then shows "Bekal Fort", not the nearest hotel), coordinates only as a fallback
+        let pts: [String] = visible.compactMap { p in
+            let it = p.item
+            if let n = it.name, !n.isEmpty {
+                let town = it.placemark.locality ?? it.placemark.subAdministrativeArea ?? it.placemark.administrativeArea ?? ""
+                return town.isEmpty || n.contains(town) ? n : "\(n), \(town)"
+            }
+            return it.placemark.location.map { String(format: "%.6f,%.6f", $0.coordinate.latitude, $0.coordinate.longitude) }
+        }
+        guard !pts.isEmpty else { return "No places to open yet." }
+        var c = URLComponents(string: "https://www.google.com/maps/dir/")!
+        c.queryItems = [URLQueryItem(name: "api", value: "1"), URLQueryItem(name: "travelmode", value: "driving")]
+        let ll = { (p: String) in p }
+        if pts.count == 1 {
+            c = URLComponents(string: "https://www.google.com/maps/search/")!
+            c.queryItems = [URLQueryItem(name: "api", value: "1"), URLQueryItem(name: "query", value: ll(pts[0]))]
+        } else {
+            c.queryItems! += [URLQueryItem(name: "origin", value: ll(pts[0])), URLQueryItem(name: "destination", value: ll(pts[pts.count - 1]))]
+            if pts.count > 2 { c.queryItems!.append(URLQueryItem(name: "waypoints", value: pts[1..<(pts.count - 1)].map(ll).joined(separator: "|"))) }
+        }
+        guard let url = c.url else { return "Couldn't build the route link." }
+        NSWorkspace.shared.open(url)
+        return "Opened the route with all \(pts.count) stops in Google Maps."
+    }
+
+    func open(_ arg: String) -> String {
+        if let it = item(arg) { it.openInMaps(launchOptions: nil); return "Opened \(it.name ?? "it") in Maps." }
+        let stops = visible
+        guard !stops.isEmpty else { return "No places to open yet; search first." }
+        if stops.count == 1 { stops[0].item.openInMaps(launchOptions: nil); return "Opened \(stops[0].name) in Maps." }
+        // Apple's unified Maps URL (macOS 15.4+): one multi-stop driving route, every stop in order.
+        // (MKMapItem.openMaps takes at most two items for directions, and several items only frame the area.)
+        let name = { (p: FoundPlace) -> String in
+            let town = p.item.placemark.locality ?? p.item.placemark.subAdministrativeArea ?? ""
+            return town.isEmpty || p.name.contains(town) ? p.name : "\(p.name), \(town)"
+        }
+        var c = URLComponents(string: "https://maps.apple.com/directions")!
+        var q = [URLQueryItem(name: "source", value: name(stops[0]))]
+        q += stops.dropFirst().dropLast().prefix(14).map { URLQueryItem(name: "waypoint", value: name($0)) }
+        q += [URLQueryItem(name: "destination", value: name(stops[stops.count - 1])), URLQueryItem(name: "mode", value: "driving")]
+        c.queryItems = q
+        guard let url = c.url else { return "Couldn't build the route." }
+        NSWorkspace.shared.open(url)
+        return "Opened the route with all \(stops.count) stops in Apple Maps."
+    }
+
+    private func directions(_ args: String) async -> String {
+        let parts = args.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+        let dest = parts.first ?? ""
+        let mode: String = {
+            switch (parts.count > 1 ? parts[1] : "").lowercased() {
+            case let m where m.hasPrefix("walk"): return MKLaunchOptionsDirectionsModeWalking
+            case let m where m.hasPrefix("transit") || m.hasPrefix("public") || m.hasPrefix("train") || m.hasPrefix("bus"): return MKLaunchOptionsDirectionsModeTransit
+            default: return MKLaunchOptionsDirectionsModeDriving
+            }
+        }()
+        var target = item(dest)
+        if target == nil, !dest.isEmpty {
+            let r = MKLocalSearch.Request(); r.naturalLanguageQuery = dest
+            if let c = here { r.region = MKCoordinateRegion(center: c.coordinate, latitudinalMeters: 50_000, longitudinalMeters: 50_000) }
+            target = try? await MKLocalSearch(request: r).start().mapItems.first
+        }
+        guard let t = target else { return "Couldn't find \(dest) on the map." }
+        MKMapItem.openMaps(with: [MKMapItem.forCurrentLocation(), t], launchOptions: [MKLaunchOptionsDirectionsModeKey: mode])
+        return "Opened directions to \(t.name ?? dest) in Maps."
+    }
+}
+
+/// Home card: a small map with numbered pins, then the list. Tap a row to open it in Maps.
+private struct PlacesCard: View {
+    @ObservedObject var module: PlacesModule
+    private func mapChip(_ icon: String, _ text: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon).font(.system(size: 9.5, weight: .semibold))
+            Text(text).font(.system(size: 11.5, weight: .semibold)).lineLimit(1)
+        }
+        .fixedSize()
+        .foregroundStyle(NotchStyle.mint)
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .background(Capsule().fill(NotchStyle.mint.opacity(0.12)))
+    }
+
+    private func dayChip(_ label: String, _ d: Int?) -> some View {
+        let on = module.dayFilter == d
+        return Button { module.dayFilter = d } label: {
+            Text(label).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(on ? .white : .white.opacity(0.8))
+                .padding(.horizontal, 9).padding(.vertical, 4)
+                .background(Capsule().fill(on ? NotchStyle.mint : Color.white.opacity(0.08)))
+        }
+        .buttonStyle(.plain)
+    }
+
+    var body: some View {
+        NotchStyle.card {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    NotchStyle.heading("map", module.query)
+                    Spacer()
+                    if module.totalDrive > 0 {
+                        Label(PlacesModule.driveText(module.totalDrive), systemImage: "car.fill")
+                            .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.55)).labelStyle(.titleAndIcon)
+                            .help("Total driving between the stops shown")
+                    }
+
+                }
+                if module.dayNumbers.count > 1 {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 5) {
+                            dayChip("All", nil)
+                            ForEach(module.dayNumbers, id: \.self) { d in dayChip("Day \(d)", d) }
+                        }
+                    }
+                }
+                if let m = module.map {
+                    Image(nsImage: m).resizable().aspectRatio(contentMode: .fill)
+                        .frame(maxWidth: .infinity).frame(height: 172).clipped().clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+                HStack(spacing: 6) {
+                    Button { _ = module.openGoogleRoute() } label: { mapChip("point.topleft.down.to.point.bottomright.curvepath", module.results.count > 1 ? "Route in Google Maps" : "Google Maps") }
+                        .buttonStyle(.plain).help("Open the whole route, every stop in order, in Google Maps (browser)")
+                    Button { _ = module.open("all") } label: { mapChip("map", "Apple Maps") }.buttonStyle(.plain)
+                        .help("Show every stop as a pin in Apple Maps")
+                }
+                ForEach(Array(module.visible.prefix(6).enumerated()), id: \.element.id) { i, p in
+                    let d = module.days[p.n]
+                    if let d, i == 0 || module.days[module.visible[i - 1].n] != d {
+                        Text("Day \(d)").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color(nsColor: PlacesModule.dayColor(d)))
+                            .padding(.top, i == 0 ? 0 : 2)
+                    }
+                    Button { _ = module.open("\(p.n)") } label: {
+                        HStack(spacing: 8) {
+                            Text("\(p.n)").font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white)
+                                .frame(width: 18, height: 18).background(Circle().fill(Color(nsColor: PlacesModule.dayColor(d))))
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(p.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                                Text([p.category, p.area].filter { !$0.isEmpty }.joined(separator: " · "))
+                                    .font(.system(size: 11)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    if let leg = module.legInfo[p.n], i < min(module.visible.count, 6) - 1 {
+                        HStack(spacing: 6) {
+                            Rectangle().fill(Color.white.opacity(0.18)).frame(width: 1.5, height: 14).padding(.leading, 8.25)
+                            Image(systemName: "car.fill").font(.system(size: 8.5))
+                            Text("\(PlacesModule.driveText(leg.time)) · \(PlacesModule.distance(leg.meters))")
+                        }
+                        .font(.system(size: 10.5, weight: .medium)).foregroundStyle(.white.opacity(0.45))
+                    }
+                }
+                if module.visible.count > 6 {
+                    Text(module.dayNumbers.count > 1 && module.dayFilter == nil ? "+\(module.visible.count - 6) more stops · pick a day above"
+                         : "+\(module.visible.count - 6) more stops on the map")
+                        .font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.45))
+                }
+            }
+        }
+    }
+}

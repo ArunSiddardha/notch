@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Notch</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.2</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Notch controls apps only when you approve an action.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Notch shows the battery of your AirPods and other Bluetooth devices.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Notch shows your next meeting and its Join link.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Notch shows you a small mirror before a call when you ask. Nothing is recorded.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Notch shows the weather where you are.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Notch shows the weather where you are.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Notch listens while you hold Control + Option so you can talk to it.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Notch shows and creates your reminders when you ask.</string>
+	<key>NSScreenCaptureUsageDescription</key>
+	<string>Notch looks at your screen when you ask it something.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Notch turns your voice into text on your Mac.</string>
+	<key>VoiceTranscriptionProvider</key>
+	<string>apple</string>
+</dict>
+</plist>
