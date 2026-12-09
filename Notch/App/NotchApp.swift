@@ -1121,6 +1121,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { @MainActor in
                 let out = await ModuleCenter.shared.run("place.pin", args: ProcessInfo.processInfo.environment["NOTCH_PLACES_ARGS"] ?? "")
                 print("PLACES result:\n\(out)")
+                if #available(macOS 15.4, *), let pm = ModuleCenter.shared.modules.first(where: { $0.id == "places" }) as? PlacesModule,
+                   let url = PlacesModule.appleRouteURL(pm.visible.map(\.item)) { print("PLACES apple route: \(url.absoluteString)") }
                 try? await Task.sleep(nanoseconds: 6_000_000_000)
                 if let m = ModuleCenter.shared.modules.first(where: { $0.id == "places" }), let card = m.card {
                     let v = NSHostingView(rootView: card.frame(width: 380).padding(20).background(Color.black))

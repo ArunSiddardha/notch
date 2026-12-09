@@ -29,8 +29,13 @@ For every stop, find latitude and longitude from a reliable page (official site,
 - Each day has a list of stop cards under the map: number, name, why it is worth it (one line), time to spend, opening hours, travel time to the next stop.
 - Hovering or tapping a card makes its pin grow and pulse and draws a ring around it; tapping a pin scrolls to its card.
 - A day selector (All, Day 1, Day 2 ...) dims the other days on the map.
-- Each day gets an "Open this day in Google Maps" link:
-  `https://www.google.com/maps/dir/?api=1&origin=<first>&destination=<last>&waypoints=<a>|<b>` with URL-encoded names plus town.
+- Each day gets an "Open this day in Apple Maps" button (the main one):
+  `https://maps.apple.com/directions?source=<first>&waypoint=<a>&waypoint=<b>&destination=<last>&mode=driving`
+  (`mode` is driving, walking, transit or cycling). Write each stop as its coordinate `lat,lon` from `place.pin`, not its
+  name, so Maps lands on that exact place and not a namesake. Repeat `waypoint` once per stop, at most 14.
+- Beside it, a smaller "Google Maps" link to the same day:
+  `https://www.google.com/maps/dir/?api=1&origin=<lat,lon>&destination=<lat,lon>&waypoints=<lat,lon>|<lat,lon>&travelmode=driving`.
+- To open the whole trip straight away, call `place.open` with `all` (Apple Maps) or `google`.
 
 ## 5. Finish
 - Top of the page: the trip in one line ("5 days, 14 stops, mostly by car, best in Oct to Mar"), then the map.

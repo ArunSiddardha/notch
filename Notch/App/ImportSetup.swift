@@ -224,7 +224,7 @@ struct ImportSetupView: View {
                         if !model.sources.isEmpty {
                             group {
                                 ForEach(model.sources) { s in
-                                    row(glyph: String(s.name.prefix(1)), tint: s.tint, title: s.name, detail: s.detail)
+                                    row(id: s.id, title: s.name, detail: s.detail)
                                 }
                                 Divider().overlay(Color.white.opacity(0.08))
                                 toggleRow("Use their memory", "Read here; only a short summary goes with a question", $model.useMemory)
@@ -314,10 +314,9 @@ struct ImportSetupView: View {
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 0.5))
     }
 
-    private func row(glyph: String, tint: Color, title: String, detail: String) -> some View {
+    private func row(id: String, title: String, detail: String) -> some View {
         HStack(spacing: 10) {
-            Text(glyph).font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(.black)
-                .frame(width: 26, height: 26).background(Circle().fill(tint))
+            AgentIcon(id: id)
             Text(title).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white)
             Spacer()
             Text(detail).font(.system(size: 12)).foregroundStyle(.white.opacity(0.55))
@@ -372,6 +371,97 @@ struct BringInSettingsRow: View {
             } label: {
                 Label("Bring in memory, skills and keys from Claude Code, Hermes, OpenClaw, Codex, Gemini…", systemImage: "square.and.arrow.down.on.square")
             }
+        }
+    }
+}
+
+// MARK: - Agent icons
+
+/// The icon of an agent we import from: the real app icon when the app is installed (Claude),
+/// otherwise an original glossy squircle with a drawn mark (a wing for Hermes, a claw for OpenClaw).
+struct AgentIcon: View {
+    let id: String
+    var size: CGFloat = 26
+
+    private static let claudeApp: NSImage? = {
+        for p in ["/Applications/Claude.app", "\(NSHomeDirectory())/Applications/Claude.app"]
+        where FileManager.default.fileExists(atPath: p) { return NSWorkspace.shared.icon(forFile: p) }
+        return nil
+    }()
+
+    private var colors: (Color, Color) {
+        switch id {
+        case "claude": return (Color(red: 0.93, green: 0.56, blue: 0.40), Color(red: 0.74, green: 0.33, blue: 0.22))
+        case "hermes": return (Color(red: 0.98, green: 0.80, blue: 0.42), Color(red: 0.84, green: 0.55, blue: 0.16))
+        case "openclaw": return (Color(red: 1.0, green: 0.45, blue: 0.38), Color(red: 0.76, green: 0.16, blue: 0.20))
+        case "codex": return (Color(white: 0.34), Color(white: 0.10))
+        case "gemini": return (Color(red: 0.45, green: 0.66, blue: 1.0), Color(red: 0.36, green: 0.36, blue: 0.92))
+        default: return (Color(red: 0.49, green: 0.96, blue: 0.82), Color(red: 0.16, green: 0.62, blue: 0.56))
+        }
+    }
+
+    var body: some View {
+        if id == "claude", let img = Self.claudeApp {
+            Image(nsImage: img).resizable().interpolation(.high).frame(width: size * 1.18, height: size * 1.18)
+                .frame(width: size, height: size)
+        } else {
+            let r = RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
+            ZStack {
+                r.fill(LinearGradient(colors: [colors.0, colors.1], startPoint: .top, endPoint: .bottom))
+                r.fill(LinearGradient(colors: [.white.opacity(0.32), .clear], startPoint: .top, endPoint: .center))
+                    .padding(1).mask(r)
+                mark.foregroundStyle(.white).shadow(color: .black.opacity(0.25), radius: 0.6, y: 0.5)
+            }
+            .overlay(r.strokeBorder(.white.opacity(0.28), lineWidth: 0.6))
+            .frame(width: size, height: size)
+        }
+    }
+
+    @ViewBuilder private var mark: some View {
+        let g = size * 0.56
+        switch id {
+        case "claude": Image(systemName: "chevron.forward.2").font(.system(size: size * 0.42, weight: .heavy))
+        case "hermes": WingMark().frame(width: g, height: g)
+        case "openclaw": ClawMark().frame(width: g, height: g)
+        case "codex": Image(systemName: "chevron.left.forwardslash.chevron.right").font(.system(size: size * 0.36, weight: .bold))
+        case "gemini": Image(systemName: "sparkle").font(.system(size: size * 0.5, weight: .semibold))
+        default: Image(systemName: "square.stack.3d.up.fill").font(.system(size: size * 0.42, weight: .semibold))
+        }
+    }
+}
+
+/// A fanned wing: four rounded feathers spreading from one shoulder.
+private struct WingMark: View {
+    var body: some View {
+        Canvas { ctx, s in
+            let w = s.width, h = s.height
+            let o = CGPoint(x: w * 0.16, y: h * 0.70)
+            for (len, deg) in [(0.92, -38.0), (0.78, -22.0), (0.62, -6.0), (0.46, 10.0)] {
+                let t = h * 0.17
+                let r = CGRect(x: 0, y: -t / 2, width: w * len, height: t)
+                var c = ctx
+                c.translateBy(x: o.x, y: o.y)
+                c.rotate(by: .degrees(deg))
+                c.fill(Path(roundedRect: r, cornerRadius: t / 2), with: .foreground)
+            }
+            ctx.fill(Path(ellipseIn: CGRect(x: o.x - h * 0.14, y: o.y - h * 0.14, width: h * 0.28, height: h * 0.28)), with: .foreground)
+        }
+    }
+}
+
+/// A crab's pincer: a round palm with two curved, tapering jaws held open.
+private struct ClawMark: View {
+    var body: some View {
+        Canvas { ctx, s in
+            let w = s.width, h = s.height
+            func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * w, y: y * h) }
+            // a jaw: a horn from a wide base on the palm to a sharp tip, bent by one control point
+            func jaw(_ b1: CGPoint, _ b2: CGPoint, _ tip: CGPoint, _ c1: CGPoint, _ c2: CGPoint) -> Path {
+                var p = Path(); p.move(to: b1); p.addQuadCurve(to: tip, control: c1); p.addQuadCurve(to: b2, control: c2); p.closeSubpath(); return p
+            }
+            ctx.fill(jaw(P(0.22, 0.52), P(0.50, 0.46), P(0.92, 0.10), P(0.32, 0.06), P(0.62, 0.30)), with: .foreground)   // upper jaw
+            ctx.fill(jaw(P(0.50, 0.58), P(0.40, 0.80), P(0.94, 0.46), P(0.72, 0.48), P(0.78, 0.74)), with: .foreground)   // lower jaw
+            ctx.fill(Path(ellipseIn: CGRect(x: 0.10 * w, y: 0.44 * h, width: 0.44 * w, height: 0.44 * h)), with: .foreground) // palm
         }
     }
 }

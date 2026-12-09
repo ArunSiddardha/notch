@@ -277,12 +277,12 @@ final class NotchController {
     static func size(for mode: IslandMode, hovering: Bool) -> CGSize {
         switch mode {
         case .idle:
-            let hw = NotchMetrics.hardware                        // closed = the hardware notch; a hover grows it a touch
-            return hovering ? CGSize(width: hw.width + 30, height: hw.height + 4) : hw
+            // closed = exactly the hardware notch, hover or not: the resting notch never draws outside the real one
+            return NotchMetrics.hardware
         case .live:
-            // barely wider than the hardware notch: one glyph or artwork each side, no words (NotchNook-level restraint)
+            // at rest a running activity stays inside the hardware notch; its glyphs slide out either side only on hover
             let hw = NotchMetrics.hardware
-            return CGSize(width: hw.width + 2 * Self.wing + (hovering ? 12 : 0), height: hw.height + (hovering ? 2 : 0))
+            return hovering ? CGSize(width: hw.width + 2 * Self.wing, height: hw.height) : hw
         case .listening: return CGSize(width: 420, height: 42)
         case .thinking: return CGSize(width: 440, height: 42)
         case .peek: return CGSize(width: 480, height: 104)
@@ -728,7 +728,6 @@ struct NotchView: View {
         switch mode {
         case .idle:
             HStack {
-                if ui.hovering { Orb(size: 14, active: false).transition(.opacity.combined(with: .scale(scale: 0.6))) }
                 Spacer()
             }
             .padding(.horizontal, 14)
@@ -737,9 +736,11 @@ struct NotchView: View {
         case .live:
             // Live Activity: module views either side of the hardware notch.
             HStack(spacing: 0) {
+                if ui.hovering || ui.dropTargeted {
                 center.live?.compactLeading.frame(width: NotchController.wing - 12, alignment: .center)
                 Spacer(minLength: 0)
                 center.live?.compactTrailing.frame(width: NotchController.wing - 12, alignment: .center)
+                }
             }
             .padding(.horizontal, 10)
             .frame(maxHeight: .infinity)

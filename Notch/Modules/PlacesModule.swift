@@ -76,7 +76,7 @@ final class PlacesModule: NotchModule {
             ModuleCommand(name: "place.pin", help: "Pin places YOU chose on a map card and get their real address and location: sights, things to do, trip stops, a day plan. Pick the genuinely best places from what you know, then pin them. args: names separated by ';', each with its city, e.g. 'Belém Tower, Lisbon; Jerónimos Monastery, Lisbon; LX Factory, Lisbon'. Apple Maps has no popularity ranking, so never ask it for 'things to do'.") { [weak self] a in
                 await self?.pin(a) ?? ""
             },
-            ModuleCommand(name: "place.open", help: "Open the last places in Apple Maps (pins). args: a number from the last list, 'all' to pin them all, or 'google' for the whole route in order in Google Maps.") { [weak self] a in
+            ModuleCommand(name: "place.open", help: "Open the last places in Apple Maps. args: a number from the last list, 'all' for the whole route with every stop in order (each stop pinned by Apple's place ID, so it lands on the right place), or 'google' for the same route in Google Maps.") { [weak self] a in
                 if a.lowercased().contains("google") { return self?.openGoogleRoute() ?? "" }
                 return self?.open(a) ?? ""
             },
@@ -146,20 +146,36 @@ final class PlacesModule: NotchModule {
         let want = tokens(place)
         let unwanted = ["road", "rd", "street", "hotel", "residency", "resort", "homestay", "lodge", "inn", "stop", "junction", "bus", "parking", "shop", "store"]
             .filter { !want.contains($0) }
+        let town = tokens(query).subtracting(want)          // "Gion, Kyoto" → {kyoto}
+        // a stay, a car park or a bus stop is never the sight itself, whatever its name, unless asked for
+        let wantsStay = !want.isDisjoint(with: ["hotel", "resort", "inn", "lodge", "hostel", "ryokan", "homestay", "stay"])
+        func wrongKind(_ it: MKMapItem) -> Bool {
+            guard let k = it.pointOfInterestCategory else { return false }
+            if k == .hotel { return !wantsStay }
+            return [.parking, .publicTransport, .gasStation, .evCharger, .atm].contains(k)
+        }
+        let areaWords: Set<String> = ["district", "area", "town", "city", "village", "ward", "quarter", "neighborhood", "neighbourhood", "old", "historic"]
+        let business: Set<MKPointOfInterestCategory> = [.restaurant, .cafe, .bakery, .foodMarket, .store, .nightlife, .brewery, .winery, .fitnessCenter, .laundry, .pharmacy, .bank]
+        func score(_ it: MKMapItem) -> Double {
+            let got = tokens(it.name ?? "")
+            var s = Double(got.intersection(want).count) / Double(max(1, want.count)) * 10
+            let extra = got.subtracting(want).subtracting(town).subtracting(areaWords)
+            s -= Double(extra.count) * 0.8                                      // extra words: "…Residency", "…Road" (town and "District" are fine)
+            if !got.isDisjoint(with: unwanted) { s -= 8 }
+            if wrongKind(it) { s -= 8 }
+            // a business that only borrows the name ("Gion Katana", "Munnar Spices") is not the area or sight asked for
+            if !extra.isEmpty, let k = it.pointOfInterestCategory, business.contains(k) { s -= 4 }
+            // far from its town; gentle, because a state or region's centre can be 100 km from the place itself
+            if let c = near, let l = it.placemark.location { s -= min(3, max(0, l.distance(from: c) - 30_000) / 50_000) }
+            return s
+        }
         var pool: [MKMapItem] = []
         for (q, types) in [(query, MKLocalSearch.ResultType.pointOfInterest), (place, .pointOfInterest), (query, .address)] {
             let r = MKLocalSearch.Request(); r.naturalLanguageQuery = q; r.resultTypes = types
             if let c = near { r.region = MKCoordinateRegion(center: c.coordinate, latitudinalMeters: 60_000, longitudinalMeters: 60_000) }
             pool += (try? await MKLocalSearch(request: r).start().mapItems) ?? []
-            if pool.contains(where: { tokens($0.name ?? "").isSuperset(of: want) && Set(tokens($0.name ?? "")).isDisjoint(with: unwanted) }) { break }
-        }
-        func score(_ it: MKMapItem) -> Double {
-            let got = tokens(it.name ?? "")
-            var s = Double(got.intersection(want).count) / Double(max(1, want.count)) * 10
-            s -= Double(got.subtracting(want).count) * 0.8                      // extra words: "…Residency", "…Road"
-            if !got.isDisjoint(with: unwanted) { s -= 8 }
-            if let c = near, let l = it.placemark.location { s -= min(6, l.distance(from: c) / 20_000) }   // far from its town
-            return s
+            // stop early only on a clean match: "Gion" must not settle for the hotel "Miru Kyoto Gion"
+            if pool.contains(where: { score($0) >= 9.5 }) { break }
         }
         guard let best = pool.max(by: { score($0) < score($1) }), score(best) > 2 else { return pool.first }
         return best
@@ -296,6 +312,34 @@ final class PlacesModule: NotchModule {
         return "Opened the route with all \(pts.count) stops in Google Maps."
     }
 
+    /// One stop of an Apple Maps route, pinned exactly: Apple's own place ID when MapKit gave one
+    /// (Maps then opens that very place, not a namesake), otherwise its coordinate. A bare name can
+    /// land on the wrong "Gion" or the nearest hotel, so names are only the label beside an ID.
+    static func appleStop(_ it: MKMapItem, _ key: String) -> [URLQueryItem] {
+        let town = it.placemark.locality ?? it.placemark.subAdministrativeArea ?? ""
+        let n = it.name ?? ""
+        let label = n.isEmpty ? "" : (town.isEmpty || n.contains(town) ? n : "\(n), \(town)")
+        if #available(macOS 15.0, *), let id = it.identifier?.rawValue, !id.isEmpty, !label.isEmpty {
+            return [URLQueryItem(name: key, value: label), URLQueryItem(name: "\(key)-place-id", value: id)]
+        }
+        if let c = it.placemark.location?.coordinate {
+            return [URLQueryItem(name: key, value: String(format: "%.6f,%.6f", c.latitude, c.longitude))]
+        }
+        return label.isEmpty ? [] : [URLQueryItem(name: key, value: label)]
+    }
+
+    /// https://maps.apple.com/directions?source=…&waypoint=…&destination=…&mode=driving (Apple's unified map URLs).
+    static func appleRouteURL(_ items: [MKMapItem], mode: String = "driving") -> URL? {
+        guard items.count >= 2 else { return nil }
+        var q = appleStop(items[0], "source")
+        for it in items.dropFirst().dropLast().prefix(14) { q += appleStop(it, "waypoint") }
+        q += appleStop(items[items.count - 1], "destination")
+        q.append(URLQueryItem(name: "mode", value: mode))
+        var c = URLComponents(string: "https://maps.apple.com/directions")!
+        c.queryItems = q
+        return c.url
+    }
+
     func open(_ arg: String) -> String {
         if let it = item(arg) { it.openInMaps(launchOptions: nil); return "Opened \(it.name ?? "it") in Maps." }
         let stops = visible
@@ -303,16 +347,10 @@ final class PlacesModule: NotchModule {
         if stops.count == 1 { stops[0].item.openInMaps(launchOptions: nil); return "Opened \(stops[0].name) in Maps." }
         // Apple's unified Maps URL (macOS 15.4+): one multi-stop driving route, every stop in order.
         // (MKMapItem.openMaps takes at most two items for directions, and several items only frame the area.)
-        let name = { (p: FoundPlace) -> String in
-            let town = p.item.placemark.locality ?? p.item.placemark.subAdministrativeArea ?? ""
-            return town.isEmpty || p.name.contains(town) ? p.name : "\(p.name), \(town)"
+        guard #available(macOS 15.4, *), let url = Self.appleRouteURL(stops.map(\.item)) else {
+            MKMapItem.openMaps(with: stops.map(\.item), launchOptions: nil)       // older macOS: every stop as a pin
+            return "Opened all \(stops.count) stops as pins in Maps (multi-stop routes need macOS 15.4 or later)."
         }
-        var c = URLComponents(string: "https://maps.apple.com/directions")!
-        var q = [URLQueryItem(name: "source", value: name(stops[0]))]
-        q += stops.dropFirst().dropLast().prefix(14).map { URLQueryItem(name: "waypoint", value: name($0)) }
-        q += [URLQueryItem(name: "destination", value: name(stops[stops.count - 1])), URLQueryItem(name: "mode", value: "driving")]
-        c.queryItems = q
-        guard let url = c.url else { return "Couldn't build the route." }
         NSWorkspace.shared.open(url)
         return "Opened the route with all \(stops.count) stops in Apple Maps."
     }
@@ -389,10 +427,10 @@ private struct PlacesCard: View {
                         .frame(maxWidth: .infinity).frame(height: 172).clipped().clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
                 HStack(spacing: 6) {
-                    Button { _ = module.openGoogleRoute() } label: { mapChip("point.topleft.down.to.point.bottomright.curvepath", module.results.count > 1 ? "Route in Google Maps" : "Google Maps") }
-                        .buttonStyle(.plain).help("Open the whole route, every stop in order, in Google Maps (browser)")
-                    Button { _ = module.open("all") } label: { mapChip("map", "Apple Maps") }.buttonStyle(.plain)
-                        .help("Show every stop as a pin in Apple Maps")
+                    Button { _ = module.open("all") } label: { mapChip("map", module.results.count > 1 ? "Route in Apple Maps" : "Apple Maps") }.buttonStyle(.plain)
+                        .help("Open the whole route, every stop in order, in Apple Maps")
+                    Button { _ = module.openGoogleRoute() } label: { mapChip("globe", "Google Maps") }
+                        .buttonStyle(.plain).help("The same route in Google Maps (browser)")
                 }
                 ForEach(Array(module.visible.prefix(6).enumerated()), id: \.element.id) { i, p in
                     let d = module.days[p.n]
