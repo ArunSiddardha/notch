@@ -1701,9 +1701,9 @@ struct StatusDot: View {
     private var color: Color {
         switch phase {
         case .idle: return .white.opacity(0.35)
-        case .listening: return .red
-        case .thinking: return mint
-        case .acting: return .orange
+        case .listening: return NotchStyle.brand
+        case .thinking: return .white.opacity(0.85)
+        case .acting: return NotchStyle.brandLight
         }
     }
 }
@@ -1980,7 +1980,7 @@ struct HistoryView: View {
                 VStack(alignment: .trailing, spacing: 6) {
                     Text(Self.when(c.updated)).font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
                     if current {
-                        Text("Open").font(.system(size: 10, weight: .bold)).foregroundStyle(.black)
+                        Text("Open").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
                             .padding(.horizontal, 6).padding(.vertical, 1).background(Capsule().fill(mint))
                     }
                 }
@@ -2021,7 +2021,7 @@ struct AskPill: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 11) {
                 Image(systemName: "hand.point.up.left.fill")
-                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(.black)
+                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
                     .frame(width: 30, height: 30)
                     .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(mint))
                 VStack(alignment: .leading, spacing: 2) {
@@ -2051,7 +2051,7 @@ struct AskPill: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 11) {
                 Image(systemName: agent.consent != nil ? "eye.fill" : "cursorarrow.click.2")
-                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(.black)
+                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
                     .frame(width: 30, height: 30)
                     .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(mint))
                 VStack(alignment: .leading, spacing: 2) {
@@ -2214,11 +2214,12 @@ enum IslandTone: Equatable {
     case listening, thinking, acting, speaking, reading
     var color: Color {
         switch self {
-        case .listening: return mint
-        case .thinking: return NotchStyle.violet
-        case .acting: return NotchStyle.blue
-        case .speaking: return NotchStyle.amber
-        case .reading: return mint
+        // one blue family: no violet (system audio recording) or orange (mic dot) beside the notch
+        case .listening: return NotchStyle.brand
+        case .thinking: return .white.opacity(0.85)
+        case .acting: return NotchStyle.brand
+        case .speaking: return NotchStyle.brandLight
+        case .reading: return NotchStyle.brand
         }
     }
     var word: String {

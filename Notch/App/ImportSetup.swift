@@ -476,23 +476,23 @@ private struct ClawMark: View {
 
 // MARK: - Done tick
 
-/// The one "done" mark used across setup: a glossy mint disc with a hand-weighted check that draws itself in.
+/// The one "done" mark used across setup: a glossy brand-blue disc with a hand-weighted check that draws itself in.
 struct DoneTick: View {
     var size: CGFloat = 22
     @State private var drawn: CGFloat = 0
 
     var body: some View {
         ZStack {
-            Circle().fill(LinearGradient(colors: [Color(red: 0.62, green: 1.0, blue: 0.88), Color(red: 0.18, green: 0.74, blue: 0.60)],
+            Circle().fill(LinearGradient(colors: [Color(red: 0.45, green: 0.66, blue: 1.0), Color(red: 0.15, green: 0.40, blue: 0.95)],
                                          startPoint: .top, endPoint: .bottom))
             Circle().fill(LinearGradient(colors: [.white.opacity(0.45), .clear], startPoint: .top, endPoint: .center)).padding(size * 0.06)
             Circle().strokeBorder(.white.opacity(0.35), lineWidth: max(0.5, size * 0.03))
             CheckPath().trim(from: 0, to: drawn)
-                .stroke(Color(red: 0.02, green: 0.17, blue: 0.13), style: StrokeStyle(lineWidth: size * 0.11, lineCap: .round, lineJoin: .round))
+                .stroke(Color.white, style: StrokeStyle(lineWidth: size * 0.11, lineCap: .round, lineJoin: .round))
                 .padding(size * 0.27)
         }
         .frame(width: size, height: size)
-        .shadow(color: Color(red: 0.2, green: 0.9, blue: 0.7).opacity(0.35), radius: size * 0.18)
+        .shadow(color: NotchStyle.brand.opacity(0.4), radius: size * 0.18)
         .onAppear {
             if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { drawn = 1 }
             else { withAnimation(.easeOut(duration: 0.32).delay(0.05)) { drawn = 1 } }

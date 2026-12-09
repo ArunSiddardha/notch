@@ -199,7 +199,11 @@ final class ModuleCenter: ObservableObject {
 
 enum NotchStyle {
     // Apple's own system colours (they adapt to Increase Contrast and match macOS everywhere)
-    static let mint = Color(nsColor: .systemGreen)          // done, on, positive
+    /// Notch's brand blue (#3D7BFF, Arun 9 Dec 2026). Never green: green at the notch means "camera on".
+    static let brand = Color(red: 0x3D / 255, green: 0x7B / 255, blue: 1)
+    static let brandLight = Color(red: 0x8F / 255, green: 0xB4 / 255, blue: 1)
+    /// Kept under its old name so every "done / on / positive" spot turns brand blue at once.
+    static let mint = brand
     static let amber = Color(nsColor: .systemOrange)        // needs you
     static let violet = Color(nsColor: .systemPurple)       // thinking
     static let blue = Color(nsColor: .systemBlue)           // working
