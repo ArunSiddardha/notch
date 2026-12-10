@@ -96,6 +96,10 @@ It builds the plan with you, one piece at a time, on your screen. Each turn it a
 
 **Trip board:** for trips, Notch opens a big board on your screen: a live map with the route, a timetable for each day, what to do at each stop, and hotels it recommends near your stops. It grows as you plan together, and it asks whether you've booked a stay before it suggests one.
 
+**On the real Google Maps:** next to the board, Notch opens Google Maps in its own clean browser window (none of your accounts). It shows the day's route, rings each stop with its time, and searches the map for you ("good bike rentals near Gion"). Then it rings the best results with their rating, review count and distance from your stops.
+
+**On any website:** the same web guide works on any site. Notch opens the page, reads it, rings the buttons and fields you need with a note on each, and clicks or types only when you ask. It never pays, buys, books, sends or submits.
+
 **Doing it in your own app:** when the plan is something you do in an app (a page, a doc, a setting), Notch looks at your screen, points at the exact control for the next step, says what to do, and waits for you before the next one.
 
 ### 3. Run it in the background

@@ -30,6 +30,7 @@
 		1E5A9A6273929F33B9462EB4 /* ExplainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02DC0FB4F3DD395649D88202 /* ExplainerView.swift */; };
 		1E7846C59ED2DB107F9CC8F5 /* CompanionScreenCaptureUtility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58D19D4EFD0D7EDFC73936EB /* CompanionScreenCaptureUtility.swift */; };
 		1ECE3056E4BCB20CF64C4828 /* PersonalContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5026CF59728E4B1400BE8431 /* PersonalContext.swift */; };
+		1F487C44E6EE83F1086A22C8 /* WebGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97276AB2F3449ECAA5BDBD7D /* WebGuide.swift */; };
 		1FB42486D011CBAEE9F6EBB4 /* DownloadsModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D67AD25042FC693D667B425 /* DownloadsModule.swift */; };
 		20BCADEC99F6155E28790ACA /* CodeSessionsModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F42C3CFF7A83F42881E61B /* CodeSessionsModule.swift */; };
 		20DBDB279A25C295D760E66F /* GraphicExampleMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 522F0123EB43A888442C9188 /* GraphicExampleMath.swift */; };
@@ -226,6 +227,7 @@
 		91AE44A2716CAA1A9070B5D7 /* Virgil-Regular.woff2 */ = {isa = PBXFileReference; path = "Virgil-Regular.woff2"; sourceTree = "<group>"; };
 		923CA94EFF9C49E9DB8830E0 /* UsageHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageHistoryView.swift; sourceTree = "<group>"; };
 		941384DD0298AAE3F30611D8 /* cue-timer_done.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "cue-timer_done.wav"; sourceTree = "<group>"; };
+		97276AB2F3449ECAA5BDBD7D /* WebGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebGuide.swift; sourceTree = "<group>"; };
 		97353A26427F775D4FE4B35F /* PermissionHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionHelper.swift; sourceTree = "<group>"; };
 		99E3673A5F3617CF9CE750ED /* cue-error.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "cue-error.wav"; sourceTree = "<group>"; };
 		9BD6412A3EDBF9EF0E74AC3E /* cue-hatch.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "cue-hatch.wav"; sourceTree = "<group>"; };
@@ -430,6 +432,7 @@
 				F47D532772ABE691C7EFA211 /* Uninstall.swift */,
 				923CA94EFF9C49E9DB8830E0 /* UsageHistoryView.swift */,
 				5B7C9E3FA20AD8122E9D5171 /* UsageSoak.swift */,
+				97276AB2F3449ECAA5BDBD7D /* WebGuide.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -728,6 +731,7 @@
 				59925E0709C8EB9EB1A67349 /* UsageSoak.swift in Sources */,
 				7786A3975CE9B9F58FDB8E2C /* VolumeModule.swift in Sources */,
 				7382AC774A7BAD52E2D98144 /* WeatherModule.swift in Sources */,
+				1F487C44E6EE83F1086A22C8 /* WebGuide.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

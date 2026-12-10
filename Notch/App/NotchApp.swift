@@ -49,6 +49,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Test copies are invisible and silent, except in showcase.
     static let hidden = devRun && !showcase
 
+    func applicationWillTerminate(_ notification: Notification) { WebGuide.shared.close() }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { setvbuf(stdout, nil, _IONBF, 0) }
         // Notch's hand-drawn type for diagrams and notes (Virgil, SIL OFL 1.1, licence in Resources).
@@ -96,6 +98,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                   })] as [any NotchModule] {
             ModuleCenter.shared.register(m)
         }
+        // Doing things WITH the user on the real web and on Google Maps (its own clean Chrome window).
+        ModuleCenter.shared.register(WebGuideModule())
+        WebGuide.shared.overlay = overlay
+        WebGuide.shared.places = ModuleCenter.shared.modules.first { $0.id == "places" } as? PlacesModule
         Instant.warm()
         ScreenText.warmUp()                // the first "what's on my screen" doesn't wait for the text model
         notch = NotchController(agent: agent)

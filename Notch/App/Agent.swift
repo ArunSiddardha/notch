@@ -422,6 +422,7 @@ final class Agent: ObservableObject {
         lines = []
         overlay.clear()
         TripBoard.shared.hide()
+        WebGuide.shared.close()
         narrator.stop()
         phase = .idle
     }
@@ -1222,6 +1223,23 @@ final class Agent: ObservableObject {
         board, ask once if they have booked a stay: next = ["Not yet, suggest some", "Already booked"]. If not yet,
         add {kind:"app_command", value:"place.hotels", args:"Hotel name, Town — why it suits this plan; …"} with 2-3
         real hotels you know near their stops (no prices or ratings), and say in one line why the first is your pick.
+        SHOW IT ON THE REAL GOOGLE MAPS too: right after the place.pin step add {kind:"app_command",
+        value:"maps.trip", args:"day N"} for the day you just planned ("all" for the overview once 2+ days exist).
+        Notch opens Google Maps in its own window, zooms to that day's real route and rings each stop with its time;
+        the timetable docks beside it. Talk them through the path in one or two sentences (start here, walk down to…).
+        Anything they need along the way (bike rentals, coffee, lunch, a pharmacy, hotels with real ratings):
+        {kind:"app_command", value:"maps.search", args:"bike rental | Gion, Kyoto"}. It returns Google Maps' own live
+        results; in the NEXT round pick the 2-3 genuinely best (rating AND number of reviews AND distance to their
+        stops) and {kind:"app_command", value:"maps.mark", args:"2 | 4.9★, 283 reviews; 5 | 3 min from Gion"}, then
+        say in one line why your first pick. Only use places, ratings and reviews maps.search returned; never invent.
+      * On a website (book a train, fill a form, find or compare something on a site, search the web): do it WITH
+        them in Notch's own browser window. {kind:"app_command", value:"web.open", args:"https://…"} (a web search is
+        https://www.google.com/search?q=…), then web.mark the exact control for the step they should do now
+        ('n | 3-5 word label', n from the numbered list it returns), say what to do, and wait. web.read reads results.
+        Do it for them with web.click / web.type only when they asked you to do it; never pay, buy, send, book or
+        submit: mark that button and let them press it.
+      * After maps.* or web.* steps, the marks they draw ARE the picture: in that round and the next one, draw no
+        elements of your own (they would replace those marks), just words and next.
       * Building or doing something in an app (a page, a doc, a deck, a setting): help them DO it in their own app.
         Look at their screen, then point at the exact real control or spot for the next step (circle/arrow + a
         3-5 word label, keep_existing false so only the current step shows), say what to do, and wait for them.

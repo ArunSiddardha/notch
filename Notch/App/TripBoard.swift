@@ -14,8 +14,19 @@ final class TripBoard {
     static let shared = TripBoard()
     private var panel: NSPanel?
     private(set) var isVisible = false
+    /// Slim: just the timetable, docked on the right while the real Google Maps is open beside it (WebGuide).
+    final class Layout: ObservableObject { @Published var compact = false }
+    let layout = Layout()
+    private weak var lastPlaces: PlacesModule?
+
+    func setCompact(_ c: Bool) {
+        guard layout.compact != c else { return }
+        layout.compact = c
+        if isVisible, let p = lastPlaces { show(p) }
+    }
 
     func show(_ places: PlacesModule) {
+        lastPlaces = places
         guard let screen = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main else { return }
         if panel == nil {
             let p = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
@@ -23,14 +34,19 @@ final class TripBoard {
             p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = true
             p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
             p.hidesOnDeactivate = false
-            p.contentView = NSHostingView(rootView: TripBoardView(places: places, onClose: { [weak self] in self?.hide() }))
+            p.contentView = NSHostingView(rootView: TripBoardView(places: places, layout: layout, onClose: { [weak self] in self?.hide() }))
             panel = p
         }
         guard let panel else { return }
         let f = screen.frame
         // under the notch and below the answer card that hangs from it
-        let w = min(1240, f.width - 80), h = min(720, f.height - 300)
-        panel.setFrame(NSRect(x: f.midX - w / 2, y: f.minY + max(40, (f.height - 250 - h)), width: w, height: h), display: true)
+        if layout.compact {
+            let top = min(220, f.height * 0.2), w: CGFloat = 430
+            panel.setFrame(NSRect(x: f.maxX - w - 24, y: f.minY + 28, width: w, height: f.height - top - 28), display: true, animate: isVisible)
+        } else {
+            let w = min(1240, f.width - 80), h = min(720, f.height - 300)
+            panel.setFrame(NSRect(x: f.midX - w / 2, y: f.minY + max(40, (f.height - 250 - h)), width: w, height: h), display: true)
+        }
         if !isVisible {
             panel.alphaValue = 0
             panel.orderFrontRegardless()
@@ -49,6 +65,7 @@ final class TripBoard {
 
 private struct TripBoardView: View {
     @ObservedObject var places: PlacesModule
+    @ObservedObject var layout: TripBoard.Layout
     var onClose: () -> Void
     @State private var camera: MapCameraPosition = .automatic
 
@@ -69,7 +86,7 @@ private struct TripBoardView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            map
+            if !layout.compact { map }
             sidebar.frame(width: 430)
         }
         .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color.black.opacity(0.86)))

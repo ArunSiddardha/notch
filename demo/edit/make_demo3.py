@@ -75,6 +75,7 @@ for k, sg in enumerate(SEGS):
     if os.path.exists(out_k) and os.path.exists(out_k + ".json") and open(out_k + ".json").read() == sig:
         continue
     d = sg["e"] - sg["s"]
+    hold = sg.get("hold", 0)
     if sg.get("cam") == "notch":
         # the strip under the notch, enlarged and centred over a dark blurred copy of the whole screen,
         # easing in from 96% to 100% (an entrance, not a jump)
@@ -83,9 +84,12 @@ for k, sg in enumerate(SEGS):
              f"trim=duration={d:.3f},setpts=PTS-STARTPTS[v]")
     else:
         g = f"[0:v]fps={FPS},setsar=1,{camera(keys_of(sg))},format=yuv420p,trim=duration={d:.3f},setpts=PTS-STARTPTS[v]"
+    if hold:
+        # freeze the last frame for `hold` s (the moment to read), voice faded out under it
+        g = g[:-3] + f",tpad=stop_mode=clone:stop_duration={hold}[v];[0:a]afade=out:st={d - 0.6:.3f}:d=0.6,apad=pad_dur={hold}[a]"
     subprocess.run([FFMPEG, "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{sg['s']}", "-t", f"{d}",
                     "-i", f"{P}/raw/{SRC[sg['src']]}", "-filter_complex", g,
-                    "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-preset", "fast", "-crf", "12", "-c:a", "pcm_s16le", out_k], check=True)
+                    "-map", "[v]", "-map", "[a]" if hold else "0:a", "-c:v", "libx264", "-preset", "fast", "-crf", "12", "-c:a", "pcm_s16le", out_k], check=True)
     open(out_k + ".json", "w").write(sig)
     print("segment", k, "done", flush=True)
 
@@ -110,7 +114,7 @@ for name, path in SOUNDS.items():
 
 starts, total = [], 0.0
 for k, (sg, i) in enumerate(zip(SEGS, seg_in)):
-    d = sg["e"] - sg["s"]
+    d = sg["e"] - sg["s"] + sg.get("hold", 0)
     starts.append(total if k == 0 else total - X)
     total = d if k == 0 else total + d - X
     fc.append(f"[{i}:v]fps={FPS},setsar=1,format=yuv420p,trim=duration={d:.3f},setpts=PTS-STARTPTS[b{k}]")

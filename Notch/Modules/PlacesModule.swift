@@ -132,6 +132,7 @@ final class PlacesModule: NotchModule {
         var items: [MKMapItem] = [], missing: [String] = [], itemDays: [Int] = []
         var itemTimes: [String?] = [], itemNotes: [String?] = []
         var towns: [String: CLLocation] = [:]
+        var written: [String] = []      // the city as the AI wrote it ("Kyoto"), for the title: Maps may answer "伏見区"
         for whole in names {
             // "Day 1 09:00: Fushimi Inari, Kyoto — walk the gates before the crowds" → day 1, 09:00, the place, the note
             let split = whole.components(separatedBy: " — ").flatMap { $0.components(separatedBy: " | ") }
@@ -146,6 +147,7 @@ final class PlacesModule: NotchModule {
             }
             let bits = n.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
             let place = bits.first ?? n, town = bits.count > 1 ? bits.dropFirst().joined(separator: ", ") : ""
+            if let last = town.split(separator: ",").last.map({ $0.trimmingCharacters(in: .whitespaces) }), !last.isEmpty { written.append(last) }
             if !town.isEmpty, towns[town] == nil, let g = try? await CLGeocoder().geocodeAddressString(town).first?.location { towns[town] = g }
             if let best = await Self.bestMatch(place: place, query: n, near: towns[town]) {
                 items.append(best); itemDays.append(day); itemTimes.append(time); itemNotes.append(note)
@@ -164,10 +166,12 @@ final class PlacesModule: NotchModule {
         notes = Dictionary(uniqueKeysWithValues: itemNotes.enumerated().compactMap { i, t in t.map { (i + 1, $0) } })
         let dayMap = Dictionary(uniqueKeysWithValues: itemDays.enumerated().compactMap { $0.element > 0 ? ($0.offset + 1, $0.element) : nil })
         let nDays = Set(dayMap.values).count
-        let city = Dictionary(grouping: items.compactMap { $0.placemark.locality }, by: { $0 }).max { $0.value.count < $1.value.count }?.key
+        let common = { (xs: [String]) in Dictionary(grouping: xs, by: { $0 }).max { $0.value.count < $1.value.count }?.key }
+        let city = common(written) ?? common(items.compactMap { $0.placemark.locality })
         var out = show(items, title: city.map { nDays > 1 ? "\($0) · \(nDays) days" : "\($0) trip" } ?? (nDays > 1 ? "Your trip · \(nDays) days · \(items.count) stops" : items.count > 1 ? "Your route · \(items.count) stops" : (items.first?.name ?? "Your place")),
                        route: true, days: dayMap)
         if !missing.isEmpty { out += "\nNot found on the map: " + missing.joined(separator: "; ") }
+        if isPlan { Task { @MainActor in try? await Task.sleep(nanoseconds: 1_500_000_000); await WebGuide.shared.refreshTrip() } }
         if isPlan { TripBoard.shared.show(self); out += "\n(The user sees the plan on a big trip board: map, timings, what to do, where to stay.)" }
         return out
     }
