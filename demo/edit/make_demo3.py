@@ -79,8 +79,8 @@ for k, sg in enumerate(SEGS):
     if sg.get("cam") == "notch":
         # the strip under the notch, enlarged and centred over a dark blurred copy of the whole screen,
         # easing in from 96% to 100% (an entrance, not a jump)
-        g = (f"[0:v]fps={FPS},setsar=1,split=2[bg][fg];[bg]scale=960:540,boxblur=24:2,eq=brightness=-0.12:saturation=1.1,scale=1920:1080[bgs];"
-             f"[fg]crop=1640:500:1100:0,scale=1900:580:flags=lanczos[fgs];[bgs][fgs]overlay=10:190,format=yuv420p,"
+        g = (f"[0:v]fps={FPS},setsar=1,split=2[bg][fg];[bg]scale=960:540,boxblur=24:2,colorchannelmixer=rr=0.22:gg=0.22:bb=0.28,scale=1920:1080[bgs];"
+             f"[fg]crop=1640:415:1100:0,scale=1900:481:flags=lanczos[fgs];[bgs][fgs]overlay=10:240,format=yuv420p,"
              f"trim=duration={d:.3f},setpts=PTS-STARTPTS[v]")
     else:
         g = f"[0:v]fps={FPS},setsar=1,{camera(keys_of(sg))},format=yuv420p,trim=duration={d:.3f},setpts=PTS-STARTPTS[v]"

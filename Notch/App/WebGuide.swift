@@ -171,7 +171,13 @@ final class WebGuide {
         }
         if firstShow {
             // appear once the page has something on it (never a blank white window)
-            try? await Task.sleep(nanoseconds: 900_000_000)
+            // a load can "finish" before anything is painted (Maps draws its tiles later): wait for real content
+            for _ in 0..<20 {
+                let ready = await eval("(() => { const t = (document.body && document.body.innerText || '').trim().length; const c = document.querySelector('canvas'); return t > 200 || (c && c.width > 200); })()") as? Bool ?? false
+                if ready { break }
+                try? await Task.sleep(nanoseconds: 300_000_000)
+            }
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
             window.alphaValue = 0
             window.orderFrontRegardless()
             NSAnimationContext.runAnimationGroup({ c in c.duration = 0.35; window.animator().alphaValue = 1 }, completionHandler: nil)
