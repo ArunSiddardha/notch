@@ -14,6 +14,7 @@ final class DemoRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegate 
     static let shared = DemoRecorder()
     private var stream: SCStream?
     private var output: SCRecordingOutput?
+    private var died = false
 
     func record(to url: URL, seconds: Double, quitAfter: Bool) async {
         do {
@@ -44,19 +45,28 @@ final class DemoRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegate 
                 if quitAfter { await MainActor.run { NSApp.terminate(nil) } }      // never leave a demo copy running
                 return
             }
-            let s = SCStream(filter: filter, configuration: cfg, delegate: self)
-            let oc = SCRecordingOutputConfiguration()
-            oc.outputURL = url
-            oc.outputFileType = .mp4
-            oc.videoCodecType = .hevc
-            let o = SCRecordingOutput(configuration: oc, delegate: self)
-            try s.addRecordingOutput(o)
-            try await s.startCapture()
-            stream = s; output = o
-            print("REC started \(cfg.width)x\(cfg.height) → \(url.path)")
-            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-            try await s.stopCapture()
-            print("REC stopped")
+            // A stream can die mid-take (a system prompt, a display hiccup): start a new segment file and keep going,
+            // so one glitch never costs the rest of the take (demo-x.mp4, demo-x-part2.mp4, ...).
+            let deadline = Date().addingTimeInterval(seconds)
+            var part = 1
+            while Date() < deadline {
+                let target = part == 1 ? url : URL(fileURLWithPath: url.deletingPathExtension().path + "-part\(part).mp4")
+                let s = SCStream(filter: filter, configuration: cfg, delegate: self)
+                let oc = SCRecordingOutputConfiguration()
+                oc.outputURL = target
+                oc.outputFileType = .mp4
+                oc.videoCodecType = .hevc
+                let o = SCRecordingOutput(configuration: oc, delegate: self)
+                try s.addRecordingOutput(o)
+                died = false
+                try await s.startCapture()
+                stream = s; output = o
+                print(String(format: "REC started %dx%d → %@ at %.1fs", cfg.width, cfg.height, target.path, seconds - deadline.timeIntervalSinceNow))
+                while Date() < deadline && !died { try? await Task.sleep(nanoseconds: 250_000_000) }
+                if died { part += 1; try? await Task.sleep(nanoseconds: 800_000_000); continue }
+                try await s.stopCapture()
+                print("REC stopped")
+            }
             try? await Task.sleep(nanoseconds: 1_500_000_000)
         } catch {
             print("REC failed: \(error.localizedDescription)")
@@ -66,5 +76,5 @@ final class DemoRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegate 
 
     func recordingOutputDidFinishRecording(_ recordingOutput: SCRecordingOutput) { print("REC finished") }
     func recordingOutput(_ recordingOutput: SCRecordingOutput, didFailWithError error: Error) { print("REC error \(error.localizedDescription)") }
-    func stream(_ stream: SCStream, didStopWithError error: Error) { print("REC stream stopped: \(error.localizedDescription)") }
+    func stream(_ stream: SCStream, didStopWithError error: Error) { print("REC stream stopped: \(error.localizedDescription)"); died = true }
 }

@@ -96,7 +96,7 @@ final class AgentsModule: NotchModule {
         let brief = goal.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !brief.isEmpty else { return "No brief given." }
         // First run on this Mac (or the app list is old): find the user's apps first, then start. Never runs on a guess.
-        if Connectors.shared.needsScan {
+        if Connectors.shared.needsScan && !AppDelegate.showcase {
             Connectors.shared.scan { [weak self] in self?.start(brief, in: existing, title: existingTitle) }
             return "Getting ready: checking which of your apps it may use, then it starts."
         }
@@ -108,7 +108,7 @@ final class AgentsModule: NotchModule {
         Self.installBundledSkills(into: folder)
         var job = AgentJob(goal: brief, title: title, folder: folder)
         job.step = "Planning…"
-        job.access = Connectors.shared.summary
+        job.access = AppDelegate.showcase ? "" : Connectors.shared.summary   // demo recordings never show or use personal apps
         jobs.insert(job, at: 0)
 
         let prompt = """
@@ -123,20 +123,21 @@ final class AgentsModule: NotchModule {
         narrow side column where long words overlap), body text 16px+, generous spacing, works at 390px and 1280px wide.
         Before finishing, read your HTML once and fix anything that could overlap, overflow or depend on the network.
         Match the task exactly (number of days, places, dates the user gave).
+        Never try to open files, browsers or apps, and never mention that: Notch opens the result for the user.
         End with two plain sentences: what you made and the file to open. Then, as the very last line:
         NEXT: <a follow-up the user may want, 2-5 words> | <another>   (e.g. NEXT: Add a contact form | Make it dark)
-        """ + Connectors.shared.agentRules
+        """ + (AppDelegate.showcase ? "" : Connectors.shared.agentRules)
         let p = Process()
         p.executableURL = URL(fileURLWithPath: cli)
         p.arguments = ["-p", prompt, "--verbose", "--output-format", "stream-json", "--model", "sonnet",
                        "--permission-mode", "acceptEdits",
                        // the user's own skills, and only the connector tools they allowed (Off / Read / Edit, never send)
-                       "--allowedTools", (["Read", "Write", "Edit", "Glob", "Grep", "WebSearch", "WebFetch", "TodoWrite", "Skill"] + Connectors.shared.allowedTools).joined(separator: ","),
+                       "--allowedTools", (["Read", "Write", "Edit", "Glob", "Grep", "WebSearch", "WebFetch", "TodoWrite", "Skill"] + (AppDelegate.showcase ? [] : Connectors.shared.allowedTools)).joined(separator: ","),
                        // what actually enforces the levels: a deny beats the user's own allow rules and bypass mode
                        "--disallowedTools", Connectors.shared.disallowedTools.joined(separator: ","),
                        "--no-session-persistence"] + Self.jailSettings
                        // no apps turned on: start no tool servers at all (5x less memory, faster start); skills still load
-                       + (Connectors.shared.summary.isEmpty ? ["--strict-mcp-config", "--mcp-config", "{\"mcpServers\":{}}"] : [])
+                       + (Connectors.shared.summary.isEmpty || AppDelegate.showcase ? ["--strict-mcp-config", "--mcp-config", "{\"mcpServers\":{}}"] : [])
         p.currentDirectoryURL = folder
         p.standardInput = FileHandle.nullDevice
         let out = Pipe()

@@ -93,7 +93,7 @@ enum SubscriptionClient {
                     "required": ["instruction", "x", "y"],
                 ],
                 "next": ["type": "array", "items": ["type": "string"], "maxItems": 3,
-                         "description": "WRITE LAST. 2-3 follow-ups the user would most likely want next, each 2-6 words, phrased as the user would say it and specific to THIS answer (\"Show the Kop in 3D\", \"Compare with Old Trafford\", \"Draft the reply for me\"). Never generic (\"Tell me more\", \"Any questions?\"). Empty for commands, small talk and while acting."],
+                         "description": "WRITE LAST. 2-3 follow-ups the user would most likely want next, each 2-6 words, phrased as the user would say it and specific to THIS answer (\"Show the Kop in 3D\", \"Compare with Old Trafford\", \"Draft the reply for me\"). When your reply asks the user a question (a choice, plan-with-me), these are its 2-3 answers instead (\"Plan it with me\", \"Run it in the background\", \"Quick answer\"). Never generic (\"Tell me more\", \"Any questions?\"). Empty for commands, small talk and while acting."],
                 "places": ["type": "array", "items": ["type": "string"], "description": "Trips, sights, restaurants, a route or a day plan: every stop in visiting order as 'Place, Town' (e.g. 'Bekal Fort, Kasaragod'); for a trip of 2+ days prefix each with its day: 'Day 3: Edakkal Caves, Wayanad'. Notch pins them on a map card with the driving route. Empty otherwise."],
                 "remember": ["type": "string", "description": "Only when the user asks you to remember something, or states a lasting preference: the fact in one short sentence. Otherwise empty."],
             ],

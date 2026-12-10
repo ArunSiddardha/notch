@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Desktop · Notes</title>
+<!-- Demo stage (our own design): a calm desktop with one Notes window. No real data. -->
+<style>
+@font-face{font-family:Jakarta;src:url(fonts/PlusJakartaSans-Regular.ttf);font-weight:400}
+@font-face{font-family:Jakarta;src:url(fonts/PlusJakartaSans-SemiBold.ttf);font-weight:600}
+@font-face{font-family:Jakarta;src:url(fonts/PlusJakartaSans-Bold.ttf);font-weight:700}
+html,body{margin:0;height:100%;overflow:hidden;font-family:-apple-system,'SF Pro Text',system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:#ECEEF1}
+body{background:
+ radial-gradient(1200px 800px at 78% 30%,rgba(61,123,255,.55),transparent 60%),
+ radial-gradient(900px 700px at 15% 85%,rgba(143,180,255,.28),transparent 60%),
+ radial-gradient(700px 500px at 60% 95%,rgba(47,102,232,.35),transparent 60%),
+ linear-gradient(160deg,#0A0F1E 0%,#0B1430 45%,#08090F 100%)}
+.menubar{position:absolute;top:0;left:0;right:0;height:38px;display:flex;align-items:center;gap:22px;padding:0 20px;font-size:13px;color:#C9CDD4;background:rgba(10,12,20,.55);backdrop-filter:blur(20px)}
+.menubar b{color:#fff;font-weight:700}.sp{flex:1}
+.win{position:absolute;left:7%;top:20%;width:520px;height:560px;border-radius:14px;background:rgba(24,26,33,.92);border:1px solid rgba(255,255,255,.08);box-shadow:0 30px 80px rgba(0,0,0,.55);overflow:hidden;display:flex}
+.side{width:170px;background:rgba(255,255,255,.03);border-right:1px solid rgba(255,255,255,.06);padding:46px 12px 12px;font-size:13px;color:#9EA3AC}
+.side div{padding:7px 10px;border-radius:7px;margin-bottom:2px}.side .on{background:rgba(61,123,255,.25);color:#fff}
+.dots{position:absolute;left:14px;top:14px;display:flex;gap:8px}.dots i{width:12px;height:12px;border-radius:50%;background:#3a3d45;display:block}
+.note{flex:1;padding:46px 28px;font-size:15px;line-height:1.6}
+.note h1{font-family:Jakarta,sans-serif;font-size:24px;margin:0 0 4px;font-weight:700}
+.note .d{font-size:12px;color:#8C919A;margin-bottom:18px}
+.note h2{font-family:Jakarta,sans-serif;font-size:15px;margin:20px 0 4px;color:#8FB4FF;font-weight:600}
+.note ul{margin:0;padding-left:20px;color:#D4D7DD}
+.dock{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:12px;padding:10px 14px;border-radius:22px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(24px)}
+.dock i{width:52px;height:52px;border-radius:13px;display:block}
+.clock{position:absolute;right:7%;bottom:15%;text-align:right;font-family:Jakarta,sans-serif}
+.clock .t{font-size:96px;font-weight:600;letter-spacing:-2px;color:rgba(255,255,255,.92)}
+.clock .s{font-size:20px;color:rgba(255,255,255,.6)}
+</style></head><body>
+<div class="menubar"><b>Notes</b><span>File</span><span>Edit</span><span>Format</span><span>View</span><span>Window</span><span class="sp"></span><span>Thu 10 Dec</span><span>9:41 AM</span></div>
+<div class="win"><div class="dots"><i></i><i></i><i></i></div>
+ <div class="side"><div class="on">Ideas</div><div>Work</div><div>Travel</div><div>Recipes</div></div>
+ <div class="note">
+  <h1>This month</h1><div class="d">Edited today, 9:38 AM</div>
+  <h2>Japan, 18 to 19 Dec</h2>
+  <ul><li>Two days in Kyoto, then the train to Osaka</li><li>Love: temples, quiet mornings, matcha</li><li>Not: long queues</li></ul>
+  <h2>Crumb &amp; Co</h2>
+  <ul><li>Sourdough bakery, opening 6 Jan</li><li>Need a landing page: menu, hours, pre-orders</li><li>Warm, simple, lots of bread photos</li></ul>
+  <h2>Later</h2>
+  <ul><li>Learn how jet engines work</li></ul>
+ </div></div>
+<div class="clock"><div class="t">9:41</div><div class="s">Thursday, 10 December</div></div>
+<div class="dock"><i style="background:linear-gradient(#6aa0ff,#2f66e8)"></i><i style="background:linear-gradient(#8fb4ff,#3d7bff)"></i><i style="background:linear-gradient(#5d6577,#2b3040)"></i><i style="background:linear-gradient(#c9d6ff,#7f9cf0)"></i><i style="background:linear-gradient(#d6d9df,#9aa0aa)"></i><i style="background:linear-gradient(#b48cff,#7a4ee8)"></i></div>
+</body></html>

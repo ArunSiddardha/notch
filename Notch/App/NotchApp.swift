@@ -252,7 +252,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         let secs = Double(q.dropFirst(7).dropLast()) ?? 3
                         try? await Task.sleep(nanoseconds: UInt64(secs * 1e9)); continue
                     }
-                    let ui = q.hasPrefix("<") && !q.hasPrefix("<stage ") && q != "<wait>"
+                    let ui = q.hasPrefix("<") && !q.hasPrefix("<stage ") && q != "<wait>" && !q.hasPrefix("<type ") && !q.hasPrefix("<pick ")
                     if !ui {
                         while self.agent.phase != .idle || self.agent.isSpeaking { try? await Task.sleep(nanoseconds: 400_000_000) }
                         try? await Task.sleep(nanoseconds: 1_400_000_000)
@@ -266,9 +266,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     case "<settings>": self.notch.expand(); self.notch.ui.showSettings = true
                     case "<stop>": self.agent.stop()
                     case "<wait>": break                     // only waits until Notch is idle (above)
+                    case "<clear>": self.overlay.clearAll()
+                    case "<newchat>": self.agent.newConversation()      // a new topic: the ask bar opens short, the question is the focus
+                    case "<wait-agent>":                     // until every background agent has finished (max 8 min)
+                        let agents = ModuleCenter.shared.modules.compactMap { $0 as? AgentsModule }.first
+                        let appear = Date().addingTimeInterval(60)          // the agent starts a few seconds after the choice
+                        while let agents, agents.jobs.isEmpty, Date() < appear { try? await Task.sleep(nanoseconds: 500_000_000) }
+                        let until = Date().addingTimeInterval(480)
+                        while let agents, !agents.running.isEmpty, Date() < until { try? await Task.sleep(nanoseconds: 500_000_000) }
+                    case "<open-agent>":                     // the finished agent's page, shown on the stage (other apps aren't recorded)
+                        if let job = ModuleCenter.shared.modules.compactMap({ $0 as? AgentsModule }).first?.jobs.first,
+                           let out = job.output { JobCards.shared.hide(); self.overlay.clearAll(); DemoStage.open(out) }
                     default:
                         if q.hasPrefix("<heard ") { self.notch.onboarding.heard(String(q.dropFirst(7).dropLast())) }
-                        else if q.hasPrefix("<stage ") { self.overlay.clear(); DemoStage.load(String(q.dropFirst(7).dropLast())) }
+                        else if q.hasPrefix("<type ") {
+                            // the question typed into the ask bar on camera, like a person would, then sent
+                            let text = String(q.dropFirst(6).dropLast())
+                            self.notch.ui.showSettings = false; self.notch.ui.tab = .chat; self.notch.ui.draft = ""
+                            self.notch.expand()
+                            try? await Task.sleep(nanoseconds: 700_000_000)
+                            for ch in text {
+                                self.notch.ui.draft.append(ch)
+                                try? await Task.sleep(nanoseconds: UInt64((ch == " " ? 0.07 : 0.045) * 1e9))
+                            }
+                            try? await Task.sleep(nanoseconds: 700_000_000)
+                            self.notch.ui.draft = ""
+                            self.notch.collapse()
+                            self.agent.ask(text)
+                            try? await Task.sleep(nanoseconds: 2_500_000_000)
+                        }
+                        else if q.hasPrefix("<pick ") {
+                            // tap one of the choice chips on the answer card (it shows pressed, then is asked)
+                            let text = String(q.dropFirst(6).dropLast())
+                            let steps = self.agent.nextSteps
+                            let choice = Int(text).flatMap { $0 >= 1 && $0 <= steps.count ? steps[$0 - 1] : nil }   // <pick 2> = the 2nd chip
+                                ?? steps.first { $0.localizedCaseInsensitiveContains(text) } ?? text
+                            try? await Task.sleep(nanoseconds: 1_200_000_000)
+                            self.notch.ui.pressedChip = choice
+                            try? await Task.sleep(nanoseconds: 450_000_000)
+                            self.notch.ui.pressedChip = nil
+                            self.notch.ui.peekText = nil
+                            self.agent.askNext(choice)
+                            try? await Task.sleep(nanoseconds: 2_500_000_000)
+                        }
+                        else if q.hasPrefix("<stage ") { self.overlay.clearAll(); DemoStage.load(String(q.dropFirst(7).dropLast())) }
                         else {
                             self.agent.ask(q)
                             try? await Task.sleep(nanoseconds: 2_500_000_000)    // let it start before the next step checks

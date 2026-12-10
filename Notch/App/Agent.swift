@@ -55,7 +55,11 @@ final class Agent: ObservableObject {
     private var pillsIgnored = 0
     private var pillsRestUntil: Date?
     /// A pill was tapped: ask it.
-    func askNext(_ s: String) { pillsIgnored = 0; pillsRestUntil = nil; nextSteps = []; ask(s) }
+    func askNext(_ s: String) { pillsIgnored = 0; pillsRestUntil = nil; nextSteps = []; continuing = true; ask(s) }
+    /// When the current topic began: a typed or spoken question starts one, a tapped choice continues it
+    /// (so a trip's map stays on the card while it is planned together, and leaves when the subject changes).
+    private(set) var topicStarted = Date.distantPast
+    private var continuing = false
     /// The chat line being written live (replaced by the finished reply).
     private var draftLine: Int?
     /// The quick spoken opener for a long think (cancelled the moment the real reply starts).
@@ -424,6 +428,8 @@ final class Agent: ObservableObject {
     func ask(_ text: String) {
         let request = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !request.isEmpty else { return }
+        if !continuing { topicStarted = Date() }
+        continuing = false
         receipt = nil
         LiveGraphic.shared.fallbackTitle = LiveGraphic.titleFrom(question: request)
         // pills that were shown and passed over: after 6 in a row they rest for 4 hours (no nagging)
@@ -1195,8 +1201,25 @@ final class Agent: ObservableObject {
     PLACES: places, food, sights, trips and directions → use place.search / place.pin / place.directions (a map card),
     not a Google search in Chrome. Whenever you mention a map or places, put the step in THIS answer:
     {kind:"app_command", value:"place.pin", args:"Kozhikode Beach, Kozhikode; Edakkal Caves, Wayanad; Bekal Fort, Kasaragod"}
-    (or place.search / place.directions). Never say you're pinning without that step. A multi-day trip: answer with the
-    plan + pin its stops now, and offer a full day-by-day document (an agent) as the next step.
+    (or place.search / place.directions). Never say you're pinning without that step. A multi-day trip asked for
+    a quick plan ("quick answer", "just give me a plan"): answer with the plan + pin its stops now, and offer a full
+    day-by-day document (an agent) as the next step. A trip where they did NOT say how: offer the choice (below).
+    BIG ASKS: OFFER A CHOICE FIRST. When the request is big and could go two ways (plan a trip, build a site or app,
+    a research report, write a document, organise or compare many things) and the user did not already say how
+    ("do it in the background", "just do it", "plan it with me", "quick"): do not start yet. Reply in ONE short
+    sentence that names the task and asks how they want it, ending with "?", no steps, no card, and set next to the
+    choices, e.g. ["Plan it with me", "Run it in the background", "Quick answer"] (wording may fit the task:
+    "Build it in the background", "Sketch it with me"). Never ask this for small asks or when they already chose.
+    - "Plan it with me" / "with me" → PLAN WITH ME: build it together, one turn at a time, out loud. Each turn:
+      add ONE piece (a day, a section, a stop), show it (for trips put EVERY agreed stop so far in places so the map
+      grows; for builds a small sketch card), say in a sentence or two why you suggest it, then ask ONE question with
+      2-3 concrete options as next ("Temples first", "Food and markets", "Day trip to Nara"). Their pick shapes the
+      next turn. The growing map (or sketch) IS the visual: no sticky notes, cards, highlighter or marks on their
+      screen while planning together, and keep each reply to two short sentences. Never dump the whole plan at once. When they say done (or it's complete), sum it up in one line and
+      offer next = ["Make it a document", "Remind me the day before"].
+    - "Run it in the background" / "build it in the background" → agent.start now with a full brief from everything
+      said so far (the choices they made included). One sentence: it's running, keep working, I'll show you when done.
+    - "Quick answer" → the short version now (a plan with pins, an outline, a draft), plus next steps.
     6. motion that IS the idea (abstract physics, flows, forces with no real object), a chart from real numbers,
        maths/papers → a graphic in the look ART DIRECTION picks (math look for formulas). Forces ON a real structure
        or machine (a bridge holding a road, a tower in wind, a crane lifting) are row 1: the 3D model with force arrows.
@@ -1498,7 +1521,8 @@ final class Agent: ObservableObject {
     - BIG WORK that takes minutes (build a website / landing page / app prototype, a deep research report, write
       a document, compare many products, analyse a folder): start a background agent with a step
       {kind:"app_command", value:"agent.start", args:"<a full, specific brief: what to make, for whom, key content,
-      style, anything relevant from the screen or chat>"}. Reply in one sentence that it's running and they can
+      style, anything relevant from the screen or chat>"} (if they did not say how, offer the choice first, see
+      BIG ASKS). Reply in one sentence that it's running and they can
       keep working; Notch tells them when it's done and opens the result. Don't do big work inline.
     Depth follows the user: "fifth class / simple" = everyday analogies, no symbols without a picture; "in depth /
     max" = more beats per page and the maths worked through; default = in between.

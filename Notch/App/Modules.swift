@@ -73,7 +73,7 @@ final class ModuleCenter: ObservableObject {
         get {
             // Demo recordings never show the owner's own data (Claude Code sessions, calendar, reminders, music,
             // clipboard, location...): only cards that show what the demo itself asked for.
-            if AppDelegate.showcase { return Set(modules.map(\.id)).subtracting(["places", "timers", "system"]) }
+            if AppDelegate.showcase { return Set(modules.map(\.id)).subtracting(["places", "timers", "system", "agents"]) }
             return Set(UserDefaults.standard.stringArray(forKey: "hiddenCards") ?? [])
         }
         set { UserDefaults.standard.set(Array(newValue), forKey: "hiddenCards"); objectWillChange.send() }

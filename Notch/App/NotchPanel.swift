@@ -50,6 +50,8 @@ final class NotchUIState: ObservableObject {
     @Published var homeContentHeight: CGFloat = 0
     /// Extra height while the user types a long message (the bar grows, like Spotlight).
     @Published var composerExtra: CGFloat = 0
+    /// Demo recordings: the choice chip being "tapped" right now (drawn pressed for a moment).
+    @Published var pressedChip: String?
 }
 
 enum NotchMetrics {
@@ -203,6 +205,13 @@ final class NotchController {
             .removeDuplicates()
             .sink { [weak self] asking in DispatchQueue.main.async { self?.askChanged(asking) } }
             .store(in: &bag)
+        // Choices on the peek card: keep it up long enough to pick one.
+        agent.$nextSteps.sink { [weak self] steps in
+            DispatchQueue.main.async {
+                guard let self, !steps.isEmpty, self.ui.peekText != nil else { return }
+                self.schedulePeekHide(after: 30)
+            }
+        }.store(in: &bag)
         // A reply that arrives while collapsed peeks out for a few seconds.
         agent.$lines.sink { [weak self] lines in
             guard let self, let last = lines.last, last.role == .assistant || last.role == .error else { return }
@@ -302,7 +311,10 @@ final class NotchController {
         if mode == .peek {
             // hug the text: one line, two lines or three (no empty band under a short answer)
             let n = (ui.peekText ?? "").count
-            return CGSize(width: 480, height: n <= 52 ? 56 : n <= 110 ? 74 : n <= 150 ? 94 : 110)
+            let hasChips = agent.phase == .idle && !agent.nextSteps.isEmpty                     // choice chips under the answer
+            let map = peekMap != nil                                                        // the trip's map, growing as you plan
+            let text: CGFloat = map ? (n <= 90 ? 74 : n <= 150 ? 98 : 124) : (n <= 52 ? 56 : n <= 110 ? 74 : n <= 150 ? 94 : 110)
+            return CGSize(width: hasChips || map ? 600 : 480, height: max(text, map ? 112 : 0) + (hasChips ? 36 : 0))
         }
         guard mode == .expanded else { return Self.size(for: mode, hovering: hovering) }
         let full = Self.size(for: .expanded, hovering: hovering)
@@ -320,6 +332,15 @@ final class NotchController {
         if !agent.attachments.isEmpty { h += 40 }
         h += ui.composerExtra
         return CGSize(width: ui.large ? full.width : 640, height: min(full.height, h))
+    }
+
+    /// A map that was just pinned (in the last 2 minutes) rides along on the answer card, so a trip being planned
+    /// together is visible without opening Home.
+    var peekMap: NSImage? {
+        guard let p = ModuleCenter.shared.modules.first(where: { $0.id == "places" }) as? PlacesModule,
+              let at = p.searchedAt, at >= agent.topicStarted,
+              Date().timeIntervalSince(at) < 600 else { return nil }
+        return p.map
     }
 
     /// The island's current rect in screen coordinates.
@@ -373,7 +394,7 @@ final class NotchController {
         // and never vanish while the pointer is on it
         let words = text.split(separator: " ").count
         let asks = text.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("?")
-        schedulePeekHide(after: asks ? 30 : min(25, max(7, Double(words) / 3.5 + 3)))
+        schedulePeekHide(after: (asks || !agent.nextSteps.isEmpty) ? 30 : min(25, max(7, Double(words) / 3.5 + 3)))
     }
     private func schedulePeekHide(after secs: Double) {
         peekHide?.cancel()
@@ -777,7 +798,7 @@ struct NotchView: View {
                 }
                 Text(tone.word).font(.notch(14, .semibold)).foregroundStyle(.white)
                     .contentTransition(.opacity)
-                if let detail, detail != tone.word {
+                if let detail, detail.trimmingCharacters(in: CharacterSet(charactersIn: ".… ")).caseInsensitiveCompare(tone.word) != .orderedSame {
                     Text(detail).font(.notch(12.5, .medium)).foregroundStyle(.white.opacity(0.5))
                         .lineLimit(1).truncationMode(.tail)
                         .contentTransition(.opacity)
@@ -799,18 +820,33 @@ struct NotchView: View {
             .animation(.smooth(duration: 0.35), value: tone)
             .transition(Self.swap)
         case .peek:
-            HStack(alignment: .top, spacing: 12) {
-                Orb(size: 20, active: false).padding(.top, 1)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(ui.peekText ?? "")
-                        .font(.notch(13)).foregroundStyle(.white)
-                        .lineLimit(3)
-                    if (ui.peekText ?? "").count > 150 {      // a long answer: say where the rest is
-                        Text("Click to read the full answer").font(.notch(11, .medium)).foregroundStyle(.white.opacity(0.55))
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 12) {
+                    Orb(size: 20, active: false).padding(.top, 1)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(ui.peekText ?? "")
+                            .font(.notch(13)).foregroundStyle(.white)
+                            .lineLimit(controller.peekMap != nil ? 4 : 3)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if (ui.peekText ?? "").count > (controller.peekMap != nil ? 190 : 150) {      // a long answer: say where the rest is
+                            Text("Click to read the full answer").font(.notch(11, .medium)).foregroundStyle(.white.opacity(0.55))
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if let map = controller.peekMap {
+                        Image(nsImage: map).resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: 176, height: 88)
+                            .clipShape(NotchCut(radius: 12, top: 3))
+                            .notchRim(NotchCut(radius: 12, top: 3))
+                            .transition(.opacity.combined(with: .scale(scale: 0.94)))
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                if agent.phase == .idle && !agent.nextSteps.isEmpty {   // choices right on the card (plan with me, run it in the background...)
+                    NextStepPills(items: agent.nextSteps, pressed: ui.pressedChip) { s in ui.peekText = nil; agent.askNext(s) }
+                        .padding(.leading, 32)
+                }
             }
+            .animation(.smooth(duration: 0.35), value: controller.peekMap != nil)
             .padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 10)
             .frame(maxHeight: .infinity, alignment: .center)
             .transition(Self.swap)
@@ -1017,7 +1053,7 @@ struct NotchView: View {
                             }
                             if agent.phase == .thinking { TypingRow().id("typing") }
                             if agent.phase == .idle && !agent.nextSteps.isEmpty {
-                                NextStepPills(items: agent.nextSteps) { agent.askNext($0) }
+                                NextStepPills(items: agent.nextSteps, pressed: ui.pressedChip) { agent.askNext($0) }
                                     .transition(.opacity.combined(with: .offset(y: 6)))
                             }
                             Color.clear.frame(height: 4).id("bottom")
@@ -1251,7 +1287,7 @@ struct NotchView: View {
             composerButton("viewfinder", help: "Mark an area (⌃⌥M)", active: agent.markedRegion != nil) { controller.onMark?() }
             TextField("Ask anything, or tell me what to do", text: $ui.draft, axis: .vertical)
                 .textFieldStyle(.plain)
-                .font(.system(size: settings.largeText ? 16 : 13))
+                .font(.notch(settings.largeText ? 16 : 13))
                 .foregroundStyle(.white)
                 .lineLimit(1...8)
                 .fixedSize(horizontal: false, vertical: true)    // always its natural height (never squeezed to one line)
@@ -1259,7 +1295,7 @@ struct NotchView: View {
                 // Measure how tall the text WANTS to be (not the squeezed field), so the bar grows to fit it.
                 .background(alignment: .topLeading) {
                     Text(ui.draft.isEmpty ? " " : ui.draft + " ")
-                        .font(.system(size: settings.largeText ? 16 : 13))
+                        .font(.notch(settings.largeText ? 16 : 13))
                         .lineLimit(8)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.vertical, 7)
@@ -1548,6 +1584,7 @@ struct MessageRow: View {
 /// Follow-ups under the answer: small glass pills, the first one in Notch's mint. Tap to ask it (or just say it).
 struct NextStepPills: View {
     let items: [String]
+    var pressed: String? = nil
     let onTap: (String) -> Void
     @State private var shown = false
     var body: some View {
@@ -1564,6 +1601,9 @@ struct NextStepPills: View {
                     .overlay(NotchCut().stroke(Color.white.opacity(i == 0 ? 0 : 0.14)))
                 }
                 .buttonStyle(PressableStyle())
+                .scaleEffect(pressed == s ? 0.93 : 1)
+                .overlay(NotchCut().stroke(NotchStyle.brandLight, lineWidth: pressed == s ? 2 : 0))
+                .animation(.spring(duration: 0.22), value: pressed)
                 .help("Ask: \(s)")
                 .opacity(shown ? 1 : 0).offset(y: shown ? 0 : 6)
                 .animation(.spring(duration: 0.38, bounce: 0.25).delay(Double(i) * 0.07), value: shown)

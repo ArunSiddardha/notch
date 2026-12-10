@@ -25,6 +25,17 @@ h1 em{font-style:normal;background:linear-gradient(180deg,#8FB4FF,#3D7BFF);-webk
 .chip .t{font-size:34px;font-weight:700;letter-spacing:-.01em}
 .chip .d{font-size:22px;font-weight:500;color:rgba(245,245,247,.7);margin-top:2px}
 .dot{width:12px;height:12px;border-radius:50%;background:#3D7BFF;box-shadow:0 0 12px #3D7BFF}
+/* chapter strip: the whole story, current chapter lit (bottom centre) */
+.strip{position:absolute;left:36px;bottom:30px;display:flex;gap:6px;padding:7px;border-radius:6px 6px 24px 24px;
+ background:linear-gradient(180deg,rgba(26,30,40,.82),rgba(10,12,18,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1.5px 0 rgba(143,180,255,.55),0 0 0 .5px rgba(255,255,255,.12),0 16px 44px rgba(0,0,0,.5)}
+.strip div{font-size:21px;font-weight:600;padding:10px 18px 11px;border-radius:3px 3px 17px 17px;color:rgba(245,245,247,.42);white-space:nowrap}
+.strip div b{font-weight:700;margin-right:8px;color:rgba(143,180,255,.55)}
+.strip div.on{color:#fff;background:linear-gradient(180deg,#5B90FF,#2F66E8);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(61,123,255,.45)}
+.strip div.on b{color:#fff}
+.strip div.done{color:rgba(245,245,247,.62)}
+.kick{position:absolute;left:0;right:0;text-align:center;top:860px;font-size:30px;font-weight:600;color:rgba(245,245,247,.92);text-shadow:0 2px 18px rgba(0,0,0,.6)}
+.kick span{color:#8FB4FF}
+.ask{margin-top:36px;font-size:44px;font-weight:600;color:#fff}
 </style></head>
 <body>
 <script>
@@ -36,7 +47,17 @@ const chapters={
  c4:['04','Show me where','A line from the notch to the control'],
  c5:['05','Plan a trip','Real places, pinned on a map'],
  c6:['06','See it in 3D','A model you can turn, built on the spot']};
-if(k==='title'){document.body.className='full';document.body.innerHTML=`<div class="notch"></div><div class="center">
+const strip=['Plans with you','Works in the background','Finds the bug','Shows you where','Builds it in 3D'];
+if(/^s\d$/.test(k)){const i=+k[1];document.body.className='clear';document.body.innerHTML='<div class="strip">'+strip.map((t,j)=>j+1===i?`<div class="on"><b>${j+1}</b>${t}</div>`:`<div class="${j+1<i?'done':''}"><b style="margin:0">${j+1}</b></div>`).join('')+'</div>'}
+else if(k==='kick'){document.body.className='clear';document.body.innerHTML='<div class="kick">Notch <span>·</span> the AI that lives in your Mac’s notch</div>'}
+else if(k==='end2'){document.body.className='full';document.body.innerHTML=`<div class="notch"></div><div class="center">
+ <div class="brand"><img src="logo.png"><span>Notch</span></div>
+ <h1>Ask it anything.<br>It <em>works with you</em>.</h1>
+ <div class="ask">Try it, and tell me what breaks.</div>
+ <div class="sub">For Mac · by Arun Siddardha, Feynix AI</div>
+ <div class="small">Real recording of the app. Thinking time trimmed, nothing else changed. Music: “Orientation” by Silent Partner (YouTube Audio Library).<br>
+ Photo in the demo: “Tram 28; Lisbon” by Christine Zenino, CC BY 2.0 (creativecommons.org/licenses/by/2.0)</div></div>`}
+else if(k==='title'){document.body.className='full';document.body.innerHTML=`<div class="notch"></div><div class="center">
  <div class="brand"><img src="logo.png"><span>Notch</span></div>
  <h1>An AI that <em>points</em><br>at your screen.</h1>
  <div class="sub">Ask out loud. It sees, talks back, and shows you.</div></div>`}

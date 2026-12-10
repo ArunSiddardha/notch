@@ -548,6 +548,12 @@ final class OverlayController {
         buddyReturn()
     }
 
+    /// Everything, sticky notes included (demo recordings, between scenes).
+    func clearAll() {
+        clear()
+        withAnimation(.easeOut(duration: 0.25)) { model.elements.removeAll() }
+    }
+
     /// Where a diagram or graphic card sits (same rules the views use).
     func panelFrame(_ el: OverlayElement) -> CGRect {
         let screen = model.canvas
