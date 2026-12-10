@@ -30,7 +30,6 @@ Voice or text. 2D and 3D explanations. Mac actions only after you say yes. Open 
   <a href="#contributing">Contributing</a>
 </p>
 
-<!-- The demo GIF will be added at assets/demo.gif. Until then, the image below is the hero. -->
 <p align="center"><img src="assets/demo.gif" width="900" alt="Notch in use: hold the hotkey, ask out loud, and the answer is drawn on screen" /></p>
 
 <p align="center"><img src="assets/hero-3d.png" width="900" alt="Notch explanations replayed: a 3D heart, lungs, a jet engine cutaway and a watch movement, each with labels and spoken steps" /></p>
