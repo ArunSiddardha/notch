@@ -35,6 +35,10 @@ h1 em{font-style:normal;background:linear-gradient(180deg,#8FB4FF,#3D7BFF);-webk
 .strip div.done{color:rgba(245,245,247,.62)}
 .kick{position:absolute;left:0;right:0;text-align:center;top:860px;font-size:30px;font-weight:600;color:rgba(245,245,247,.92);text-shadow:0 2px 18px rgba(0,0,0,.6)}
 .kick span{color:#8FB4FF}
+.keys{position:absolute;left:0;right:0;top:952px;display:flex;justify-content:center}
+.keys div{display:flex;align-items:center;gap:12px;padding:12px 22px 12px 14px;border-radius:18px;background:rgba(14,16,24,.78);border:1px solid rgba(255,255,255,.14);font-size:24px;font-weight:600;color:#F5F5F7;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.keys kbd{font:inherit;font-size:22px;min-width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:linear-gradient(#3a3f4d,#262a35);border:1px solid rgba(255,255,255,.18);border-bottom-width:3px;color:#fff}
+.keys .mic{width:12px;height:12px;border-radius:50%;background:#3D7BFF;box-shadow:0 0 12px #3D7BFF;margin-left:6px}
 .ask{margin-top:36px;font-size:44px;font-weight:600;color:#fff}
 </style></head>
 <body>
@@ -49,13 +53,14 @@ const chapters={
  c6:['06','See it in 3D','A model you can turn, built on the spot']};
 const strip=['Plans with you','Works in the background','Finds the bug','Shows you where','Builds it in 3D'];
 if(/^s\d$/.test(k)){const i=+k[1];document.body.className='clear';document.body.innerHTML='<div class="strip">'+strip.map((t,j)=>j+1===i?`<div class="on"><b>${j+1}</b>${t}</div>`:`<div class="${j+1<i?'done':''}"><b style="margin:0">${j+1}</b></div>`).join('')+'</div>'}
+else if(k==='keys'){document.body.className='clear';document.body.innerHTML='<div class="keys"><div><kbd>⌃</kbd><kbd>⌥</kbd> hold and ask out loud<span class="mic"></span></div></div>'}
 else if(k==='kick'){document.body.className='clear';document.body.innerHTML='<div class="kick">Notch <span>·</span> the AI that lives in your Mac’s notch</div>'}
 else if(k==='end2'){document.body.className='full';document.body.innerHTML=`<div class="notch"></div><div class="center">
  <div class="brand"><img src="logo.png"><span>Notch</span></div>
  <h1>Ask it anything.<br>It <em>works with you</em>.</h1>
  <div class="ask">Try it, and tell me what breaks.</div>
  <div class="sub">For Mac · by Arun Siddardha, Feynix AI</div>
- <div class="small">Real recording of the app. Thinking time trimmed, nothing else changed. Music: “Orientation” by Silent Partner (YouTube Audio Library).<br>
+ <div class="small">Real recording of the app. Thinking time trimmed, nothing else changed. Questions spoken by a stand-in voice. Music: “Orientation” by Silent Partner (YouTube Audio Library).<br>
  Photo in the demo: “Tram 28; Lisbon” by Christine Zenino, CC BY 2.0 (creativecommons.org/licenses/by/2.0)</div></div>`}
 else if(k==='title'){document.body.className='full';document.body.innerHTML=`<div class="notch"></div><div class="center">
  <div class="brand"><img src="logo.png"><span>Notch</span></div>

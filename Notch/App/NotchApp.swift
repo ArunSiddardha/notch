@@ -70,6 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         agents.onDone = { [weak self] job in
             guard let self else { return }
             // said once: the finish card is the whole announcement (no chat line, no voice: background work is silent)
+            JobCards.shared.islandBottom = { [weak self] in self?.notch.islandBottomY }
             JobCards.shared.show(job, agents: agents)        // the finish card: summary, files, next steps
         }
         if let goal = ProcessInfo.processInfo.environment["NOTCH_AGENT_TEST"] {
@@ -252,7 +253,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         let secs = Double(q.dropFirst(7).dropLast()) ?? 3
                         try? await Task.sleep(nanoseconds: UInt64(secs * 1e9)); continue
                     }
-                    let ui = q.hasPrefix("<") && !q.hasPrefix("<stage ") && q != "<wait>" && !q.hasPrefix("<type ") && !q.hasPrefix("<pick ")
+                    let ui = q.hasPrefix("<") && !q.hasPrefix("<stage ") && q != "<wait>" && !q.hasPrefix("<type ") && !q.hasPrefix("<pick ") && !q.hasPrefix("<voice ")
                     if !ui {
                         while self.agent.phase != .idle || self.agent.isSpeaking { try? await Task.sleep(nanoseconds: 400_000_000) }
                         try? await Task.sleep(nanoseconds: 1_400_000_000)
@@ -292,6 +293,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                             try? await Task.sleep(nanoseconds: 700_000_000)
                             self.notch.ui.draft = ""
                             self.notch.collapse()
+                            self.agent.ask(text)
+                            try? await Task.sleep(nanoseconds: 2_500_000_000)
+                        }
+                        else if q.hasPrefix("<voice ") {
+                            // push to talk on camera: the hotkey is held, a recorded question plays through the real
+                            // listening state (orb moving with the voice, words appearing), then it is asked.
+                            // "<voice clips/q1.m4a|What the clip says>" (path relative to the stage folder, or absolute)
+                            let bits = String(q.dropFirst(7).dropLast()).split(separator: "|", maxSplits: 1).map { String($0).trimmingCharacters(in: .whitespaces) }
+                            let text = bits.count > 1 ? bits[1] : ""
+                            let base = (ProcessInfo.processInfo.environment["NOTCH_STAGE"].map { URL(fileURLWithPath: $0).deletingLastPathComponent() }) ?? URL(fileURLWithPath: NSHomeDirectory())
+                            let url = bits[0].hasPrefix("/") ? URL(fileURLWithPath: bits[0]) : base.appendingPathComponent(bits[0])
+                            self.agent.interrupt()
+                            self.agent.liveTranscript = ""
+                            self.agent.phase = .listening
+                            Sounds.play(.listenStart)
+                            try? await Task.sleep(nanoseconds: 450_000_000)
+                            if let player = try? AVAudioPlayer(contentsOf: url) {
+                                self.demoVoice = player
+                                player.isMeteringEnabled = true
+                                player.play()
+                                let words = text.split(separator: " ").map(String.init)
+                                let dur = max(0.5, player.duration)
+                                while player.isPlaying {
+                                    player.updateMeters()
+                                    let db = Double(player.averagePower(forChannel: 0))
+                                    let lvl = CGFloat(max(0, min(1, (db + 50) / 45)))
+                                    self.notch.ui.audioLevel = lvl; self.overlay.model.audioLevel = lvl
+                                    let shown = min(words.count, Int((player.currentTime / dur * 1.12 * Double(words.count)).rounded(.up)))
+                                    self.agent.liveTranscript = words.prefix(shown).joined(separator: " ")
+                                    try? await Task.sleep(nanoseconds: 33_000_000)
+                                }
+                            }
+                            self.agent.liveTranscript = text
+                            self.notch.ui.audioLevel = 0; self.overlay.model.audioLevel = 0
+                            try? await Task.sleep(nanoseconds: 350_000_000)
+                            Sounds.play(.listenStop)
+                            self.agent.phase = .idle
+                            self.agent.liveTranscript = ""
                             self.agent.ask(text)
                             try? await Task.sleep(nanoseconds: 2_500_000_000)
                         }
@@ -1438,6 +1477,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var idleSince = Date()
     private var listenStartedAt = Date()
+    private var demoVoice: AVAudioPlayer?
     private var lastHeard = ""
     private var lastHeardAt = Date()
     private var liveTimer: Timer?

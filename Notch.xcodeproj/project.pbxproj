@@ -132,6 +132,7 @@
 		D9D15300A1B06A475E2405E2 /* NotchExpand.swift in Sources */ = {isa = PBXBuildFile; fileRef = B70C43739D2A0D506CED40B7 /* NotchExpand.swift */; };
 		DB520F3BA31DFB04A890909E /* Skills in Resources */ = {isa = PBXBuildFile; fileRef = 18CEEB71B131C7111CC0FA26 /* Skills */; };
 		DDBB249D2607DDD74A26DBBA /* PlusJakartaSans-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8B30018A77E4861F31E90323 /* PlusJakartaSans-SemiBold.ttf */; };
+		DE58FC914D04C0D0954A6783 /* TripBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCBFBA32F486BC78D31012BB /* TripBoard.swift */; };
 		E02F6251373B082CD23121D5 /* AssemblyAIStreamingTranscriptionProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = C703157DEF3683C56227D15C /* AssemblyAIStreamingTranscriptionProvider.swift */; };
 		E79E58CD36C3829A703FA8E4 /* kit3d.js in Resources */ = {isa = PBXBuildFile; fileRef = D39F5694070195DEE360A696 /* kit3d.js */; };
 		E932625B7397F2456683A371 /* DemoStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03BF42E7ADEBA92B9433B567 /* DemoStage.swift */; };
@@ -246,6 +247,7 @@
 		B47AF813B37A99BD79FAAAE6 /* katex-inline.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; path = "katex-inline.css"; sourceTree = "<group>"; };
 		B70C43739D2A0D506CED40B7 /* NotchExpand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchExpand.swift; sourceTree = "<group>"; };
 		B9C54DF7D9AAFCB9A71720B0 /* CalendarModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarModule.swift; sourceTree = "<group>"; };
+		BCBFBA32F486BC78D31012BB /* TripBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripBoard.swift; sourceTree = "<group>"; };
 		BDFB285930C46725395D2E94 /* NotchMomentsSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchMomentsSettings.swift; sourceTree = "<group>"; };
 		BF76B0FBD6A173FF7650852C /* three.min.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = three.min.js; sourceTree = "<group>"; };
 		C6173A40B495D5319EFCC130 /* three-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "three-LICENSE.txt"; sourceTree = "<group>"; };
@@ -424,6 +426,7 @@
 				0D414E48342C68DB6363E194 /* Sounds.swift */,
 				E26A9D6780D9CDDDCC6D874B /* SubscriptionClient.swift */,
 				DAC06DFA64DF1EF2BF2F50E2 /* TerminalAccess.swift */,
+				BCBFBA32F486BC78D31012BB /* TripBoard.swift */,
 				F47D532772ABE691C7EFA211 /* Uninstall.swift */,
 				923CA94EFF9C49E9DB8830E0 /* UsageHistoryView.swift */,
 				5B7C9E3FA20AD8122E9D5171 /* UsageSoak.swift */,
@@ -717,6 +720,7 @@
 				02F56DF99A3F896C8881AF0C /* TerminalAccess.swift in Sources */,
 				11CE09CE3CA77EA691A9CE0A /* TimeTrackingModule.swift in Sources */,
 				BA7A240BFDED119F33E2FF95 /* TimersModule.swift in Sources */,
+				DE58FC914D04C0D0954A6783 /* TripBoard.swift in Sources */,
 				01B17A960F34F9A68A81807F /* TrustModule.swift in Sources */,
 				BB9BF72719CA19B8E94A82E8 /* Uninstall.swift in Sources */,
 				7EFE1EB6C4DF0F4D9AF6DF9D /* UsageHistoryView.swift in Sources */,

@@ -22,6 +22,7 @@ Voice or text. 2D and 3D explanations. Mac actions only after you say yes. Open 
   <a href="#quickstart">Quickstart</a> ·
   <a href="USE_CASES.md">Use cases</a> ·
   <a href="#what-it-does">What it does</a> ·
+  <a href="#how-it-works">Architecture</a> ·
   <a href="#notch-vs-heyclicky">vs HeyClicky</a> ·
   <a href="#it-grows-with-you">Grows with you</a> ·
   <a href="#one-memory-with-claude-code-and-hermes">Claude Code + Hermes</a> ·
@@ -29,21 +30,41 @@ Voice or text. 2D and 3D explanations. Mac actions only after you say yes. Open 
   <a href="#contributing">Contributing</a>
 </p>
 
+<!-- The demo GIF will be added at assets/demo.gif. Until then, the image below is the hero. -->
+<p align="center"><img src="assets/demo.gif" width="900" alt="Notch in use: hold the hotkey, ask out loud, and the answer is drawn on screen" /></p>
+
 <p align="center"><img src="assets/hero-3d.png" width="900" alt="Notch explanations replayed: a 3D heart, lungs, a jet engine cutaway and a watch movement, each with labels and spoken steps" /></p>
 <p align="center"><sub>Ask "how does a jet engine work?" and Notch builds it, labels it and talks you through it, step by step. Every explanation is saved and can be replayed.</sub></p>
 
 ## Quickstart
 
-**Install in about a minute:**
+**Install in about two minutes:**
 
 1. Download **[Notch.dmg](https://github.com/ArunSiddardha/notch/releases/latest)** and drag Notch into Applications. It is signed and notarised by Apple, so it opens without warnings.
 2. Open it. A short guide in the notch asks for the microphone, screen and clicking permissions, one at a time, and says what still works if you skip one.
 3. **Bring your setup.** Notch finds Claude Code, Hermes, OpenClaw, Codex and Gemini CLI on your Mac and offers their memory, skills and API keys with a switch for each. No Claude Code yet? One click installs it with Anthropic's own installer and signs you in. Answers then use your own Claude plan: no API key needed, no account with us.
 
-Needs macOS 14.2 or later on Apple silicon.
+**Hold <kbd>Control</kbd> + <kbd>Option</kbd> and talk.** Release to send. Click the notch to type. Press <kbd>Control</kbd> + <kbd>Option</kbd> + <kbd>D</kbd> to draw on your screen and ask about what you circled.
+
+### Requirements
+
+- macOS 14.2 or later, Apple silicon.
+- A Claude plan with Claude Code signed in, or your own Anthropic API key (kept in the Keychain).
+
+### Permissions
+
+| Permission | What it is for |
+|---|---|
+| Microphone | Push-to-talk and dictation |
+| Screen Recording | Seeing your screen to answer and point |
+| Accessibility | Clicking and typing for you, after you say yes |
+
+The guide tells you what still works if you skip one.
 
 <details>
 <summary>Build from source</summary>
+
+You need Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```bash
 git clone https://github.com/ArunSiddardha/notch.git && cd notch
@@ -53,28 +74,54 @@ xcodebuild -project Notch.xcodeproj -scheme Notch -derivedDataPath build build
 open build/Build/Products/Debug/Notch.app
 ```
 
-Set your own signing team in `project.yml` (`DEVELOPMENT_TEAM`) first.
-</details>
+Set your own signing team in `project.yml` (`DEVELOPMENT_TEAM`) first. The one dependency, FluidAudio, is fetched by Swift Package Manager.
 
-**Hold Control+Option and talk.** Release to send. Click the notch to type.
+`tools/qa.sh` builds Notch and runs the quality gate in an invisible test copy. `tools/sign_release.sh` makes a signed release.
+</details>
 
 ## What it does
 
-- **Sees your screen and points at things.** "How do I download this repo as a zip?" puts a highlight on the right button and a steps card beside it.
-- **Explains by drawing.** Diagrams are written on screen live in a handwritten style (loops, steps, comparisons, timelines) and machines become labelled 3D models, all while it talks.
-- **Talks back.** Push-to-talk, or a Live mode that keeps listening, with the best natural voice on your Mac.
-- **Does things, with your OK.** Opens apps and pages, clicks and types for you, runs multi-step tasks. Every action asks first, with a countdown and an undo for typing.
-- **Runs agents in the background.** "Research X and write a report", "build me a landing page": each job runs as its own Claude Code session and the notch tells you when it is done.
-- **Approves Claude Code from the notch.** When any Claude Code session wants to run a command or edit a file, Allow · Always · Deny slides out of the notch. You also see which sessions are working and which need you.
-- **A real Dynamic Island for the Mac.** Now playing, calendar, timers, reminders, clipboard history, a file shelf, focus, weather, downloads, a teleprompter, notes and more. Turn each module on or off.
-- **Draw on screen and ask.** Press Control+Option+D, circle anything, and ask about it.
+Four scenes. For every ask you can use your voice or type.
 
-**→ [Every use case, with example prompts, and a feature-by-feature checklist against HeyClicky](USE_CASES.md)**
+### 1. You ask for something big. It asks how you want it.
+
+Say "plan a week in Japan" or "build me a landing page". Notch does not guess. It asks one short question with three buttons:
+
+**Plan it with me** · **Run it in the background** · **Quick answer**
+
+Small asks never get this question. Neither do asks where you already said how.
+
+### 2. Plan it with me
+
+It builds the plan with you, one piece at a time, on your screen. Each turn it adds one stop or one section, says why in a sentence or two, and asks one question with two or three options ("Temples first", "Food and markets"). Your pick shapes the next step. For trips, the map on your screen grows as you agree on each stop. When you say you are done, it offers to make the plan a document or to remind you the day before.
+
+**Trip board:** for trips, Notch opens a big board on your screen: a live map with the route, a timetable for each day, what to do at each stop, and hotels it recommends near your stops. It grows as you plan together, and it asks whether you've booked a stay before it suggests one.
+
+**Doing it in your own app:** when the plan is something you do in an app (a page, a doc, a setting), Notch looks at your screen, points at the exact control for the next step, says what to do, and waits for you before the next one.
+
+### 3. Run it in the background
+
+Pick this and a Claude Code agent starts with a full brief from everything you said. You keep working. Several agents can run at once, and the notch shows each one's progress. When one finishes, a **finish card** drops from the notch with the result and an Open button. Agents never send, post, delete, invite or pay: anything that should go out comes back to you as a draft.
 
 <p align="center">
   <img src="assets/glance.png" width="560" alt="The notch at a glance: time, next event, and Claude Code sessions that need you" /><br/>
   <img src="assets/island-done.png" width="560" alt="A background job finished: North Kerala itinerary is ready, Open" />
 </p>
+
+### 4. Talk to it, and it shows you
+
+Hold the hotkey and ask out loud. It answers by speaking and by drawing on your screen:
+
+- **Explains by drawing.** "How does a jet engine work?" builds a labelled 3D model and talks you through it. Loops, timelines and comparisons are written live in a handwritten style. Every explanation is saved and can be replayed with the same drawing and voice.
+- **Finds the bug on screen.** "What does this error mean?" reads the exact line, underlines it and tells you the fix.
+- **Shows you where things are.** "Where do I turn on two-factor here?" highlights the control and a buddy cursor points at it. A steps card waits for your click before the next step.
+- **Does it, with your OK.** Opens apps, clicks and types for you. Every action asks first, with a countdown and an undo for typing.
+
+**→ [Every use case with example prompts, and a feature checklist against HeyClicky](USE_CASES.md)**
+
+### And the rest of the island
+
+Approve Claude Code from the notch (Allow · Always · Deny, with the exact command). Now playing, calendar, timers, reminders, clipboard history, a file shelf, focus, weather, downloads, a teleprompter, notes and more. Each module can be turned on or off.
 
 ## Notch vs HeyClicky
 
@@ -150,26 +197,49 @@ Only a short summary goes with each request. Nothing is copied to a server of ou
 
 <p align="center"><img src="assets/trust-cards.png" width="720" alt="What Notch is doing: not looking at your screen, 80 MB, 0.0% CPU, today's tokens and cost" /></p>
 
-- **No Notch server.** Requests go only to the model you chose: your Claude Code login, or your own Anthropic API key kept in the Keychain.
+- **No Notch server.** Requests go only to the model you chose: your Claude Code login, or your own Anthropic API key in the Keychain.
 - **Private apps are cut out** of every screenshot (messages, mail, password managers) before anything leaves the Mac.
-- **Asks before looking** at an app's screen the first time. Screenshots stay in memory and are never written to disk.
-- **One honest card** shows whether it is looking right now, what it may look at, and what it costs in memory, CPU and tokens today.
-- **Cheap when idle.** Hidden views never animate and polling is gated, so a closed notch sits near 0% CPU.
+- **It asks before looking** at an app's screen the first time. Screenshots stay in memory and are never written to disk.
+- **Mark mode shares only the box you draw.**
+- **One card shows the truth:** whether it is looking right now, what it may look at, and its memory, CPU and token cost today.
+- **Nothing acts without you.** Clicks and typing need approval. Background agents cannot send, post, delete or pay.
+- **Idle is cheap.** Hidden views never animate and polling is gated, so a closed notch sits near 0% CPU.
+
+What does leave your Mac: the question and a short context summary, sent to Anthropic through your own login or key. Optional cloud transcription uses your own key.
 
 ## How it works
 
+```mermaid
+flowchart LR
+  you([You: voice, text, circle]) --> island[Notch UI<br/>SwiftUI + AppKit panels]
+  island --> agent[Agent<br/>prompt + model router]
+  eyes[Eyes<br/>ScreenCaptureKit, OCR,<br/>Accessibility, private apps masked] --> agent
+  mem[(Memory + skills<br/>Claude Code, Hermes, OpenClaw)] --> agent
+  agent --> model[Claude<br/>claude -p on your plan<br/>or Messages API key]
+  model --> agent
+  agent --> draw[Drawing<br/>SwiftUI explainers, three.js 3D]
+  agent --> voice[Voice out]
+  agent --> hands[Hands<br/>clicks, typing, AppleScript<br/>after your OK]
+  agent --> mods[Modules<br/>Places, Agents, Timers, Shelf ...]
+  mods --> jobs[Background agents<br/>one Claude Code session each]
+  jobs --> card[Finish card]
+```
+
 | Layer | What |
 |---|---|
-| Notch UI | SwiftUI + AppKit panels shaped to the real notch, springy open and close, glance and events |
+| Notch UI | SwiftUI + AppKit panels shaped to the real notch, glance and events |
 | Brain | `claude -p` on your plan, or the Messages API with your key; a local router picks Haiku, Sonnet or Opus per request |
 | Eyes | ScreenCaptureKit, on-device OCR and the Accessibility tree, with private apps masked |
 | Hands | Approved clicks, typing and AppleScript through CGEvents and Accessibility |
 | Drawing | Native SwiftUI explainers, plus sandboxed web graphics (network blocked) with three.js for 3D |
 | Voice | Apple speech on device; optional cloud transcription with your own key |
+| Modules | One file each in `Notch/Modules/`, turned on or off in Settings |
+
+The agent's prompt and tools are in `Notch/App/Agent.swift`. Design notes are in [DESIGN.md](DESIGN.md).
 
 ## Roadmap
 
-- Notarised DMG and a Homebrew cask
+- A Homebrew cask
 - Snap drawings to real UI element frames
 - More hand-built 3D parts and explainer templates
 - A plugin API for community modules
@@ -178,14 +248,14 @@ Ideas and votes go in [Issues](../../issues).
 
 ## Contributing
 
-Pull requests are welcome, from typo fixes to new modules. For big changes, open an issue first so we can agree on the shape. New notch modules live in `Notch/Modules/` and are the easiest place to start.
+Pull requests are welcome, from typo fixes to new modules. For big changes, open an issue first so we can agree on the shape. New notch modules live in `Notch/Modules/` and are the easiest place to start. Before you open a pull request, run `tools/qa.sh`.
 
 If Notch is useful to you, **a star helps other Mac users find it.**
 
 ## Credits
 
-Notch's push-to-talk, dictation and screen-capture code started from Farza's open-source [Clicky](https://github.com/farzaa/clicky) (MIT). It also bundles three.js, KaTeX and the Virgil font, and uses FluidAudio. Details in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Notch's push-to-talk, dictation and screen-capture code started from Farza's open-source [Clicky](https://github.com/farzaa/clicky) (MIT, see [LICENSE-clicky-MIT](LICENSE-clicky-MIT)). It also bundles three.js, KaTeX and the Virgil font, and uses FluidAudio. Details in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## Licence
+## License
 
 MIT, see [LICENSE](LICENSE).

@@ -421,6 +421,7 @@ final class Agent: ObservableObject {
         turnsInConversation = 0
         lines = []
         overlay.clear()
+        TripBoard.shared.hide()
         narrator.stop()
         phase = .idle
     }
@@ -1210,13 +1211,22 @@ final class Agent: ObservableObject {
     sentence that names the task and asks how they want it, ending with "?", no steps, no card, and set next to the
     choices, e.g. ["Plan it with me", "Run it in the background", "Quick answer"] (wording may fit the task:
     "Build it in the background", "Sketch it with me"). Never ask this for small asks or when they already chose.
-    - "Plan it with me" / "with me" → PLAN WITH ME: build it together, one turn at a time, out loud. Each turn:
-      add ONE piece (a day, a section, a stop), show it (for trips put EVERY agreed stop so far in places so the map
-      grows; for builds a small sketch card), say in a sentence or two why you suggest it, then ask ONE question with
-      2-3 concrete options as next ("Temples first", "Food and markets", "Day trip to Nara"). Their pick shapes the
-      next turn. The growing map (or sketch) IS the visual: no sticky notes, cards, highlighter or marks on their
-      screen while planning together, and keep each reply to two short sentences. Never dump the whole plan at once. When they say done (or it's complete), sum it up in one line and
-      offer next = ["Make it a document", "Remind me the day before"].
+    - "Plan it with me" / "with me" → PLAN WITH ME: do it WITH them, on THEIR screen, one step at a time. Each turn:
+      add ONE piece, show it on their screen, say in one or two short sentences why, then ask ONE question with
+      2-3 concrete options as next ("Temples first", "Food and markets", "Day trip to Nara"). Their pick shapes the next
+      turn. Never dump the whole plan at once.
+      * Trips: every turn put EVERY agreed stop so far in places, in order, each written
+        'Day 1 09:00: Fushimi Inari Taisha, Kyoto — walk the torii gates before the crowds' (day, a real start time,
+        the place with its town, then " — " and what to do there in under 10 words). This opens the TRIP BOARD on
+        their screen: big live map, the route, each day's timetable and what to do. After the first day is on the
+        board, ask once if they have booked a stay: next = ["Not yet, suggest some", "Already booked"]. If not yet,
+        add {kind:"app_command", value:"place.hotels", args:"Hotel name, Town — why it suits this plan; …"} with 2-3
+        real hotels you know near their stops (no prices or ratings), and say in one line why the first is your pick.
+      * Building or doing something in an app (a page, a doc, a deck, a setting): help them DO it in their own app.
+        Look at their screen, then point at the exact real control or spot for the next step (circle/arrow + a
+        3-5 word label, keep_existing false so only the current step shows), say what to do, and wait for them.
+        When they've done it, the next step. Show a short outline of the steps first if it has more than 3.
+      When it's done, sum it up in one line and offer next = ["Make it a document", "Remind me the day before"].
     - "Run it in the background" / "build it in the background" → agent.start now with a full brief from everything
       said so far (the choices they made included). One sentence: it's running, keep working, I'll show you when done.
     - "Quick answer" → the short version now (a plan with pins, an outline, a draft), plus next steps.

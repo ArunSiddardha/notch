@@ -51,6 +51,15 @@ final class PlacesModule: NotchModule {
         let m = Int((t / 60).rounded()); return m < 60 ? "\(m) min" : (m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(m % 60) min")
     }
     @Published private(set) var searchedAt: Date?
+    /// A planned trip: the time and "what to do there" for each stop (stop number → text), from "Day 1 09:00: Place, Town — note".
+    @Published private(set) var times: [Int: String] = [:]
+    @Published private(set) var notes: [Int: String] = [:]
+    /// Where to stay: hotels Notch recommends near the stops (place.hotels), with why.
+    @Published private(set) var hotels: [FoundPlace] = []
+    @Published private(set) var hotelNotes: [Int: String] = [:]
+    /// The real road route between the stops on screen, one line per leg, with the day it belongs to.
+    @Published private(set) var legs: [(day: Int?, points: [CLLocationCoordinate2D])] = []
+    var isPlan: Bool { isRoute && (results.count > 1 || !times.isEmpty || !notes.isEmpty || !hotels.isEmpty) }
     private var origin: CLLocation?
 
     var livePriority: Int { 0 }
@@ -75,6 +84,9 @@ final class PlacesModule: NotchModule {
             },
             ModuleCommand(name: "place.pin", help: "Pin places YOU chose on a map card and get their real address and location: sights, things to do, trip stops, a day plan. Pick the genuinely best places from what you know, then pin them. args: names separated by ';', each with its city, e.g. 'Belém Tower, Lisbon; Jerónimos Monastery, Lisbon; LX Factory, Lisbon'. Apple Maps has no popularity ranking, so never ask it for 'things to do'.") { [weak self] a in
                 await self?.pin(a) ?? ""
+            },
+            ModuleCommand(name: "place.hotels", help: "Where to stay on a trip: put 2-3 hotels YOU recommend on the trip board, near the stops. args: 'Hotel name, Town — why it suits them; …' (e.g. 'Hotel Kanra Kyoto, Kyoto — quiet, walk to the station; Ace Hotel Kyoto, Kyoto — central, great for Nishiki'). Or 'near' alone to list real hotels Apple Maps finds closest to the stops. Never invent prices or ratings.") { [weak self] a in
+                await self?.pinHotels(a) ?? ""
             },
             ModuleCommand(name: "place.open", help: "Open the last places in Apple Maps. args: a number from the last list, 'all' for the whole route with every stop in order (each stop pinned by Apple's place ID, so it lands on the right place), or 'google' for the same route in Google Maps.") { [weak self] a in
                 if a.lowercased().contains("google") { return self?.openGoogleRoute() ?? "" }
@@ -118,24 +130,92 @@ final class PlacesModule: NotchModule {
         guard !names.isEmpty else { return "Give the places to pin, separated by ';'." }
         origin = here
         var items: [MKMapItem] = [], missing: [String] = [], itemDays: [Int] = []
+        var itemTimes: [String?] = [], itemNotes: [String?] = []
         var towns: [String: CLLocation] = [:]
-        for raw in names {
-            // "Day 3: Edakkal Caves, Wayanad" → day 3 + the place
-            var n = raw, day = 0
-            if let m = raw.range(of: #"^\s*day\s*(\d+)\s*[:\-–·]\s*"#, options: [.regularExpression, .caseInsensitive]) {
-                day = Int(raw[m].filter(\.isNumber)) ?? 0; n = String(raw[m.upperBound...])
+        for whole in names {
+            // "Day 1 09:00: Fushimi Inari, Kyoto — walk the gates before the crowds" → day 1, 09:00, the place, the note
+            let split = whole.components(separatedBy: " — ").flatMap { $0.components(separatedBy: " | ") }
+            let raw = split[0].trimmingCharacters(in: .whitespaces)
+            let note = split.count > 1 ? split.dropFirst().joined(separator: " — ").trimmingCharacters(in: .whitespaces) : nil
+            var n = raw, day = 0, time: String? = nil
+            if let m = n.range(of: #"^\s*day\s*(\d+)\s*[:\-–·,]?\s*"#, options: [.regularExpression, .caseInsensitive]) {
+                day = Int(n[m].filter(\.isNumber)) ?? 0; n = String(n[m.upperBound...])
+            }
+            if let m = n.range(of: #"^\s*(\d{1,2}[:.]\d{2}(\s*[ap]m)?|morning|late morning|midday|lunch|afternoon|sunset|evening|dinner|night)\s*[:\-–·,]?\s*"#, options: [.regularExpression, .caseInsensitive]) {
+                time = String(n[m]).trimmingCharacters(in: CharacterSet(charactersIn: " :-–·,")).capitalized; n = String(n[m.upperBound...])
             }
             let bits = n.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
             let place = bits.first ?? n, town = bits.count > 1 ? bits.dropFirst().joined(separator: ", ") : ""
             if !town.isEmpty, towns[town] == nil, let g = try? await CLGeocoder().geocodeAddressString(town).first?.location { towns[town] = g }
-            if let best = await Self.bestMatch(place: place, query: n, near: towns[town]) { items.append(best); itemDays.append(day) } else { missing.append(n) }
+            if let best = await Self.bestMatch(place: place, query: n, near: towns[town]) {
+                items.append(best); itemDays.append(day); itemTimes.append(time); itemNotes.append(note)
+            } else { missing.append(n) }
         }
+        // a later turn often repeats the stops without their time or note: keep what the plan already had
+        var known: [String: (day: Int, time: String?, note: String?)] = [:]
+        for r in results { known[r.name] = (days[r.n] ?? 0, times[r.n], notes[r.n]) }
+        for (i, it) in items.enumerated() {
+            guard let k = known[it.name ?? ""] else { continue }
+            if itemTimes[i] == nil { itemTimes[i] = k.time }
+            if itemNotes[i] == nil { itemNotes[i] = k.note }
+            if itemDays[i] == 0 { itemDays[i] = k.day }
+        }
+        times = Dictionary(uniqueKeysWithValues: itemTimes.enumerated().compactMap { i, t in t.map { (i + 1, $0) } })
+        notes = Dictionary(uniqueKeysWithValues: itemNotes.enumerated().compactMap { i, t in t.map { (i + 1, $0) } })
         let dayMap = Dictionary(uniqueKeysWithValues: itemDays.enumerated().compactMap { $0.element > 0 ? ($0.offset + 1, $0.element) : nil })
         let nDays = Set(dayMap.values).count
-        var out = show(items, title: nDays > 1 ? "Your trip · \(nDays) days · \(items.count) stops" : items.count > 1 ? "Your route · \(items.count) stops" : (items.first?.name ?? "Your place"),
+        let city = Dictionary(grouping: items.compactMap { $0.placemark.locality }, by: { $0 }).max { $0.value.count < $1.value.count }?.key
+        var out = show(items, title: city.map { nDays > 1 ? "\($0) · \(nDays) days" : "\($0) trip" } ?? (nDays > 1 ? "Your trip · \(nDays) days · \(items.count) stops" : items.count > 1 ? "Your route · \(items.count) stops" : (items.first?.name ?? "Your place")),
                        route: true, days: dayMap)
         if !missing.isEmpty { out += "\nNot found on the map: " + missing.joined(separator: "; ") }
+        if isPlan { TripBoard.shared.show(self); out += "\n(The user sees the plan on a big trip board: map, timings, what to do, where to stay.)" }
         return out
+    }
+
+    /// Hotels for the trip on screen: the ones the AI recommends (by name), or the real ones nearest the stops.
+    private func pinHotels(_ args: String) async -> String {
+        let stops = results.compactMap { $0.item.placemark.location }
+        let center: CLLocation? = stops.isEmpty ? nil : CLLocation(latitude: stops.map(\.coordinate.latitude).reduce(0, +) / Double(stops.count),
+                                                                    longitude: stops.map(\.coordinate.longitude).reduce(0, +) / Double(stops.count))
+        var found: [MKMapItem] = [], why: [Int: String] = [:]
+        let asked = args.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && $0.lowercased() != "near" }
+        for whole in asked.prefix(4) {
+            let bits = whole.components(separatedBy: " — ")
+            let name = bits[0].trimmingCharacters(in: .whitespaces)
+            let r = MKLocalSearch.Request(); r.naturalLanguageQuery = name; r.resultTypes = .pointOfInterest
+            r.pointOfInterestFilter = MKPointOfInterestFilter(including: [.hotel])
+            if let c = center { r.region = MKCoordinateRegion(center: c.coordinate, latitudinalMeters: 40_000, longitudinalMeters: 40_000) }
+            if let it = (try? await MKLocalSearch(request: r).start().mapItems)?.first {
+                found.append(it); if bits.count > 1 { why[found.count] = bits.dropFirst().joined(separator: " — ") }
+            }
+        }
+        if found.isEmpty, let c = center {
+            let r = MKLocalSearch.Request(); r.naturalLanguageQuery = "hotel"; r.resultTypes = .pointOfInterest
+            r.pointOfInterestFilter = MKPointOfInterestFilter(including: [.hotel])
+            r.region = MKCoordinateRegion(center: c.coordinate, latitudinalMeters: 6_000, longitudinalMeters: 6_000)
+            let all = (try? await MKLocalSearch(request: r).start().mapItems) ?? []
+            found = Array(all.sorted { ($0.placemark.location?.distance(from: c) ?? .infinity) < ($1.placemark.location?.distance(from: c) ?? .infinity) }.prefix(3))
+        }
+        guard !found.isEmpty else { return "Apple Maps found no hotels there." }
+        hotels = found.enumerated().map { FoundPlace(n: $0.offset + 1, item: $0.element) }
+        hotelNotes = why
+        searchedAt = Date()
+        if !results.isEmpty { TripBoard.shared.show(self) }
+        return hotels.map { h in
+            var s = "\(h.n). \(h.name)"
+            if !h.area.isEmpty { s += " — \(h.area)" }
+            if let c = center, let l = h.item.placemark.location { s += " — \(Self.distance(l.distance(from: c))) from the stops" }
+            return s
+        }.joined(separator: "\n") + "\n(Shown on the trip board under Where to stay.)"
+    }
+
+    /// Distance from a hotel to the middle of the trip's stops.
+    func distanceToStops(_ h: FoundPlace) -> String? {
+        let stops = results.compactMap { $0.item.placemark.location }
+        guard !stops.isEmpty, let l = h.item.placemark.location else { return nil }
+        let c = CLLocation(latitude: stops.map(\.coordinate.latitude).reduce(0, +) / Double(stops.count),
+                           longitude: stops.map(\.coordinate.longitude).reduce(0, +) / Double(stops.count))
+        return Self.distance(l.distance(from: c)) + " from your stops"
     }
 
     static func bestMatch(place: String, query: String, near: CLLocation?) async -> MKMapItem? {
@@ -185,6 +265,7 @@ final class PlacesModule: NotchModule {
     private var isRoute = false
     private func show(_ items: [MKMapItem], title: String, route: Bool = false, days: [Int: Int] = [:]) -> String {
         isRoute = route
+        if !route { times = [:]; notes = [:]; hotels = []; hotelNotes = [:] }
         self.days = days; dayFilter = nil
         let found = items.enumerated().map { FoundPlace(n: $0.offset + 1, item: $0.element) }
         query = title
@@ -238,6 +319,7 @@ final class PlacesModule: NotchModule {
                 } else { legs.append([pts[k], pts[k + 1]]) }
             }
         }
+        self.legs = legs.enumerated().map { (k, pts) in (day: k < shown.count ? days[shown[k].n] : nil, points: pts) }
         guard let snap = try? await MKMapSnapshotter(options: o).start() else { return }
         let img = NSImage(size: o.size)
         img.lockFocus()

@@ -16,6 +16,8 @@ final class JobCards {
     private var panel: NSPanel?
     private var hideTask: Task<Void, Never>?
     private let model = JobCardModel()
+    /// Where the island's answer card ends (set by the app), so the finish card sits below it.
+    var islandBottom: (() -> CGFloat?)?
 
     /// Show the finish card for a job (called from AgentsModule.onDone).
     func show(_ job: AgentJob, agents: AgentsModule) {
@@ -32,7 +34,8 @@ final class JobCards {
         panel.contentView = host
         let h = host.fittingSize.height
         let f = screen.frame
-        let top = f.maxY - (screen.safeAreaInsets.top > 0 ? screen.safeAreaInsets.top : 24) - 10
+        var top = f.maxY - (screen.safeAreaInsets.top > 0 ? screen.safeAreaInsets.top : 24) - 10
+        if let b = islandBottom?() { top = min(top, b - 12) }          // never under an open answer card
         panel.setFrame(NSRect(x: f.midX - 180, y: top - h, width: 360, height: h), display: true)
         panel.alphaValue = 0
         panel.orderFrontRegardless()

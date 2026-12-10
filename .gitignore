@@ -29,3 +29,8 @@ dist/demo/
 demo/NotchDemo/
 demo/_old/
 demo/edit/*.mp4
+
+# demo render intermediates and QC frames
+_skill_quarantine/
+demo/edit/_v3seg/
+demo/edit/qc/

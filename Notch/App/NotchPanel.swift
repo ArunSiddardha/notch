@@ -339,11 +339,14 @@ final class NotchController {
     var peekMap: NSImage? {
         guard let p = ModuleCenter.shared.modules.first(where: { $0.id == "places" }) as? PlacesModule,
               let at = p.searchedAt, at >= agent.topicStarted,
-              Date().timeIntervalSince(at) < 600 else { return nil }
+              Date().timeIntervalSince(at) < 600, !TripBoard.shared.isVisible else { return nil }    // the big board shows it
         return p.map
     }
 
     /// The island's current rect in screen coordinates.
+    /// Bottom edge of the island on screen (the answer card included), so other cards can sit below it.
+    var islandBottomY: CGFloat { islandRect.minY }
+
     private var islandRect: CGRect {
         let size = self.size(for: mode, hovering: ui.hovering)
         let f = window.frame
