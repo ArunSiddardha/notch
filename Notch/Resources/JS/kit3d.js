@@ -1254,8 +1254,11 @@ window.Kit3D = (function () {
       }
       const swayT = Math.max(0, (now - enterUntil) / 1000);
       world.rotation.y = (api.sway * Math.PI / 180) * Math.sin(swayT * 0.3) * Math.min(1, swayT / 2) * swayAmp + (opts.turn ?? 0);
-      spinners.forEach(s => { if (s.mesh.userData.spinEach) s.mesh.children.forEach(c => { if (c.isMesh || c.isGroup) c.rotateOnAxis(new THREE.Vector3(s.axis === 'x' ? 1 : 0, s.axis === 'y' ? 1 : 0, s.axis === 'z' ? 1 : 0), 0.02 * s.speed); });
-                              else s.mesh.rotation[s.axis] += 0.02 * s.speed; });
+      // spin about the part's OWN axle (local axis), never by adding to one Euler angle: once a rotor is turned to lie
+      // along an engine or a car, rotation[axis] += … makes it tumble end over end instead of turning in place.
+      spinners.forEach(s => { const ax = new THREE.Vector3(s.axis === 'x' ? 1 : 0, s.axis === 'y' ? 1 : 0, s.axis === 'z' ? 1 : 0);
+                              if (s.mesh.userData.spinEach) s.mesh.children.forEach(c => { if (c.isMesh || c.isGroup) c.rotateOnAxis(ax, 0.02 * s.speed); });
+                              else s.mesh.rotateOnAxis(ax, 0.02 * s.speed); });
       movers.forEach(v => {
         const tt = (now - v.t0) / 1000, o = v.o;
         if (o.bob) { const b = o.bob, ax = b.axis || 'y'; v.m.position[ax] = v.home[ax] + (b.amount ?? 0.1) * Math.sin(tt / (b.period || 3) * Math.PI * 2); }

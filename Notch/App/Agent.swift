@@ -1358,7 +1358,8 @@ final class Agent: ObservableObject {
           s.box({w,h,d, round:0.05}); s.cylinder({r|rTop,rBottom, h, open, arc}); s.cone({r,h}); s.sphere({r}); s.torus({r,tube,arc})
           s.lathe({profile:[[radius,y],...]})   turned bodies: nozzles, bottles, bells, bulbs, fuselages, casings, lenses
           s.extrude({pts:[[x,y],...], depth, holes})   flat outlines with thickness: wings, fins, brackets, keys, boards
-          s.blades({count, r, inner, twist, chord})   fans, compressors, turbines, propellers (spins with s.spin(m, speed, 'y'))
+          s.blades({count, r, inner, twist, chord})   fans, compressors, turbines, propellers. Their axle is their own local y,
+            so s.spin(m, speed, 'y') turns them in place however you orient them (a jet engine along x: rot:[0,0,Math.PI/2])
           s.gear({teeth, r, h})   watches, gearboxes;  s.spring({r, turns, len, wire})
           ELECTRONICS & PRODUCTS KIT (1 unit = 10 mm; parts sit on y=0, so put them at the board top y=0.07):
           s.board({w, d, holes:[[x,z],...], color:'pcb'|'blue'|'black', text})   circuit board with pads + traces
