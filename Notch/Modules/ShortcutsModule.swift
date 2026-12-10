@@ -167,12 +167,12 @@ private struct AskView: View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 9) {
                 Image(systemName: "hand.raised.circle.fill").symbolRenderingMode(.palette).foregroundStyle(.white, amber)
-                    .font(.system(size: 20))   // macOS density
-                Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(2)
+                    .font(.notch(20))   // macOS density
+                Text(title).font(.notch(13, .semibold)).foregroundStyle(.white).lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !detail.isEmpty {
-                Text(detail).font(.system(size: 12)).foregroundStyle(.white.opacity(0.7)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                Text(detail).font(.notch(12)).foregroundStyle(.white.opacity(0.7)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 6) {
                 pill("Run", primary: true) { answer(.once) }

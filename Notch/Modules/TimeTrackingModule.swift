@@ -291,7 +291,7 @@ private struct TrackCard: View {
                     .font(NotchStyle.number(20, .semibold)).foregroundStyle(.white)
                 let apps = module.topApps
                 if apps.isEmpty {
-                    Text("Tracking starts as you work.").font(.system(size: 12)).foregroundStyle(NotchStyle.secondary)
+                    Text("Tracking starts as you work.").font(.notch(12)).foregroundStyle(NotchStyle.secondary)
                 } else {
                     TrackBar(apps: apps, total: module.totalSeconds)
                     HStack(spacing: 10) {
@@ -319,7 +319,7 @@ private struct TrackCard: View {
         if let r = module.running {
             HStack(spacing: 10) {
                 Circle().fill(Color.red).frame(width: 7, height: 7)
-                Text(r.name).font(.system(size: 13, weight: .medium)).foregroundStyle(.white).lineLimit(1)
+                Text(r.name).font(.notch(13, .medium)).foregroundStyle(.white).lineLimit(1)
                 Spacer(minLength: 4)
                 TrackElapsed(start: r.start, size: 13)
                 Button { module.stopSession() } label: {
@@ -336,14 +336,14 @@ private struct TrackCard: View {
             HStack(spacing: 8) {
                 TextField("What are you working on?", text: $draft)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12.5)).foregroundStyle(.white)
+                    .font(.notch(12.5)).foregroundStyle(.white)
                     .padding(.horizontal, 10).frame(minHeight: 28)
-                    .background(Capsule().fill(Color.white.opacity(0.08)))
+                    .background(NotchCut().fill(Color.white.opacity(0.08)))
                     .onSubmit(begin)
                 Button(action: begin) {
-                    Text("Start").font(.system(size: 12, weight: .semibold)).foregroundStyle(.black)
+                    Text("Start").font(.notch(12, .semibold)).foregroundStyle(.white)
                         .padding(.horizontal, 12).frame(minHeight: 28)
-                        .background(Capsule().fill(Color.white))
+                        .notchPrimary()
                 }
                 .buttonStyle(.plain)
             }

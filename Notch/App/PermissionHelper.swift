@@ -133,7 +133,7 @@ private struct HelperCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(model.granted ? "All set" : model.kind.title)
-                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                    .font(.notch(15, .semibold)).foregroundStyle(.white)
                 Spacer()
                 Button(action: close) {
                     Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.7))
@@ -144,7 +144,7 @@ private struct HelperCard: View {
             if model.granted {
                 HStack(spacing: 10) {
                     DoneTick(size: 30)
-                    Text("Notch is switched on. You can close Settings.").font(.system(size: 13)).foregroundStyle(.white.opacity(0.85))
+                    Text("Notch is switched on. You can close Settings.").font(.notch(13)).foregroundStyle(.white.opacity(0.85))
                 }
                 .transition(.scale.combined(with: .opacity))
             } else if PermissionHelper.plusOnly {
@@ -154,7 +154,7 @@ private struct HelperCard: View {
                     stepRow(3, model.kind == .accessibility ? "Pick **Choose Apps** and **Ask First**" : "Switch **Notch** on")
                 }
                 Label("I'll notice and carry on by myself", systemImage: "sparkles")
-                    .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.55))
+                    .font(.notch(11.5)).foregroundStyle(.white.opacity(0.55))
             } else {
                 HStack(spacing: 14) {
                     DraggableAppIcon()
@@ -163,14 +163,14 @@ private struct HelperCard: View {
                         .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: nudge)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Drag me into the list")
-                            .font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white)
+                            .font(.notch(13.5, .semibold)).foregroundStyle(.white)
                         Text("under \(model.kind.listName), then switch Notch on.")
-                            .font(.system(size: 12)).foregroundStyle(.white.opacity(0.65))
+                            .font(.notch(12)).foregroundStyle(.white.opacity(0.65))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Label("I'll notice and carry on by myself", systemImage: "sparkles")
-                    .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.55))
+                    .font(.notch(11.5)).foregroundStyle(.white.opacity(0.55))
             }
         }
         .padding(16)
@@ -182,9 +182,9 @@ private struct HelperCard: View {
 
     private func stepRow(_ n: Int, _ text: LocalizedStringKey) -> some View {
         HStack(spacing: 10) {
-            Text("\(n)").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+            Text("\(n)").font(.notch(12, .bold)).foregroundStyle(.white)
                 .frame(width: 22, height: 22).background(Circle().fill(NotchStyle.brand))
-            Text(text).font(.system(size: 13)).foregroundStyle(.white.opacity(0.88))
+            Text(text).font(.notch(13)).foregroundStyle(.white.opacity(0.88))
             Spacer(minLength: 0)
         }
     }

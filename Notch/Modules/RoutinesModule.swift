@@ -206,9 +206,9 @@ private struct RoutinesCard: View {
                 ForEach(Array(module.routines.enumerated()), id: \.element.id) { i, r in
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(r.name).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white.opacity(r.paused ? 0.45 : 1)).lineLimit(1)
+                            Text(r.name).font(.notch(13.5, .semibold)).foregroundStyle(.white.opacity(r.paused ? 0.45 : 1)).lineLimit(1)
                             Text(r.paused ? "Paused · \(r.when)" : "\(r.when) · next \(RoutinesModule.nice(r.nextRun))")
-                                .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
+                                .font(.notch(11.5)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
                         }
                         Spacer(minLength: 4)
                         Button { module.run(i) } label: { Image(systemName: "play.fill").font(.system(size: 10, weight: .bold)) }

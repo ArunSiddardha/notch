@@ -69,7 +69,7 @@ enum Sounds {
     }
 
     /// Test copies (any NOTCH_ variable) stay silent, so QA runs never make noise.
-    private static let testRun = ProcessInfo.processInfo.environment.keys.contains { $0.hasPrefix("NOTCH_") && $0 != "NOTCH_LOG" }
+    private static var testRun: Bool { AppDelegate.hidden }
 
     /// The hello at first run: once ever.
     static func playHatchOnce() {

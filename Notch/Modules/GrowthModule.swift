@@ -439,25 +439,25 @@ private struct GrowthCard: View {
                     NotchStyle.heading("leaf", "Grows with you")
                     Spacer()
                     Button(module.learning ? "Learning" : "Paused") { module.learning.toggle() }
-                        .buttonStyle(.plain).font(.system(size: 11, weight: .semibold))
+                        .buttonStyle(.plain).font(.notch(11, .semibold))
                         .foregroundStyle(module.learning ? NotchStyle.mint : NotchStyle.secondary)
                         .help(module.learning ? "Notch learns from finished conversations. Tap to pause." : "Tap to let Notch learn again.")
                 }
-                Text(summary).font(.system(size: 11.5)).foregroundStyle(NotchStyle.secondary)
+                Text(summary).font(.notch(11.5)).foregroundStyle(NotchStyle.secondary)
                 ForEach(module.offers.prefix(2)) { o in
                     VStack(alignment: .leading, spacing: 5) {
                         Text(o.kind == "skill" ? "Learn this as a skill?" : "Make this a routine?")
-                            .font(.system(size: 11, weight: .semibold)).foregroundStyle(NotchStyle.amber)
-                        Text(o.kind == "skill" ? o.name : "\(o.name) · \(o.when)").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
-                        if !o.detail.isEmpty { Text(o.detail).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.7)).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
+                            .font(.notch(11, .semibold)).foregroundStyle(NotchStyle.amber)
+                        Text(o.kind == "skill" ? o.name : "\(o.name) · \(o.when)").font(.notch(13, .semibold)).foregroundStyle(.white).lineLimit(1)
+                        if !o.detail.isEmpty { Text(o.detail).font(.notch(11.5)).foregroundStyle(.white.opacity(0.7)).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
                         HStack(spacing: 6) {
                             Button { module.keep(o) } label: {
-                                Text(o.kind == "skill" ? "Save skill" : "Add routine").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
-                                    .padding(.horizontal, 11).frame(height: 24).background(Capsule().fill(NotchStyle.accent))
+                                Text(o.kind == "skill" ? "Save skill" : "Add routine").font(.notch(12, .semibold)).foregroundStyle(.white)
+                                    .padding(.horizontal, 11).frame(height: 24).background(NotchCut().fill(NotchStyle.accent))
                             }.buttonStyle(.plain)
                             Button { module.dismiss(o) } label: {
-                                Text("No thanks").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
-                                    .padding(.horizontal, 11).frame(height: 24).background(Capsule().fill(Color.white.opacity(0.1)))
+                                Text("No thanks").font(.notch(12, .semibold)).foregroundStyle(.white.opacity(0.8))
+                                    .padding(.horizontal, 11).frame(height: 24).background(NotchCut().fill(Color.white.opacity(0.1)))
                             }.buttonStyle(.plain)
                         }
                     }
@@ -468,7 +468,7 @@ private struct GrowthCard: View {
                 ForEach(module.learned.prefix(3)) { l in
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: l.kind == "style" ? "text.bubble" : "leaf.fill").font(.system(size: 10)).foregroundStyle(NotchStyle.mint).padding(.top, 2)
-                        Text(l.text).font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.88)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                        Text(l.text).font(.notch(12.5)).foregroundStyle(.white.opacity(0.88)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 4)
                         Button { module.forget(l) } label: {
                             Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(NotchStyle.secondary)
@@ -479,7 +479,7 @@ private struct GrowthCard: View {
                     HStack(spacing: 6) {
                         Image(systemName: "sparkles").font(.system(size: 10)).foregroundStyle(NotchStyle.mint)
                         Text(module.skills.map { $0.replacingOccurrences(of: "notch-", with: "").replacingOccurrences(of: "-", with: " ") }.joined(separator: " · "))
-                            .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
+                            .font(.notch(11.5)).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
                     }
                 }
             }

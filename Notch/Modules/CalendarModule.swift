@@ -219,11 +219,11 @@ private struct CalendarJoinPill: View {
     var body: some View {
         Button { NSWorkspace.shared.open(url) } label: {
             Text("Join")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.black)
+                .font(.notch(12, .semibold))
+                .foregroundStyle(.white)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 28)
-                .background(Capsule().fill(Color.white))
+                .notchPrimary()
         }
         .buttonStyle(.plain)
     }
@@ -275,7 +275,7 @@ private struct CalendarCard: View {
         switch module.access {
         case .denied:
             Text("Notch can show your meetings once you allow calendar access.")
-                .font(.system(size: 12.5)).foregroundStyle(NotchStyle.secondary)
+                .font(.notch(12.5)).foregroundStyle(NotchStyle.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
                 if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") {
@@ -283,17 +283,17 @@ private struct CalendarCard: View {
                 }
             } label: {
                 Text("Open Settings")
-                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
+                    .font(.notch(12, .semibold)).foregroundStyle(.white)
                     .padding(.horizontal, 14).frame(minHeight: 28)
-                    .background(Capsule().fill(Color.white.opacity(0.14)))
+                    .background(NotchCut().fill(Color.white.opacity(0.14)))
             }
             .buttonStyle(.plain)
         case .unknown:
-            Text("Checking your calendar").font(.system(size: 12.5)).foregroundStyle(NotchStyle.secondary)
+            Text("Checking your calendar").font(.notch(12.5)).foregroundStyle(NotchStyle.secondary)
         case .granted:
             let list = Array(module.upcoming.prefix(2))
             if list.isEmpty {
-                Text("Nothing else on today.").font(.system(size: 13)).foregroundStyle(NotchStyle.secondary)
+                Text("Nothing else on today.").font(.notch(13)).foregroundStyle(NotchStyle.secondary)
             } else {
                 ForEach(Array(list.enumerated()), id: \.element.id) { i, e in
                     CalendarRow(event: e, prominent: i == 0)

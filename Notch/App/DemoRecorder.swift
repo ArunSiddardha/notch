@@ -17,7 +17,12 @@ final class DemoRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegate 
 
     func record(to url: URL, seconds: Double, quitAfter: Bool) async {
         do {
-            let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+            // Notch's windows may not be on screen yet right after launch: look again for a few seconds.
+            var content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+            for _ in 0..<12 where !content.applications.contains(where: { $0.processID == ProcessInfo.processInfo.processIdentifier }) {
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+            }
             guard let display = content.displays.first else { print("REC no display"); return }
             let scale = NSScreen.screens.first(where: {
                 ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == display.displayID
@@ -29,7 +34,17 @@ final class DemoRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegate 
             cfg.showsCursor = true
             cfg.capturesAudio = true
             cfg.excludesCurrentProcessAudio = false
-            let s = SCStream(filter: SCContentFilter(display: display, excludingWindows: []), configuration: cfg, delegate: self)
+            // Only Notch's own windows (the demo stage, the notch, drawings and cards) and only Notch's own sound:
+            // whatever else is open on this Mac never reaches the video.
+            let filter: SCContentFilter
+            if let me = content.applications.first(where: { $0.processID == ProcessInfo.processInfo.processIdentifier }) {
+                filter = SCContentFilter(display: display, including: [me], exceptingWindows: [])
+            } else {
+                print("REC cannot find own app")
+                if quitAfter { await MainActor.run { NSApp.terminate(nil) } }      // never leave a demo copy running
+                return
+            }
+            let s = SCStream(filter: filter, configuration: cfg, delegate: self)
             let oc = SCRecordingOutputConfiguration()
             oc.outputURL = url
             oc.outputFileType = .mp4

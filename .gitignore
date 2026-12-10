@@ -26,3 +26,6 @@ skills-lock.json
 demo/raw/
 demo/chrome-profile/
 dist/demo/
+demo/NotchDemo/
+demo/_old/
+demo/edit/*.mp4

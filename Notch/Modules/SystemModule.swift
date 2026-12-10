@@ -65,14 +65,14 @@ final class SystemModule: NotchModule {
         switch transient {
         case .plugged:
             return AnyView(Image(systemName: "bolt.fill")
-                .font(.system(size: 14, weight: .semibold)).foregroundStyle(NotchStyle.mint))
+                .font(.notch(14, .semibold)).foregroundStyle(NotchStyle.mint))
         case .low:
             return AnyView(Image(systemName: "battery.0percent")
-                .font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.red))
+                .font(.notch(14, .semibold)).foregroundStyle(Color.red))
         case nil:
             guard awake else { return nil }
             return AnyView(Image(systemName: "cup.and.saucer.fill")
-                .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white))
+                .font(.notch(13, .semibold)).foregroundStyle(.white))
         }
     }
 
@@ -82,12 +82,12 @@ final class SystemModule: NotchModule {
             guard let b = battery else { return nil }
             let tint: Color = transient == .low ? .red : .white
             return AnyView(Text("\(b.percent)%")
-                .font(.system(size: 13, weight: .medium)).monospacedDigit()
+                .font(.notch(13, .medium)).monospacedDigit()
                 .foregroundStyle(tint).lineLimit(1))
         case nil:
             guard awake else { return nil }
             return AnyView(Text("Awake")
-                .font(.system(size: 12, weight: .medium)).foregroundStyle(NotchStyle.secondary).lineLimit(1))
+                .font(.notch(12, .medium)).foregroundStyle(NotchStyle.secondary).lineLimit(1))
         }
     }
 
@@ -396,9 +396,9 @@ private struct SystemDeviceRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: device.symbol)
-                .font(.system(size: 15)).foregroundStyle(.white).frame(width: 22)
+                .font(.notch(15)).foregroundStyle(.white).frame(width: 22)
             VStack(alignment: .leading, spacing: 1) {
-                Text(device.name).font(.system(size: 12.5)).foregroundStyle(.white).lineLimit(1)
+                Text(device.name).font(.notch(12.5)).foregroundStyle(.white).lineLimit(1)
                 if let d = device.detail {
                     Text(d).font(NotchStyle.number(10.5, .regular))
                         .foregroundStyle(NotchStyle.secondary).lineLimit(1)
@@ -407,7 +407,7 @@ private struct SystemDeviceRow: View {
             Spacer(minLength: 4)
             SystemMiniBar(percent: device.percent)
             Text("\(device.percent)%")
-                .font(.system(size: 12, weight: .medium)).monospacedDigit()
+                .font(.notch(12, .medium)).monospacedDigit()
                 .foregroundStyle(.white).frame(minWidth: 34, alignment: .trailing)
         }
         .frame(minHeight: 28)
@@ -421,10 +421,10 @@ private struct SystemChip: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 12, weight: .medium)).foregroundStyle(.white)
+                .font(.notch(12, .medium)).foregroundStyle(.white)
                 .padding(.horizontal, 12).frame(minHeight: 28)
-                .background(Capsule().fill(Color.white.opacity(0.10)))
-                .contentShape(Capsule())
+                .background(NotchCut().fill(Color.white.opacity(0.10)))
+                .contentShape(NotchCut())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Keep awake \(title)")
@@ -442,10 +442,10 @@ private struct SystemCard: View {
                         SystemBatteryRing(percent: b.percent, charging: b.charging)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(b.percent)%")
-                                .font(.system(size: 24, weight: .semibold)).monospacedDigit()
+                                .font(.notch(24, .semibold)).monospacedDigit()
                                 .foregroundStyle(.white)
                             Text(module.batteryStatus)
-                                .font(.system(size: 11.5)).foregroundStyle(NotchStyle.secondary).lineLimit(1)
+                                .font(.notch(11.5)).foregroundStyle(NotchStyle.secondary).lineLimit(1)
                         }
                     }
                 }
@@ -456,10 +456,10 @@ private struct SystemCard: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 10) {
                         Image(systemName: "cup.and.saucer.fill")
-                            .font(.system(size: 14)).foregroundStyle(module.isAwake ? NotchStyle.mint : .white)
+                            .font(.notch(14)).foregroundStyle(module.isAwake ? NotchStyle.mint : .white)
                             .frame(width: 22)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text("Keep awake").font(.system(size: 12.5)).foregroundStyle(.white)
+                            Text("Keep awake").font(.notch(12.5)).foregroundStyle(.white)
                             if module.isAwake {
                                 Text(module.awakeUntil.map { "Until \($0.formatted(date: .omitted, time: .shortened))" } ?? "Until turned off")
                                     .font(NotchStyle.number(10.5, .regular)).foregroundStyle(NotchStyle.secondary)

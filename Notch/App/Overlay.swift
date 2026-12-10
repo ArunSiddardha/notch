@@ -169,7 +169,7 @@ final class OverlayController {
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         p.contentView = FirstClickHostingView(rootView: OverlayView(model: model))
         panel = p
-        if AppDelegate.devRun && ProcessInfo.processInfo.environment["NOTCH_GLOW_BENCH"] == nil { p.alphaValue = 0 }              // test copies draw nothing on the user's screen
+        if AppDelegate.hidden && ProcessInfo.processInfo.environment["NOTCH_GLOW_BENCH"] == nil { p.alphaValue = 0 }              // test copies draw nothing on the user's screen
         moveToScreen(NSScreen.main?.frame ?? .zero)
         p.orderFrontRegardless()
 
@@ -975,7 +975,7 @@ struct BuddyThinkingDots: View {
                 }
             }
             .padding(.horizontal, 7).padding(.vertical, 5)
-            .background(Capsule().fill(Color.black.opacity(0.82)).overlay(Capsule().stroke(Color.white.opacity(0.12))))
+            .background(NotchCut().fill(Color.black.opacity(0.82)).overlay(NotchCut().stroke(Color.white.opacity(0.12))))
         }
     }
 }
@@ -1049,7 +1049,7 @@ struct HighlightView: View {
     @State private var pulse = false
     private let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        let shape = NotchCut(radius: 12, top: 3)                  // the notch's own cut, round the target
         shape.inset(by: -3)
             .stroke(Color.black.opacity(0.35), lineWidth: 5)
             .overlay(shape.inset(by: -3).stroke(Color.white, lineWidth: 2))
@@ -1070,17 +1070,18 @@ struct ShowMeLabel: View {
             HStack(spacing: 7) {
                 Circle().fill(NotchStyle.brand).frame(width: 7, height: 7)
                     .shadow(color: NotchStyle.brand.opacity(0.8), radius: 3)
-                Text(title).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(2)
+                Text(title).font(.notch(13.5, .semibold)).foregroundStyle(.white).lineLimit(2)
             }
             if !detail.isEmpty {
-                Text(detail).font(.system(size: 12)).foregroundStyle(.white.opacity(0.7)).lineLimit(2)
+                Text(detail).font(.notch(12)).foregroundStyle(.white.opacity(0.7)).lineLimit(2)
                     .padding(.leading, 14)
             }
         }
         .padding(.horizontal, 13).padding(.vertical, 9)
         .frame(maxWidth: 280, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
-        .notchGlass(RoundedRectangle(cornerRadius: 14, style: .continuous), fallback: Color(white: 0.09).opacity(0.94))
+        .notchGlass(NotchCut(radius: 16), fallback: Color(white: 0.09).opacity(0.94))
+        .notchRim(NotchCut(radius: 16))
         .shadow(color: .black.opacity(0.3), radius: 14, y: 6)
     }
 }
@@ -1197,7 +1198,7 @@ struct InkTarget: View {
                     .shadow(color: accent.opacity(glow ? 0.75 : 0.35), radius: glow ? 7 : 4)
                     .frame(width: 52, height: 44)
                 if let n = step {
-                    Text(n).font(.system(size: 10.5, weight: .heavy)).foregroundStyle(Color(red: 0.02, green: 0.16, blue: 0.11))
+                    Text(n).font(.notch(10.5, .heavy)).foregroundStyle(Color(red: 0.02, green: 0.16, blue: 0.11))
                         .frame(width: 18, height: 18).background(Circle().fill(accent))
                         .overlay(Circle().stroke(Color.black.opacity(0.25), lineWidth: 0.6))
                         .offset(x: 6, y: -6).opacity(drawn > 0.9 ? 1 : 0)
@@ -1227,10 +1228,10 @@ struct PointerView: View {
             .frame(width: 28, height: 28)
             if !title.isEmpty {
                 Text(title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.notch(13, .semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 10).padding(.vertical, 6)
-                    .background(Capsule().fill(Color.black.opacity(0.85)))
+                    .background(NotchCut().fill(Color.black.opacity(0.85)))
                     .fixedSize()
             }
         }
@@ -1243,20 +1244,20 @@ struct CardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if !el.title.isEmpty {
-                Text(el.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                Text(el.title).font(.notch(15, .semibold)).foregroundStyle(.white)
             }
             if !el.body.isEmpty {
-                Text(el.body).font(.system(size: 13)).foregroundStyle(.white.opacity(0.85))
+                Text(el.body).font(.notch(13)).foregroundStyle(.white.opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(Array(el.items.enumerated()), id: \.offset) { i, item in
                 HStack(alignment: .top, spacing: 8) {
                     Text(el.kind == .steps ? "\(i + 1)" : "•")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.notch(12, .bold))
                         .foregroundStyle(.black)
                         .frame(width: 20, height: 20)
                         .background(Circle().fill(accent))
-                    Text(item).font(.system(size: 13)).foregroundStyle(.white)
+                    Text(item).font(.notch(13)).foregroundStyle(.white)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -1382,7 +1383,7 @@ struct CardChrome: View {
                     if let i = model.elements.firstIndex(where: { $0.id == id }) { model.elements[i].pinned.toggle() }
                 } label: {
                     Image(systemName: pinned ? "pin.fill" : "pin")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.notch(11, .bold))
                         .foregroundStyle(pinned ? Color(nsColor: .systemRed) : .white)
                         .rotationEffect(.degrees(pinned ? 0 : 30))
                         .frame(width: 26, height: 26)
@@ -1395,7 +1396,7 @@ struct CardChrome: View {
                     NSCursor.arrow.set()
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.notch(11, .bold))
                         .foregroundStyle(.white)
                         .frame(width: 26, height: 26)
                         .background(Circle().fill(Color.black.opacity(hovering ? 0.75 : 0.55)))
@@ -1409,10 +1410,10 @@ struct CardChrome: View {
         .overlay(alignment: .bottom) {
             if showTip {
                 Text(is3D ? "Drag to turn it · top edge moves it · double-click resets" : "Drag to move · pin to keep · × to close")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.notch(12, .semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(Capsule().fill(Color.black.opacity(0.72)))
+                    .background(NotchCut().fill(Color.black.opacity(0.72)))
                     .offset(y: 34)
                     .transition(.opacity)
             }
@@ -1532,16 +1533,17 @@ struct LaserTrail: View {
 enum PenColor {
     static func of(_ name: String, default d: Color) -> Color {
         switch name.lowercased() {
-        case "yellow": return Color(red: 1, green: 0.86, blue: 0.2)
+        // brand drawing inks (9 Dec): no yellow or orange on screen; "yellow" (the model's habit for highlights) draws in Sky
+        case "yellow", "sky": return Color(red: 0x5A / 255, green: 0xC8 / 255, blue: 0xFA / 255)
         case "green": return Color(red: 0.25, green: 0.78, blue: 0.45)
         case "red": return Color(red: 0.96, green: 0.33, blue: 0.33)
         case "blue": return Color(red: 0.30, green: 0.58, blue: 0.98)
-        case "orange": return Color(red: 1, green: 0.58, blue: 0.18)
+        case "orange", "coral": return Color(red: 1, green: 0x8A / 255, blue: 0x5B / 255)
         case "pink": return Color(red: 1, green: 0.45, blue: 0.70)
         default: return d
         }
     }
-    static let yellow = Color(red: 1, green: 0.86, blue: 0.2)
+    static let yellow = Color(red: 0x5A / 255, green: 0xC8 / 255, blue: 0xFA / 255)   // name kept; it is Sky now
 }
 
 /// A soft light round the screen edge while Notch acts: you always know who is driving.
@@ -1575,14 +1577,15 @@ struct CaptionBar: View {
         let current = ns.substring(with: safe)
         let after = ns.substring(from: safe.location + safe.length)
         (Text(before).foregroundColor(.white)
-         + Text(current).foregroundColor(Color(red: 1, green: 0.86, blue: 0.3))
+         + Text(current).foregroundColor(NotchStyle.brandLight)          // brand blue, never yellow
          + Text(after).foregroundColor(.white.opacity(0.55)))
-            .font(.system(size: 21, weight: .semibold))
+            .font(.notch(21, .semibold))
             .multilineTextAlignment(.center)
             .lineSpacing(3)
             .padding(.horizontal, 20).padding(.vertical, 11)
             .frame(maxWidth: 860)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.black.opacity(0.74)))
+            .background(NotchCut(radius: 18).fill(Color.black.opacity(0.74)))
+            .notchRim(NotchCut(radius: 18))
             .fixedSize(horizontal: false, vertical: true)
             .allowsHitTesting(false)
     }

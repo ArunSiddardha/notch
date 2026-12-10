@@ -176,7 +176,7 @@ struct OnboardingView: View {
             HStack {
                 Spacer()
                 Button(model.step >= 3 ? "Done" : "Skip setup") { finish() }
-                    .buttonStyle(.plain).font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.5))
+                    .buttonStyle(.plain).font(.notch(12.5, .medium)).foregroundStyle(.white.opacity(0.5))
             }
             .padding(.horizontal, 24).padding(.bottom, 14)
         }
@@ -215,9 +215,9 @@ struct OnboardingView: View {
             }
             .frame(height: 150)
             VStack(spacing: 6) {
-                Text("Hi, \(model.firstName).").font(.system(size: 26, weight: .semibold)).foregroundStyle(.white)
+                Text("Hi, \(model.firstName).").font(.notch(26, .semibold)).foregroundStyle(.white)
                     .opacity(model.hatched ? 1 : 0).animation(.easeOut(duration: 0.3).delay(1.0), value: model.hatched)
-                Text("I'm Notch. I live up here.").font(.system(size: 15)).foregroundStyle(.white.opacity(0.7))
+                Text("I'm Notch. I live up here.").font(.notch(15)).foregroundStyle(.white.opacity(0.7))
                     .opacity(model.hatched ? 1 : 0).animation(.easeOut(duration: 0.3).delay(1.5), value: model.hatched)
             }
         }
@@ -227,15 +227,15 @@ struct OnboardingView: View {
     private var setup: some View {
         VStack(spacing: 12) {
             VStack(spacing: 5) {
-                Text("Two things, then you're set").font(.system(size: 22, weight: .semibold)).foregroundStyle(.white)
+                Text("Two things, then you're set").font(.notch(22, .semibold)).foregroundStyle(.white)
                 Text("Each does one job. Skip either and I still work, just with less.")
-                    .font(.system(size: 13.5)).foregroundStyle(.white.opacity(0.62))
+                    .font(.notch(13.5)).foregroundStyle(.white.opacity(0.62))
             }
             .padding(.bottom, 2)
             micCard
             screenCard
             Text("Clicking and typing for you comes later: I'll ask the first time you need it, for that one app.")
-                .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.5))
+                .font(.notch(11.5)).foregroundStyle(.white.opacity(0.5))
                 .multilineTextAlignment(.center).frame(maxWidth: 460)
         }
         .frame(width: 500)
@@ -247,18 +247,18 @@ struct OnboardingView: View {
             cardIcon("mic.fill", done: heard)
         } content: {
             HStack(spacing: 8) {
-                Text("Microphone").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                Text("Microphone").font(.notch(15, .semibold)).foregroundStyle(.white)
                 if heard {
-                    Text("“\(model.heardHi)”").font(.system(size: 13)).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
+                    Text("“\(model.heardHi)”").font(.notch(13)).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
                 } else if model.micSkipped {
-                    Text("Skipped: you can type instead").font(.system(size: 13)).foregroundStyle(.white.opacity(0.5))
+                    Text("Skipped: you can type instead").font(.notch(13)).foregroundStyle(.white.opacity(0.5))
                 }
             }
             if !allowed && !heard && !model.micSkipped {
                 Text(model.mic == .denied
                      ? "The microphone is switched off for Notch. Turn it on in Settings, or type instead."
                      : "Hold ⌃ control + ⌥ option and talk. I only listen while you hold the keys.")
-                    .font(.system(size: 13)).foregroundStyle(.white.opacity(0.66)).fixedSize(horizontal: false, vertical: true)
+                    .font(.notch(13)).foregroundStyle(.white.opacity(0.66)).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 14) {
                     pill(model.mic == .denied ? "Open Settings" : "Continue", primary: true) { model.askMic() }
                     textButton("Type instead") { model.micSkipped = true }
@@ -270,7 +270,7 @@ struct OnboardingView: View {
                     micMenu
                     if !heard {
                         HStack(spacing: 5) { KeyCap("⌃"); KeyCap("⌥") }
-                        Text("hold and say hi").font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.62))
+                        Text("hold and say hi").font(.notch(12.5)).foregroundStyle(.white.opacity(0.62))
                         Spacer(minLength: 0)
                         textButton("Type instead") { model.micSkipped = true }
                     }
@@ -288,12 +288,12 @@ struct OnboardingView: View {
             }
         } label: {
             Text("\(model.micInUse?.name ?? "Microphone")  ▾").lineLimit(1)
-                .font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.85))
+                .font(.notch(12, .medium)).foregroundStyle(.white.opacity(0.85))
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
         // the borderless menu ignores styling on its label, so the capsule goes around the menu itself
         .padding(.horizontal, 9).frame(height: 22)
-        .background(Capsule().fill(Color.white.opacity(0.10)))
+        .background(NotchCut().fill(Color.white.opacity(0.10)))
         .help("Choose which microphone Notch listens to")
     }
 
@@ -303,16 +303,16 @@ struct OnboardingView: View {
             cardIcon("rectangle.dashed.badge.record", done: ok)
         } content: {
             Text(ok ? "I can see your screen" : "See your screen, only when you ask")
-                .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                .font(.notch(15, .semibold)).foregroundStyle(.white)
             if ok {
                 Text("Every so often macOS asks if Notch can still see your screen. Choose Allow. That's normal.")
-                    .font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true)
+                    .font(.notch(12.5)).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true)
             } else if model.screenSkipped {
                 Text("Skipped: I'll answer in words. Turn it on later in Settings.")
-                    .font(.system(size: 13)).foregroundStyle(.white.opacity(0.5))
+                    .font(.notch(13)).foregroundStyle(.white.opacity(0.5))
             } else {
                 Text(model.screenNote ?? "One picture per question, deleted right after. Messages, Mail and password apps are blacked out first. macOS may ask you to quit and reopen; you'll land right back here.")
-                    .font(.system(size: 13)).foregroundStyle(.white.opacity(0.66)).fixedSize(horizontal: false, vertical: true)
+                    .font(.notch(13)).foregroundStyle(.white.opacity(0.66)).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 14) {
                     if model.needsReopen {
                         pill("Quit & Reopen", primary: model.micDone) { model.reopen() }
@@ -329,28 +329,28 @@ struct OnboardingView: View {
     private var demo: some View {
         VStack(spacing: 14) {
             Orb(size: 44, active: true)
-            Text("Let me show you").font(.system(size: 22, weight: .semibold)).foregroundStyle(.white)
+            Text("Let me show you").font(.notch(22, .semibold)).foregroundStyle(.white)
             Text(model.screen ? "I'm looking at what you have open right now. Watch your screen."
                               : "Ask me anything about the app in front of you and I'll explain it in words.")
-                .font(.system(size: 14)).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
+                .font(.notch(14)).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
             textButton("Next") { model.advance() }
         }
     }
 
     private var tryThings: some View {
         VStack(spacing: 12) {
-            Text("You're all set, \(model.firstName)").font(.system(size: 22, weight: .semibold)).foregroundStyle(.white)
-            Text("Hold ⌃⌥ and talk, or try one of these:").font(.system(size: 13.5)).foregroundStyle(.white.opacity(0.65))
+            Text("You're all set, \(model.firstName)").font(.notch(22, .semibold)).foregroundStyle(.white)
+            Text("Hold ⌃⌥ and talk, or try one of these:").font(.notch(13.5)).foregroundStyle(.white.opacity(0.65))
             if !model.claudeFound {
                 Label("Answers need Claude Code signed in on this Mac. Home shows how.", systemImage: "exclamationmark.circle")
-                    .font(.system(size: 12)).foregroundStyle(NotchStyle.brandLight)
+                    .font(.notch(12)).foregroundStyle(NotchStyle.brandLight)
             }
             VStack(spacing: 8) {
                 ForEach(["Explain what's on my screen", "Teach me a shortcut for this app", "Start a 25-minute focus timer"], id: \.self) { q in
                     Button { tryIt(q) } label: {
                         HStack {
                             Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .bold)).foregroundStyle(NotchStyle.brandLight)
-                            Text(q).font(.system(size: 14, weight: .semibold))
+                            Text(q).font(.notch(14, .semibold))
                             Spacer()
                         }
                         .foregroundStyle(.white)
@@ -362,7 +362,7 @@ struct OnboardingView: View {
             }
             .frame(width: 340)
             Text("Esc stops me any time. ⌃⌥ opens me from anywhere.")
-                .font(.system(size: 12)).foregroundStyle(.white.opacity(0.5)).multilineTextAlignment(.center).frame(maxWidth: 380)
+                .font(.notch(12)).foregroundStyle(.white.opacity(0.5)).multilineTextAlignment(.center).frame(maxWidth: 380)
         }
     }
 
@@ -395,11 +395,11 @@ struct OnboardingView: View {
 
     private func pill(_ t: String, primary: Bool = true, _ a: @escaping () -> Void) -> some View {
         Button(action: a) {
-            Text(t).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(primary ? .black : .white)
+            Text(t).font(.notch(13.5, .semibold)).foregroundStyle(.white)
                 .padding(.horizontal, 18).frame(height: 32)
                 .background {
-                    if primary { Capsule().fill(Color.white) }
-                    else { GlassControlBackground(shape: Capsule()) }
+                    if primary { NotchCut().fill(NotchStyle.primaryFill).shadow(color: NotchStyle.brand.opacity(0.55), radius: 9, y: 4).notchRim(NotchCut(), strong: true) }
+                    else { GlassControlBackground(shape: NotchCut()) }
                 }
         }
         .buttonStyle(PressableStyle())
@@ -408,7 +408,7 @@ struct OnboardingView: View {
 
     private func textButton(_ t: String, _ a: @escaping () -> Void) -> some View {
         Button(t, action: a).buttonStyle(.plain)
-            .font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.58))
+            .font(.notch(12.5, .medium)).foregroundStyle(.white.opacity(0.58))
     }
 }
 
@@ -441,7 +441,7 @@ private struct KeyCap: View {
     let label: String
     init(_ l: String) { label = l }
     var body: some View {
-        Text(label).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+        Text(label).font(.notch(11, .semibold)).foregroundStyle(.white)
             .padding(.horizontal, 7).frame(minWidth: 22).frame(height: 22)
             .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.white.opacity(0.14)))
             .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(Color.white.opacity(0.2)))

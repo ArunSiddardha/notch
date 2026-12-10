@@ -100,11 +100,11 @@ private struct NotesCard: View {
                 NotchStyle.heading("note.text", "Notes")
                 if module.notes.isEmpty {
                     Text("Sticky notes Notch makes are kept here.")
-                        .font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
+                        .font(.notch(13)).foregroundStyle(.white.opacity(0.6))
                 } else {
                     ForEach(module.notes.prefix(4)) { n in note(n) }
                     if module.notes.count > 4 {
-                        Text("+\(module.notes.count - 4) more").font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.5))
+                        Text("+\(module.notes.count - 4) more").font(.notch(11.5)).foregroundStyle(.white.opacity(0.5))
                     }
                 }
             }
@@ -118,7 +118,7 @@ private struct NotesCard: View {
             HStack(spacing: 8) {
                 // a tiny sticky swatch, so it reads as "the note from the screen"
                 RoundedRectangle(cornerRadius: 3).fill(Color(nsColor: .systemYellow)).frame(width: 12, height: 12)
-                Text(n.title).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                Text(n.title).font(.notch(13.5, .semibold)).foregroundStyle(.white).lineLimit(1)
                 if !n.items.isEmpty {
                     Text("\(n.items.filter(\.done).count)/\(n.items.count)").font(NotchStyle.number(11.5, .medium)).foregroundStyle(.white.opacity(0.5))
                 }
@@ -136,14 +136,14 @@ private struct NotesCard: View {
             .onTapGesture { withAnimation(NotchStyle.spring) { open = isOpen ? nil : n.id } }
             if isOpen {
                 if n.items.isEmpty {
-                    Text(n.body).font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
+                    Text(n.body).font(.notch(12.5)).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
                 } else {
                     ForEach(Array(n.items.enumerated()), id: \.offset) { i, item in
                         Button { module.toggle(n.id, i) } label: {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Image(systemName: item.done ? "checkmark.square.fill" : "square")
-                                    .font(.system(size: 12)).foregroundStyle(item.done ? NotchStyle.mint : .white.opacity(0.6))
-                                Text(item.text).font(.system(size: 12.5)).strikethrough(item.done)
+                                    .font(.notch(12)).foregroundStyle(item.done ? NotchStyle.mint : .white.opacity(0.6))
+                                Text(item.text).font(.notch(12.5)).strikethrough(item.done)
                                     .foregroundStyle(.white.opacity(item.done ? 0.5 : 0.85))
                                     .fixedSize(horizontal: false, vertical: true)
                             }

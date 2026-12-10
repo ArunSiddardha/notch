@@ -43,12 +43,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// A developer test copy (any NOTCH_* switch except logging): it must never hear the user's keys or answer them,
     /// or the user gets two Notches talking and drawing at once.
     static let devRun = ProcessInfo.processInfo.environment.keys.contains { $0.hasPrefix("NOTCH_") && $0 != "NOTCH_LOG" }
+    /// Recording a demo (NOTCH_DEMO_MODE=1): a test copy that is visible and speaks, but still never touches the
+    /// user's chats, memory or lessons (those stay guarded by devRun).
+    static let showcase = ProcessInfo.processInfo.environment["NOTCH_DEMO_MODE"] == "1"
+    /// Test copies are invisible and silent, except in showcase.
+    static let hidden = devRun && !showcase
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { setvbuf(stdout, nil, _IONBF, 0) }
         // Notch's hand-drawn type for diagrams and notes (Virgil, SIL OFL 1.1, licence in Resources).
         if let u = Bundle.main.url(forResource: "Virgil-Regular", withExtension: "woff2") {
             CTFontManagerRegisterFontsForURL(u as CFURL, .process, nil)
+        }
+        // Notch's UI type: Plus Jakarta Sans (SIL OFL 1.1, licence in Resources/Fonts), Arun 10 Dec 2026.
+        for w in ["Regular", "Medium", "SemiBold", "Bold"] {
+            if let u = Bundle.main.url(forResource: "PlusJakartaSans-\(w)", withExtension: "ttf") {
+                CTFontManagerRegisterFontsForURL(u as CFURL, .process, nil)
+            }
         }
         overlay = OverlayController()
         agent = Agent(overlay: overlay)
@@ -87,7 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Instant.warm()
         ScreenText.warmUp()                // the first "what's on my screen" doesn't wait for the text model
         notch = NotchController(agent: agent)
-        if Self.devRun { notch.window.alphaValue = 0 }         // test copies stay invisible (snapshots still render)
+        if Self.hidden { notch.window.alphaValue = 0 }         // test copies stay invisible (snapshots still render)
         if ProcessInfo.processInfo.environment["NOTCH_HOVER_TEST"] == "1" { notch.runHoverTest() }
         // swipe on the closed notch: sideways = next/previous track, up/down = volume
         if !Self.devRun, let w = notch.window { NotchGestures.install(window: w, closed: { [weak self] in !(self?.notch.ui.expanded ?? true) }) }
@@ -213,6 +224,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+        DemoStage.showIfAsked()
         if let path = ProcessInfo.processInfo.environment["NOTCH_RECORD"] {
             setvbuf(stdout, nil, _IONBF, 0)
             let secs = Double(ProcessInfo.processInfo.environment["NOTCH_RECORD_SECONDS"] ?? "60") ?? 60
@@ -222,18 +234,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else { print("REC needs macOS 15") }
         }
         if let script = ProcessInfo.processInfo.environment["NOTCH_ASK_SCRIPT"] {
-            // "t|question;;t|question": ask each at t seconds after launch, opening the panel like a person would
+            // "t|step;;t|step": run in order. UI steps (<home>, <settings>…) happen at time t; questions and <stage …>
+            // also wait until Notch has finished the previous answer and stopped talking, like a person would.
             notch.ignoreOutsideClicks = true
-            for step in script.components(separatedBy: ";;") {
+            let steps: [(Double, String)] = script.components(separatedBy: ";;").compactMap { step in
                 let parts = step.split(separator: "|", maxSplits: 1).map(String.init)
-                guard parts.count == 2, let t = Double(parts[0].trimmingCharacters(in: .whitespaces)) else { continue }
-                let q = parts[1].trimmingCharacters(in: .whitespaces)
-                DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in
+                guard parts.count == 2, let t = Double(parts[0].trimmingCharacters(in: .whitespaces)) else { return nil }
+                return (t, parts[1].trimmingCharacters(in: .whitespaces))
+            }
+            let started = Date()
+            Task { @MainActor [weak self] in
+                for (t, q) in steps {
                     guard let self else { return }
-                    print("ASK at \(t)s: \(q)")
-                    if q == "<home>" { self.notch.expand(); return }
-                    if q == "<close>" { self.notch.collapse(); return }
-                    self.agent.ask(q)
+                    let wait = t - Date().timeIntervalSince(started)
+                    if wait > 0 { try? await Task.sleep(nanoseconds: UInt64(wait * 1e9)) }
+                    if q.hasPrefix("<pause ") {               // <pause 6>: hold what is on screen for 6 s
+                        let secs = Double(q.dropFirst(7).dropLast()) ?? 3
+                        try? await Task.sleep(nanoseconds: UInt64(secs * 1e9)); continue
+                    }
+                    let ui = q.hasPrefix("<") && !q.hasPrefix("<stage ") && q != "<wait>"
+                    if !ui {
+                        while self.agent.phase != .idle || self.agent.isSpeaking { try? await Task.sleep(nanoseconds: 400_000_000) }
+                        try? await Task.sleep(nanoseconds: 1_400_000_000)
+                    }
+                    print(String(format: "ASK at %.1fs: %@", Date().timeIntervalSince(started), q))
+                    switch q {
+                    case "<home>": self.notch.ui.showSettings = false; self.notch.ui.tab = .home; self.notch.expand()
+                    case "<close>": self.notch.ui.showSettings = false; self.notch.collapse()
+                    case "<onboard>": self.notch.startOnboarding()
+                    case "<finish>": self.notch.finishOnboarding()
+                    case "<settings>": self.notch.expand(); self.notch.ui.showSettings = true
+                    case "<stop>": self.agent.stop()
+                    case "<wait>": break                     // only waits until Notch is idle (above)
+                    default:
+                        if q.hasPrefix("<heard ") { self.notch.onboarding.heard(String(q.dropFirst(7).dropLast())) }
+                        else if q.hasPrefix("<stage ") { self.overlay.clear(); DemoStage.load(String(q.dropFirst(7).dropLast())) }
+                        else {
+                            self.agent.ask(q)
+                            try? await Task.sleep(nanoseconds: 2_500_000_000)    // let it start before the next step checks
+                        }
+                    }
                 }
             }
         }
@@ -864,10 +904,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     ? LinearGradient(colors: [Color(white: 0.13), Color(white: 0.11)], startPoint: .top, endPoint: .bottom)
                     : LinearGradient(colors: [Color(white: 0.93), Color(white: 0.82)], startPoint: .top, endPoint: .bottom))
                 VStack(alignment: .leading, spacing: 18) {
-                    Text("Quarterly planning doc").font(.system(size: 28, weight: .bold)).foregroundStyle(.black)
+                    Text("Quarterly planning doc").font(.notch(28, .bold)).foregroundStyle(.black)
                     Text("Some ordinary app content sits underneath the drawings.").foregroundStyle(ProcessInfo.processInfo.environment["NOTCH_DARK"] == "1" ? .white.opacity(0.85) : .black.opacity(0.6))
                 }.padding(120).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                Text("Share").font(.system(size: 15, weight: .semibold)).padding(.horizontal, 20).padding(.vertical, 8)
+                Text("Share").font(.notch(15, .semibold)).padding(.horizontal, 20).padding(.vertical, 8)
                     .background(Capsule().fill(Color.blue)).foregroundStyle(.white).position(x: 360, y: 500)
                 if ProcessInfo.processInfo.environment["NOTCH_MARGIN"] == "1" {
                     ZStack {

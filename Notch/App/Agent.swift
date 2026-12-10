@@ -533,7 +533,7 @@ final class Agent: ObservableObject {
 
     private func captureScreen() async -> (blocks: [JSON], mapping: ScreenMapping?) {
         shotWindow = Self.frontWindowSignature()
-        let appName = targetApp?.localizedName ?? "unknown"
+        let appName = DemoStage.appName ?? targetApp?.localizedName ?? "unknown"
         if let testImage = ProcessInfo.processInfo.environment["NOTCH_TEST_IMAGE"],
            let data = FileManager.default.contents(atPath: testImage),
            let rep = NSBitmapImageRep(data: data), let screen = NSScreen.main {
@@ -771,7 +771,7 @@ final class Agent: ObservableObject {
                 blocks.append(["type": "text", "text": "The user attached the file(s) above; the question is about them."])
             } else {
                 islandNote = "Looking at your screen…"
-                lookingAt = targetApp?.localizedName ?? "your screen"
+                lookingAt = DemoStage.appName ?? targetApp?.localizedName ?? "your screen"
                 let tc = Date()
                 (screen, mapping) = await captureScreen()
                 if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" {
@@ -1221,8 +1221,12 @@ final class Agent: ObservableObject {
     """
     static let promptP3 = """
     You can draw native UI on top of the user's screen. Use it whenever seeing something helps:
-    - "where is..." / "what do I click" questions: a point at the exact spot (the buddy cursor flies there).
-    - "how do I..." about the app on screen: a steps card, plus a point or highlight on the control to use first
+    - "where is...", "what do I click", "which control", "point at it", "show me where": SHOW ME. One highlight
+      tightly around the exact control (x, y, width, height of that control only), with title = what to do in 2-5
+      words ("Drag Vibrance to +25") and body = why in under 8 words. Notch draws a line from the notch to it, an
+      outline and a glass label: that IS the answer, so add no other marks (no circle, underline or highlighter on
+      the same thing). Use point (the buddy cursor) only when there is no control to outline, e.g. an empty spot.
+    - "how do I..." about the app on screen: a steps card, plus a titled highlight on the control to use first
       (real-world processes get the STORYBOARD instead).
     - explaining what is on screen: a card placed next to the relevant area, or annotate it like a teacher
       with a whiteboard pen: circle the important part, an arrow from a short note to it, underline key text.

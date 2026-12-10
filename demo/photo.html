@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Darkroom · IMG_2041</title>
+<!-- Demo stage (our own design). Photo: "Tram 28; Lisbon" by Christine Zenino, CC BY 2.0 (see img/CREDIT.txt). -->
+<style>
+:root{--bg:#0C0D10;--panel:#15171C;--line:rgba(255,255,255,.07);--txt:#ECEEF1;--dim:#8C919A;--acc:#3D7BFF}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:-apple-system,'SF Pro Text',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.menubar{position:absolute;top:0;left:0;right:0;height:38px;display:flex;align-items:center;gap:22px;padding:0 20px;font-size:13px;color:#B9BDC4;background:rgba(18,19,23,.92);border-bottom:1px solid var(--line)}
+.menubar b{color:var(--txt);font-weight:700}
+.menubar .sp{flex:1}
+.win{position:absolute;top:38px;left:0;right:0;bottom:0;display:flex;flex-direction:column}
+.toolbar{height:56px;display:flex;align-items:center;gap:14px;padding:0 22px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#17191E,#131519)}
+.toolbar .name{font-size:14px;font-weight:600}
+.toolbar .meta{font-size:12.5px;color:var(--dim)}
+.seg{display:flex;background:#1E2128;border-radius:9px;padding:3px;gap:2px;margin-left:18px}
+.seg span{font-size:12.5px;padding:5px 13px;border-radius:7px;color:#AEB3BB}
+.seg span.on{background:#2E323B;color:var(--txt);box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.toolbar .sp{flex:1}
+.btn{font-size:13px;padding:7px 15px;border-radius:9px;background:#1F2229;color:var(--txt);border:1px solid var(--line)}
+.btn.p{background:var(--acc);border-color:transparent;color:#fff;font-weight:600}
+.body{flex:1;display:flex;min-height:0}
+.stage{flex:1;display:flex;flex-direction:column;min-width:0;background:radial-gradient(120% 90% at 50% 40%,#16181D,#0B0C0F)}
+.photo{flex:1;margin:26px 34px 14px;border-radius:14px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.05)}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.strip{height:84px;display:flex;gap:10px;padding:0 34px 20px;align-items:center}
+.strip div{height:60px;flex:0 0 90px;border-radius:8px;background-image:url(img/tram.jpg);background-size:340%;opacity:.55}
+.strip div.on{opacity:1;box-shadow:0 0 0 2px var(--acc)}
+.side{width:330px;background:var(--panel);border-left:1px solid var(--line);padding:22px 22px;box-sizing:border-box;font-size:13.5px;overflow:hidden}
+.hist{height:78px;border-radius:10px;background:#0F1115;margin-bottom:22px;position:relative;overflow:hidden;border:1px solid var(--line)}
+.hist svg{position:absolute;inset:0;width:100%;height:100%}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:4px 0 16px}
+.sec h3{margin:0;font-size:14px;font-weight:600}
+.sec span{font-size:12px;color:var(--dim)}
+.row{margin-bottom:19px}
+.row .l{display:flex;justify-content:space-between;color:#C9CDD3;margin-bottom:9px}
+.row .l span:last-child{color:var(--dim);font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.track{position:relative;height:4px;border-radius:2px;background:#2A2E36}
+.track i{position:absolute;left:50%;top:-3px;width:1px;height:10px;background:#3A3F49}
+.knob{position:absolute;top:-6px;width:16px;height:16px;border-radius:50%;background:#F1F2F4;box-shadow:0 1px 4px rgba(0,0,0,.55)}
+.sep{height:1px;background:var(--line);margin:22px 0}
+</style></head><body>
+<div class="menubar"><b>Darkroom</b><span>File</span><span>Edit</span><span>Image</span><span>Adjust</span><span>View</span><span>Window</span><span class="sp"></span></div>
+<div class="win">
+  <div class="toolbar">
+    <div><div class="name">IMG_2041</div><div class="meta">Lisbon · Tram 28 · 3840 × 2560</div></div>
+    <div class="seg"><span>Library</span><span class="on">Edit</span><span>Export</span></div>
+    <span class="sp"></span><span class="btn">Compare</span><span class="btn">Share</span><span class="btn p">Export</span>
+  </div>
+  <div class="body">
+    <div class="stage">
+      <div class="photo"><img src="img/tram.jpg" alt=""></div>
+      <div class="strip"><div style="background-position:10% 40%"></div><div style="background-position:30% 60%"></div><div class="on" style="background-position:50% 50%"></div><div style="background-position:70% 30%"></div><div style="background-position:90% 70%"></div><div style="background-position:20% 80%"></div></div>
+    </div>
+    <div class="side">
+      <div class="hist"><svg viewBox="0 0 300 78" preserveAspectRatio="none">
+        <path d="M0 78 L0 60 C20 50 34 30 52 26 C74 22 86 40 104 44 C130 50 150 24 176 20 C204 16 224 36 248 46 C270 54 286 62 300 66 L300 78Z" fill="rgba(90,200,250,.35)"/>
+        <path d="M0 78 L0 66 C28 58 46 44 70 40 C96 36 118 52 140 54 C170 56 196 34 222 30 C250 26 272 48 300 58 L300 78Z" fill="rgba(61,123,255,.35)"/>
+        <path d="M0 78 L0 70 C30 64 52 56 82 52 C110 48 128 60 156 60 C186 60 212 44 240 40 C262 37 282 50 300 56 L300 78Z" fill="rgba(255,92,168,.25)"/></svg></div>
+      <div class="sec"><h3>Light</h3><span>Auto</span></div>
+      <div class="row"><div class="l"><span>Exposure</span><span>0.00</span></div><div class="track"><i></i><div class="knob" style="left:calc(50% - 8px)"></div></div></div>
+      <div class="row"><div class="l"><span>Contrast</span><span>+12</span></div><div class="track"><i></i><div class="knob" style="left:calc(56% - 8px)"></div></div></div>
+      <div class="row"><div class="l"><span>Highlights</span><span>−4</span></div><div class="track"><i></i><div class="knob" style="left:calc(48% - 8px)"></div></div></div>
+      <div class="row"><div class="l"><span>Shadows</span><span>−8</span></div><div class="track"><i></i><div class="knob" style="left:calc(46% - 8px)"></div></div></div>
+      <div class="sep"></div>
+      <div class="sec"><h3>Colour</h3><span>Auto</span></div>
+      <div class="row"><div class="l"><span>Warmth</span><span>+4</span></div><div class="track"><i></i><div class="knob" style="left:calc(52% - 8px)"></div></div></div>
+      <div class="row"><div class="l"><span>Vibrance</span><span>+10</span></div><div class="track"><i></i><div class="knob" style="left:calc(55% - 8px)"></div></div></div>
+      <div class="row"><div class="l"><span>Saturation</span><span>0</span></div><div class="track"><i></i><div class="knob" style="left:calc(50% - 8px)"></div></div></div>
+      <div class="sep"></div>
+      <div class="sec"><h3>Detail</h3><span></span></div>
+      <div class="row"><div class="l"><span>Sharpness</span><span>+20</span></div><div class="track"><i></i><div class="knob" style="left:calc(60% - 8px)"></div></div></div>
+    </div>
+  </div>
+</div>
+</body></html>

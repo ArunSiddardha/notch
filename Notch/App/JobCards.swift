@@ -36,7 +36,7 @@ final class JobCards {
         panel.setFrame(NSRect(x: f.midX - 180, y: top - h, width: 360, height: h), display: true)
         panel.alphaValue = 0
         panel.orderFrontRegardless()
-        NSAnimationContext.runAnimationGroup { c in c.duration = 0.28; panel.animator().alphaValue = AppDelegate.devRun ? 0 : 1 }   // test copies stay invisible
+        NSAnimationContext.runAnimationGroup { c in c.duration = 0.28; panel.animator().alphaValue = AppDelegate.hidden ? 0 : 1 }   // test copies stay invisible
         Sounds.play(job.state == .done ? .agentDone : .needsApproval)   // background: Full mode only, rate-limited
         scheduleHide(after: 20)
     }
@@ -88,12 +88,12 @@ private struct JobDoneCard: View {
                 HStack(spacing: 9) {
                     Image(systemName: j.state == .done ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                         .symbolRenderingMode(.palette).foregroundStyle(.white, j.state == .done ? mint : amber)
-                        .font(.system(size: 20))
+                        .font(.notch(20))
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(j.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                        Text(j.title).font(.notch(13, .semibold)).foregroundStyle(.white).lineLimit(1)
                         Text((j.state == .done ? "Done · took \(Self.took(j))" : "Didn't finish · \(Self.took(j))")
                              + (AppSettings.shared.showTokenUse ? j.usage.map { " · \(TokenUsage.k($0.total)) tokens" + ($0.cost > 0 ? String(format: " · ≈$%.2f", $0.cost) : "") } ?? "" : ""))
-                            .font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
+                            .font(.notch(11)).foregroundStyle(.white.opacity(0.5))
                     }
                     Spacer()
                     Button { model.onClose?() } label: {
@@ -102,7 +102,7 @@ private struct JobDoneCard: View {
                     }.buttonStyle(.plain).help("Close").accessibilityLabel("Close")
                 }
                 if !j.summary.isEmpty {
-                    Text(j.summary).font(.system(size: 12)).foregroundStyle(.white.opacity(0.82))
+                    Text(j.summary).font(.notch(12)).foregroundStyle(.white.opacity(0.82))
                         .lineLimit(3).fixedSize(horizontal: false, vertical: true)
                 }
                 if let n = j.needs {
@@ -115,10 +115,10 @@ private struct JobDoneCard: View {
                         ForEach(j.files.prefix(4), id: \.self) { f in
                             HStack(spacing: 8) {
                                 FileThumb(url: f)
-                                Text(f.lastPathComponent).font(.system(size: 12, weight: .medium)).foregroundStyle(.white).lineLimit(1)
+                                Text(f.lastPathComponent).font(.notch(12, .medium)).foregroundStyle(.white).lineLimit(1)
                                 Spacer(minLength: 4)
                                 Button("Open") { NSWorkspace.shared.open(f) }
-                                    .buttonStyle(.plain).font(.system(size: 12, weight: .semibold)).foregroundStyle(mint)
+                                    .buttonStyle(.plain).font(.notch(12, .semibold)).foregroundStyle(mint)
                                 Button { NSWorkspace.shared.activateFileViewerSelecting([f]) } label: {
                                     Image(systemName: "folder").font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
                                 }.buttonStyle(.plain).help("Show in Finder").accessibilityLabel("Show in Finder")
@@ -139,10 +139,10 @@ private struct JobDoneCard: View {
                                 agents.start(s, in: j.folder, title: j.title)
                                 model.onClose?()
                             } label: {
-                                Text(s).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                                Text(s).font(.notch(12, .semibold)).lineLimit(1)
                                     .foregroundStyle(i == 0 ? .white : .white.opacity(0.9))
                                     .padding(.horizontal, 11).frame(height: 24)
-                                    .background(Capsule().fill(i == 0 ? NotchStyle.accent : Color.white.opacity(0.1)))
+                                    .background(NotchCut().fill(i == 0 ? NotchStyle.accent : Color.white.opacity(0.1)))
                             }.buttonStyle(.plain)
                         }
                         Spacer(minLength: 0)

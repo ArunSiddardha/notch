@@ -44,6 +44,7 @@ enum CompanionScreenCaptureUtility {
         // password managers) so they never leave the Mac.
         let ownAppWindows = content.windows.filter { window in
             let id = window.owningApplication?.bundleIdentifier
+            if id == ownBundleIdentifier, window.title == DemoStage.title { return false }   // the demo stage is "the user's screen"
             return id == ownBundleIdentifier || (id.map { privateBundleIDs.contains($0) } ?? false)
         }
 

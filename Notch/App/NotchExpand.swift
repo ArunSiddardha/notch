@@ -41,7 +41,7 @@ struct HoverOpensSetting: View {
             }
             .onChange(of: choice) { _, v in AppSettings.hoverOpens = v }
             Text("Rest the pointer on the notch to open it. Clicking always opens it.")
-                .font(.system(size: 11)).foregroundStyle(.secondary)
+                .font(.notch(11)).foregroundStyle(.secondary)
         }
     }
 }

@@ -51,8 +51,8 @@ struct PermissionHealthStrip: View {
                         .frame(width: 28, height: 28).background(Circle().fill(NotchStyle.amber.opacity(0.15)))
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(i.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                        Text(i.detail).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true)
+                        Text(i.title).font(.notch(13, .semibold)).foregroundStyle(.white)
+                        Text(i.detail).font(.notch(11.5)).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true)
                     }
                     .accessibilityElement(children: .combine)
                     Spacer(minLength: 6)
@@ -62,7 +62,7 @@ struct PermissionHealthStrip: View {
                             UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "healthSnooze." + i.id)
                             withAnimation(NotchStyle.spring) { tick += 1 }
                         }
-                        .buttonStyle(.plain).font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.5))
+                        .buttonStyle(.plain).font(.notch(11, .medium)).foregroundStyle(.white.opacity(0.5))
                     }
                 }
                 .padding(12)

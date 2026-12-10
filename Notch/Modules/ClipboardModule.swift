@@ -233,7 +233,7 @@ private struct ClipboardIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.notch(11, .semibold))
                 .foregroundStyle(on ? NotchStyle.mint : NotchStyle.secondary)
                 .frame(width: 28, height: 28)
                 .contentShape(Rectangle())
@@ -255,7 +255,7 @@ private struct ClipboardItemView: View {
                     leading
                     if copied {
                         Text("Copied")
-                            .font(.system(size: 12.5, weight: .medium))
+                            .font(.notch(12.5, .medium))
                             .foregroundStyle(NotchStyle.mint)
                     } else {
                         content
@@ -277,7 +277,7 @@ private struct ClipboardItemView: View {
     @ViewBuilder private var leading: some View {
         if copied {
             Image(systemName: "checkmark")
-                .font(.system(size: 12, weight: .bold))
+                .font(.notch(12, .bold))
                 .foregroundStyle(NotchStyle.mint)
                 .frame(width: 24, height: 24)
         } else if entry.kind == .image, let img = entry.image {
@@ -286,7 +286,7 @@ private struct ClipboardItemView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
         } else {
             Image(systemName: entry.kind == .url ? "link" : "text.alignleft")
-                .font(.system(size: 11, weight: .medium))
+                .font(.notch(11, .medium))
                 .foregroundStyle(NotchStyle.secondary)
                 .frame(width: 24, height: 24)
         }
@@ -294,10 +294,10 @@ private struct ClipboardItemView: View {
 
     @ViewBuilder private var content: some View {
         if entry.kind == .image {
-            Text("Image").font(.system(size: 12.5)).foregroundStyle(.white)
+            Text("Image").font(.notch(12.5)).foregroundStyle(.white)
         } else {
             Text(entry.text.replacingOccurrences(of: "\n", with: " "))
-                .font(.system(size: 12.5))
+                .font(.notch(12.5))
                 .foregroundStyle(.white)
                 .lineLimit(1).truncationMode(.tail)
         }
@@ -316,7 +316,7 @@ private struct ClipboardCard: View {
                     Spacer()
                     Button { module.clear(all: false) } label: {
                         Text("Clear")
-                            .font(.system(size: 11.5, weight: .medium))
+                            .font(.notch(11.5, .medium))
                             .foregroundStyle(NotchStyle.secondary)
                             .padding(.horizontal, 6)
                             .frame(minHeight: 28)
@@ -330,16 +330,16 @@ private struct ClipboardCard: View {
                     Button { withAnimation(NotchStyle.spring) { reveal = true } } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "eye.slash").font(.system(size: 11, weight: .semibold)).foregroundStyle(NotchStyle.secondary)
-                            Text("\(items.count) copied item\(items.count == 1 ? "" : "s") · hidden").font(.system(size: 12.5)).foregroundStyle(NotchStyle.secondary)
+                            Text("\(items.count) copied item\(items.count == 1 ? "" : "s") · hidden").font(.notch(12.5)).foregroundStyle(NotchStyle.secondary)
                             Spacer()
-                            Text("Show").font(.system(size: 11.5, weight: .semibold)).foregroundStyle(NotchStyle.mint)
+                            Text("Show").font(.notch(11.5, .semibold)).foregroundStyle(NotchStyle.mint)
                         }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 } else if items.isEmpty {
                     Text("Nothing copied yet")
-                        .font(.system(size: 13))
+                        .font(.notch(13))
                         .foregroundStyle(NotchStyle.secondary)
                 } else {
                     ForEach(items) { e in

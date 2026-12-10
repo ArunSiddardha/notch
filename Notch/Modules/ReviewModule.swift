@@ -190,11 +190,11 @@ private struct ReviewCard: View {
                 HStack {
                     NotchStyle.heading("brain.head.profile", "Review")
                     Spacer()
-                    Text("\(module.due.count) due").font(.system(size: 11.5, weight: .semibold)).foregroundStyle(NotchStyle.secondary)
+                    Text("\(module.due.count) due").font(.notch(11.5, .semibold)).foregroundStyle(NotchStyle.secondary)
                 }
                 if let q = module.due.first {
-                    Text(q.lessonTitle).font(.system(size: 11, weight: .medium)).foregroundStyle(NotchStyle.mint).lineLimit(1)
-                    Text(q.question).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
+                    Text(q.lessonTitle).font(.notch(11, .medium)).foregroundStyle(NotchStyle.mint).lineLimit(1)
+                    Text(q.question).font(.notch(14, .semibold)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
                     VStack(spacing: 6) {
                         ForEach(Array(q.options.enumerated()), id: \.offset) { i, opt in option(q, i, opt) }
                     }
@@ -202,12 +202,12 @@ private struct ReviewCard: View {
                         HStack(alignment: .top, spacing: 6) {
                             Image(systemName: p == q.correct ? "checkmark.circle.fill" : "arrow.uturn.backward.circle.fill")
                                 .foregroundStyle(p == q.correct ? NotchStyle.mint : NotchStyle.amber)
-                            Text((p == q.correct ? "Right. " : "Not quite. ") + q.why).font(.system(size: 12)).foregroundStyle(.white.opacity(0.8))
+                            Text((p == q.correct ? "Right. " : "Not quite. ") + q.why).font(.notch(12)).foregroundStyle(.white.opacity(0.8))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         Button { module.next() } label: {
-                            Text("Next").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
-                                .padding(.horizontal, 14).padding(.vertical, 5).background(Capsule().fill(NotchStyle.accent))
+                            Text("Next").font(.notch(12, .semibold)).foregroundStyle(.white)
+                                .padding(.horizontal, 14).padding(.vertical, 5).background(NotchCut().fill(NotchStyle.accent))
                         }
                         .buttonStyle(.plain)
                     }
@@ -221,7 +221,7 @@ private struct ReviewCard: View {
         let fill: Color = p == nil ? Color.white.opacity(0.07) : isRight ? NotchStyle.mint.opacity(0.22) : chosen ? Color(nsColor: .systemRed).opacity(0.22) : Color.white.opacity(0.04)
         // a tappable row, not a Button: macOS buttons size their label to its ideal width, which wrapped options early
         return HStack {
-                Text(text).font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(p == nil || isRight || chosen ? 0.95 : 0.45))
+                Text(text).font(.notch(12.5, .medium)).foregroundStyle(.white.opacity(p == nil || isRight || chosen ? 0.95 : 0.45))
                     .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                 if p != nil && isRight { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(NotchStyle.mint) }

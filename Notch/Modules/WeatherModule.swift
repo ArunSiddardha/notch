@@ -251,11 +251,11 @@ private struct WeatherPill: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 11.5, weight: .semibold))
+                .font(.notch(11.5, .semibold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 28)
-                .background(Capsule().fill(Color.white.opacity(0.14)))
+                .background(NotchCut().fill(Color.white.opacity(0.14)))
         }
         .buttonStyle(.plain)
     }
@@ -282,18 +282,18 @@ private struct WeatherCard: View {
         case .denied:
             VStack(alignment: .leading, spacing: 8) {
                 Text("Turn on Location for weather")
-                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                    .font(.notch(13, .semibold)).foregroundStyle(.white)
                 WeatherPill(title: "Open Settings") { module.openSettings() }
             }
         case .failed:
             VStack(alignment: .leading, spacing: 8) {
                 Text("Weather unavailable")
-                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                    .font(.notch(13, .semibold)).foregroundStyle(.white)
                 WeatherPill(title: "Try again") { module.retry() }
             }
         default:
             Text(module.phase == .needsPermission ? "Allow Location to see weather" : "Loading")
-                .font(.system(size: 12)).foregroundStyle(NotchStyle.secondary)
+                .font(.notch(12)).foregroundStyle(NotchStyle.secondary)
         }
     }
 
@@ -301,7 +301,7 @@ private struct WeatherCard: View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(s.city)
-                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                    .font(.notch(13, .semibold)).foregroundStyle(.white).lineLimit(1)
                 Text(WeatherModule.fmt(s.tempC))
                     .font(NotchStyle.number(36, .light)).foregroundStyle(.white)
             }
@@ -309,9 +309,9 @@ private struct WeatherCard: View {
             VStack(alignment: .trailing, spacing: 3) {
                 Image(systemName: WeatherModule.symbol(s.code, s.isDay))
                     .symbolRenderingMode(.multicolor)
-                    .font(.system(size: 26))
+                    .font(.notch(26))
                 Text(WeatherModule.words(s.code, s.isDay))
-                    .font(.system(size: 11.5)).foregroundStyle(.white).lineLimit(1)
+                    .font(.notch(11.5)).foregroundStyle(.white).lineLimit(1)
                 Text("H:\(WeatherModule.fmt(s.highC))  L:\(WeatherModule.fmt(s.lowC))")
                     .font(NotchStyle.number(10.5, .regular)).foregroundStyle(NotchStyle.secondary)
             }

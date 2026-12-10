@@ -39,7 +39,7 @@ final class FocusModule: NotchModule {
         if let s = current {
             let left = Int(ceil(remaining(s) / 60))
             if s.paused != nil { return AnyView(Image(systemName: "pause.fill").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)) }
-            return AnyView(Text("\(left)m").font(.system(size: 12, weight: .medium))
+            return AnyView(Text("\(left)m").font(.notch(12, .medium))
                 .monospacedDigit().foregroundStyle(s.phase == .rest ? NotchStyle.secondary : .white))
         }
         if let e = justEnded {
@@ -183,8 +183,8 @@ private struct FocusCard: View {
                         }
                         VStack(alignment: .leading, spacing: 3) {
                             Text(s.phase == .rest ? "Break" : (s.label.isEmpty ? "Focusing" : s.label))
-                                .font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
-                            Text(s.paused != nil ? "Paused" : "until \(Self.time(s.end))").font(.system(size: 11.5)).foregroundStyle(NotchStyle.secondary)
+                                .font(.notch(13.5, .semibold)).foregroundStyle(.white).lineLimit(1)
+                            Text(s.paused != nil ? "Paused" : "until \(Self.time(s.end))").font(.notch(11.5)).foregroundStyle(NotchStyle.secondary)
                         }
                         Spacer()
                         icon(s.paused != nil ? "play.fill" : "pause.fill", "Pause or resume") { module.togglePause() }
@@ -204,7 +204,7 @@ private struct FocusCard: View {
                 }
                 if module.minutesToday > 0 {
                     Text("Today: \(module.minutesToday) min focused · \(module.roundsToday) round\(module.roundsToday == 1 ? "" : "s")")
-                        .font(.system(size: 11.5)).foregroundStyle(NotchStyle.secondary)
+                        .font(.notch(11.5)).foregroundStyle(NotchStyle.secondary)
                 }
             }
         }
@@ -216,8 +216,8 @@ private struct FocusCard: View {
     }
     private func pill(_ t: String, primary: Bool, _ act: @escaping () -> Void) -> some View {
         Button(action: act) {
-            Text(t).font(.system(size: 12, weight: .semibold)).foregroundStyle(primary ? .white : .white.opacity(0.9))
-                .padding(.horizontal, 11).frame(height: 26).background(Capsule().fill(primary ? NotchStyle.accent : Color.white.opacity(0.1)))
+            Text(t).font(.notch(12, .semibold)).foregroundStyle(primary ? .white : .white.opacity(0.9))
+                .padding(.horizontal, 11).frame(height: 26).background(NotchCut().fill(primary ? NotchStyle.accent : Color.white.opacity(0.1)))
         }.buttonStyle(.plain)
     }
     static func time(_ d: Date) -> String { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f.string(from: d) }

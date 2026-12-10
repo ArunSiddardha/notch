@@ -541,7 +541,7 @@ final class NotchController {
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = hide ? 0.35 : 0.15
             ctx.timingFunction = CAMediaTimingFunction(name: hide ? .easeIn : .easeOut)
-            window.animator().alphaValue = (hide || AppDelegate.devRun) ? 0 : 1
+            window.animator().alphaValue = (hide || AppDelegate.hidden) ? 0 : 1
         }
     }
 
@@ -699,9 +699,9 @@ struct NotchView: View {
         .overlay(alignment: .bottom) {
             if ui.dropTargeted {
                 Text("Drop to keep on the shelf")
-                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(.black)
+                    .font(.notch(12, .semibold)).foregroundStyle(.white)
                     .padding(.horizontal, 12).padding(.vertical, 5)
-                    .background(Capsule().fill(Color.white))
+                    .notchPrimary()
                     .offset(y: 34)
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
@@ -775,10 +775,10 @@ struct NotchView: View {
                     }
                     .help("Notch is looking at \(app)").accessibilityLabel("Looking at \(app)")
                 }
-                Text(tone.word).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                Text(tone.word).font(.notch(14, .semibold)).foregroundStyle(.white)
                     .contentTransition(.opacity)
                 if let detail, detail != tone.word {
-                    Text(detail).font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.5))
+                    Text(detail).font(.notch(12.5, .medium)).foregroundStyle(.white.opacity(0.5))
                         .lineLimit(1).truncationMode(.tail)
                         .contentTransition(.opacity)
                 }
@@ -803,10 +803,10 @@ struct NotchView: View {
                 Orb(size: 20, active: false).padding(.top, 1)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(ui.peekText ?? "")
-                        .font(.system(size: 13)).foregroundStyle(.white)
+                        .font(.notch(13)).foregroundStyle(.white)
                         .lineLimit(3)
                     if (ui.peekText ?? "").count > 150 {      // a long answer: say where the rest is
-                        Text("Click to read the full answer").font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.55))
+                        Text("Click to read the full answer").font(.notch(11, .medium)).foregroundStyle(.white.opacity(0.55))
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -837,9 +837,9 @@ struct NotchView: View {
                 .overlay {
                     // Pinned to the centre so it never shifts between screens.
                     if ui.showOnboarding {
-                        Text("Welcome").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                        Text("Welcome").font(.notch(13, .semibold)).foregroundStyle(.white)
                     } else if ui.showSettings || ui.showHistory {
-                        Text(ui.showSettings ? "Settings" : "Chats").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                        Text(ui.showSettings ? "Settings" : "Chats").font(.notch(13, .semibold)).foregroundStyle(.white)
                     } else {
                         TabSwitch(tab: $ui.tab)
                     }
@@ -898,7 +898,7 @@ struct NotchView: View {
             Orb(size: 18, active: agent.phase != .idle, still: agent.phase == .idle)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
-                    Text("Notch").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                    Text("Notch").font(.notch(14, .semibold)).foregroundStyle(.white)
                     if settings.bypassApprovals && !ui.showOnboarding {
                         // Tap once: "Turn off?"; tap again: off. No hidden menus.
                         Button {
@@ -910,8 +910,8 @@ struct NotchView: View {
                         } label: {
                             Group {
                                 if confirmBypassOff {
-                                    Text("Ask first?").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.black)
-                                        .padding(.horizontal, 7).padding(.vertical, 2).background(Capsule().fill(Color.white))
+                                    Text("Ask first?").font(.notch(10.5, .semibold)).foregroundStyle(.white)
+                                        .padding(.horizontal, 7).padding(.vertical, 2).notchPrimary()
                                 } else {
                                     Image(systemName: "bolt.fill").font(.system(size: 9.5, weight: .semibold))
                                         .foregroundStyle(.white.opacity(0.45))
@@ -923,7 +923,7 @@ struct NotchView: View {
                     }
                 }
                 if !statusText.isEmpty {
-                    Text(statusText).font(.system(size: 11)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                    Text(statusText).font(.notch(11)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
                         .contentTransition(.opacity)
                 }
             }
@@ -967,9 +967,9 @@ struct NotchView: View {
 
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(greeting).font(.system(size: 22, weight: .semibold)).foregroundStyle(.white)
+            Text(greeting).font(.notch(22, .semibold)).foregroundStyle(.white)
             Text("I can see your screen when you allow it, point at things, and do tasks for you.")
-                .font(.system(size: 13)).foregroundStyle(.white.opacity(0.55))
+                .font(.notch(13)).foregroundStyle(.white.opacity(0.55))
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 8) {
                 suggestion("eye", "What am I looking at?") { agent.ask("What am I looking at?") }
@@ -988,13 +988,13 @@ struct NotchView: View {
         Button(action: action) {
             HStack(spacing: 10) {
                 Image(systemName: icon).font(.system(size: 12, weight: .medium)).frame(width: 16)
-                Text(text).font(.system(size: 13, weight: .medium))
+                Text(text).font(.notch(13, .medium))
             }
             .foregroundStyle(.white.opacity(0.85))
             .padding(.horizontal, 14).padding(.vertical, 9)
-            .background(Capsule().fill(Color.white.opacity(0.07)))
-            .overlay(Capsule().stroke(Color.white.opacity(0.08)))
-            .contentShape(Capsule())
+            .background(NotchCut().fill(Color.white.opacity(0.07)))
+            .overlay(NotchCut().stroke(Color.white.opacity(0.08)))
+            .contentShape(NotchCut())
         }
         .buttonStyle(PressableStyle())
     }
@@ -1063,15 +1063,15 @@ struct NotchView: View {
                 }
                 if ui.editingHome { HStack {
                     Text(ui.editingHome ? "Drag to reorder · ⊖ to hide" : homeTitle)
-                        .font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.6))
+                        .font(.notch(12, .medium)).foregroundStyle(.white.opacity(0.6))
                         .contentTransition(.opacity)
                     Spacer()
                     Button { withAnimation(island) { ui.editingHome.toggle() } } label: {
                         Text(ui.editingHome ? "Done" : "Edit")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(ui.editingHome ? .black : .white.opacity(0.8))
+                            .font(.notch(12, .semibold))
+                            .foregroundStyle(ui.editingHome ? .white : .white.opacity(0.8))
                             .padding(.horizontal, 12).padding(.vertical, 4)
-                            .background(Capsule().fill(ui.editingHome ? Color.white : Color.white.opacity(0.1)))
+                            .background(NotchCut().fill(ui.editingHome ? AnyShapeStyle(NotchStyle.primaryFill) : AnyShapeStyle(Color.white.opacity(0.1))))
                     }
                     .buttonStyle(PressableStyle())
                 }
@@ -1090,7 +1090,7 @@ struct NotchView: View {
                     }
                     Button { withAnimation(island) { ui.editingHome = true } } label: {
                         Label("Edit Home", systemImage: "slider.horizontal.3")
-                            .font(.system(size: 11.5, weight: .medium)).foregroundStyle(.white.opacity(0.45))
+                            .font(.notch(11.5, .medium)).foregroundStyle(.white.opacity(0.45))
                     }
                     .buttonStyle(PressableStyle())
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -1101,15 +1101,15 @@ struct NotchView: View {
                     let hidden = center.ordered.filter { center.hidden.contains($0.id) }
                     if !hidden.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("ADD TO HOME").font(.system(size: 10.5, weight: .semibold)).kerning(0.6)
+                            Text("ADD TO HOME").font(.notch(10.5, .semibold)).kerning(0.6)
                                 .foregroundStyle(.white.opacity(0.6))
                             FlowRow(items: hidden.map { ($0.id, $0.title, $0.symbol) }) { item in
                                 Button { withAnimation(island) { center.setShown(item.0, true) } } label: {
                                     Label(item.1, systemImage: item.2)
-                                        .font(.system(size: 12, weight: .medium)).foregroundStyle(.white)
+                                        .font(.notch(12, .medium)).foregroundStyle(.white)
                                         .padding(.horizontal, 12).padding(.vertical, 7)
-                                        .background(Capsule().fill(Color.white.opacity(0.1)))
-                                        .overlay(Capsule().stroke(Color.white.opacity(0.1)))
+                                        .background(NotchCut().fill(Color.white.opacity(0.1)))
+                                        .overlay(NotchCut().stroke(Color.white.opacity(0.1)))
                                 }
                                 .buttonStyle(PressableStyle())
                             }
@@ -1118,7 +1118,7 @@ struct NotchView: View {
                         .transition(.opacity.combined(with: .move(edge: .bottom)))
                     }
                     Text("Tip: you can also say “add weather to Home” or “put timers first”.")
-                        .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.6))
+                        .font(.notch(11.5)).foregroundStyle(.white.opacity(0.6))
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -1141,9 +1141,9 @@ struct NotchView: View {
     /// Home's front door: an SF Pro greeting on the plain surface and three suggestions as Apple capsule buttons.
     private var homeHero: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(greeting + ".").font(.system(size: 20, weight: .semibold)).tracking(-0.3).foregroundStyle(.primary)
+            Text(greeting + ".").font(.notch(20, .semibold)).tracking(-0.3).foregroundStyle(.primary)
             Text("What shall we look at, learn or get done?")
-                .font(.system(size: 12)).foregroundStyle(.secondary)
+                .font(.notch(12)).foregroundStyle(.secondary)
             HStack(spacing: 6) {
                 heroChip("What's on my screen?", symbol: "eye") { agent.ask("What am I looking at? Explain it.") }
                 heroChip("Show me in 3D", symbol: "cube") { ui.tab = .chat; ui.draft = "Show me in 3D how " }
@@ -1162,11 +1162,11 @@ struct NotchView: View {
             HStack(spacing: 6) {
                 Image(systemName: symbol).symbolVariant(.fill).font(.system(size: 11.5, weight: .semibold))
                     .foregroundStyle(NotchStyle.brandLight)
-                Text(text).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white)
+                Text(text).font(.notch(12.5, .semibold)).foregroundStyle(.white)
             }
             .padding(.horizontal, 12).frame(height: 28)
-            .background { GlassControlBackground(shape: Capsule()) }
-            .contentShape(Capsule())
+            .background { GlassControlBackground(shape: NotchCut()) }
+            .contentShape(NotchCut())
         }
         .buttonStyle(PressableStyle())
     }
@@ -1222,27 +1222,27 @@ struct NotchView: View {
             Image(systemName: "doc.on.doc").font(.system(size: 11, weight: .semibold))
             Text(agent.attachments.count == 1 ? agent.attachments[0].lastPathComponent
                  : "\(agent.attachments.count) files · ask anything about them")
-                .font(.system(size: 12, weight: .medium)).lineLimit(1)
+                .font(.notch(12, .medium)).lineLimit(1)
             Spacer()
             Button { agent.attachments = [] } label: { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)) }
                 .buttonStyle(.plain)
         }
         .foregroundStyle(.white.opacity(0.85))
         .padding(.horizontal, 12).padding(.vertical, 7)
-        .background(Capsule().fill(Color.white.opacity(0.1)))
+        .background(NotchCut().fill(Color.white.opacity(0.1)))
     }
 
     private var markedChip: some View {
         HStack(spacing: 6) {
             Image(systemName: "viewfinder").font(.system(size: 11, weight: .semibold))
-            Text("Marked area · only this part is shared").font(.system(size: 12, weight: .medium))
+            Text("Marked area · only this part is shared").font(.notch(12, .medium))
             Spacer()
             Button { agent.markedRegion = nil } label: { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)) }
                 .buttonStyle(.plain)
         }
         .foregroundStyle(mint)
         .padding(.horizontal, 12).padding(.vertical, 7)
-        .background(Capsule().fill(mint.opacity(0.12)))
+        .background(NotchCut().fill(mint.opacity(0.12)))
     }
 
     /// Composer: grows to four lines; mark + mic on the left, send on the right.
@@ -1282,9 +1282,9 @@ struct NotchView: View {
                 // While it's working, the send button becomes Stop (always visible, not only Esc).
                 Button { agent.stop() } label: {
                     Image(systemName: "stop.fill").font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.black)
+                        .foregroundStyle(.white)
                         .frame(width: 26, height: 26)
-                        .background(Circle().fill(Color.white))
+                        .notchPrimary(radius: 11)
                 }
                 .buttonStyle(PressableStyle())
                 .help("Stop (esc)").accessibilityLabel("Stop")
@@ -1292,9 +1292,10 @@ struct NotchView: View {
             } else {
                 Button(action: send) {
                     Image(systemName: "arrow.up").font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(canSend ? .black : .white.opacity(0.45))
+                        .foregroundStyle(canSend ? .white : .white.opacity(0.45))
                         .frame(width: 26, height: 26)
-                        .background(Circle().fill(canSend ? Color.white : Color.white.opacity(0.08)))
+                        .background(NotchCut(radius: 11).fill(canSend ? AnyShapeStyle(NotchStyle.primaryFill) : AnyShapeStyle(Color.white.opacity(0.08))))
+                        .notchRim(NotchCut(radius: 11), strong: canSend)
                 }
                 .buttonStyle(PressableStyle())
                 .disabled(!canSend)
@@ -1304,8 +1305,8 @@ struct NotchView: View {
         }
         .padding(.leading, 6).padding(.trailing, 6).padding(.vertical, 4)
         .frame(minWidth: 0, maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Color.white.opacity(0.07)))
-        .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 0.5))
+        .background(NotchCut(radius: 18).fill(Color.black.opacity(0.28)))
+        .notchRim(NotchCut(radius: 18))
     }
 
     /// Live voice chat: a pill that says what's happening; tap to start or end.
@@ -1314,15 +1315,16 @@ struct NotchView: View {
             HStack(spacing: 6) {
                 if agent.liveChat {
                     Waveform(level: agent.phase == .listening ? ui.audioLevel : 0.05).frame(width: 22, height: 14)
-                    Text(liveLabel).font(.system(size: 12, weight: .semibold))
+                    Text(liveLabel).font(.notch(12, .semibold))
                 } else {
                     Image(systemName: "waveform").font(.system(size: 12, weight: .semibold))
-                    Text("Live").font(.system(size: 12, weight: .semibold))
+                    Text("Live").font(.notch(12, .semibold))
                 }
             }
-            .foregroundStyle(agent.liveChat ? .black : .white.opacity(0.75))
+            .foregroundStyle(agent.liveChat ? .white : .white.opacity(0.75))
             .padding(.horizontal, 10).frame(height: 26)
-            .background(Capsule().fill(agent.liveChat ? mint : Color.white.opacity(0.08)))
+            .background(NotchCut().fill(agent.liveChat ? AnyShapeStyle(NotchStyle.primaryFill) : AnyShapeStyle(Color.white.opacity(0.08))))
+            .notchRim(NotchCut(), strong: agent.liveChat)
         }
         .buttonStyle(PressableStyle())
         .help(agent.liveChat ? "End live chat (Esc, or say “bye”)" : "Live chat: just talk, I answer out loud and keep listening")
@@ -1414,19 +1416,20 @@ struct TabSwitch: View {
             ForEach([NotchTab.home, .chat], id: \.self) { t in
                 Button { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { tab = t } } label: {
                     Text(t == .home ? "Home" : "Chat")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(tab == t ? .black : .white.opacity(0.7))
+                        .font(.notch(12, .semibold))
+                        .foregroundStyle(tab == t ? .white : .white.opacity(0.7))
                         .padding(.horizontal, 14).padding(.vertical, 5)
                         .background {
-                            if tab == t { Capsule().fill(Color.white).matchedGeometryEffect(id: "tab", in: ns) }
+                            if tab == t { NotchCut().fill(NotchStyle.brand.opacity(0.32)).overlay(NotchCut().strokeBorder(LinearGradient(colors: [.clear, NotchStyle.brandLight], startPoint: .top, endPoint: .bottom), lineWidth: 1.2)).shadow(color: NotchStyle.brand.opacity(0.6), radius: 7, y: 3).matchedGeometryEffect(id: "tab", in: ns) }
                         }
-                        .contentShape(Capsule())
+                        .contentShape(NotchCut())
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(3)
-        .background(Capsule().fill(Color.white.opacity(0.08)))
+        .background(NotchCut(radius: 15).fill(Color.black.opacity(0.35)))
+        .notchRim(NotchCut(radius: 15))
     }
 }
 
@@ -1514,14 +1517,14 @@ struct MessageRow: View {
                 }
                 .foregroundStyle(.white.opacity(0.65))
                 .padding(.horizontal, 10).padding(.vertical, 5)
-                .background(Capsule().fill(Color.white.opacity(0.06)))
+                .background(NotchCut().fill(Color.white.opacity(0.06)))
                 if line.undoTyping > 0, let onUndo {
                     Button { onUndo(line) } label: {
                         Label("Undo typing", systemImage: "arrow.uturn.backward")
                             .font(.system(size: 12 * k, weight: .semibold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 10).padding(.vertical, 5)
-                            .background(Capsule().fill(Color.white.opacity(0.14)))
+                            .background(NotchCut().fill(Color.white.opacity(0.14)))
                     }
                     .buttonStyle(PressableStyle())
                     .help("Undo what Notch typed (⌘Z in that app)").accessibilityLabel("Undo what Notch typed")
@@ -1553,12 +1556,12 @@ struct NextStepPills: View {
                 Button { onTap(s) } label: {
                     HStack(spacing: 5) {
                         Image(systemName: i == 0 ? "arrow.turn.down.right" : "sparkle").font(.system(size: 9.5, weight: .bold))
-                        Text(s).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                        Text(s).font(.notch(12, .semibold)).lineLimit(1)
                     }
-                    .foregroundStyle(i == 0 ? Color.black : Color.white.opacity(0.9))
+                    .foregroundStyle(Color.white.opacity(i == 0 ? 1 : 0.9))
                     .padding(.horizontal, 11).frame(height: 26)
-                    .background(Capsule().fill(i == 0 ? NotchStyle.mint : Color.white.opacity(0.10)))
-                    .overlay(Capsule().stroke(Color.white.opacity(i == 0 ? 0 : 0.14)))
+                    .background(NotchCut().fill(i == 0 ? AnyShapeStyle(NotchStyle.primaryFill) : AnyShapeStyle(Color.white.opacity(0.10))))
+                    .overlay(NotchCut().stroke(Color.white.opacity(i == 0 ? 0 : 0.14)))
                 }
                 .buttonStyle(PressableStyle())
                 .help("Ask: \(s)")
@@ -1578,7 +1581,7 @@ struct TypingRow: View {
             TimelineView(.animation) { t in
                 let x = t.date.timeIntervalSinceReferenceDate
                 Text("Thinking")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.notch(13, .medium))
                     .foregroundStyle(
                         LinearGradient(colors: [.white.opacity(0.35), .white.opacity(0.9), .white.opacity(0.35)],
                                        startPoint: UnitPoint(x: (x.truncatingRemainder(dividingBy: 1.6)) / 1.6 * 2 - 1, y: 0),
@@ -1703,10 +1706,10 @@ struct ApprovalView: View {
             HStack(spacing: 8) {
                 Image(systemName: "hand.raised.fill").font(.system(size: 12)).foregroundStyle(.white)
                     .frame(width: 24, height: 24).background(Circle().fill(Color.white.opacity(0.12)))
-                Text(approval.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                Text(approval.title).font(.notch(13, .semibold)).foregroundStyle(.white)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text(approval.detail).font(.system(size: 12)).foregroundStyle(.white.opacity(0.6))
+            Text(approval.detail).font(.notch(12)).foregroundStyle(.white.opacity(0.6))
                 .lineLimit(6).padding(.leading, 32)
             HStack(spacing: 8) {
                 Spacer()
@@ -1724,11 +1727,12 @@ struct ApprovalView: View {
 
 func pill(_ text: String, primary: Bool) -> some View {
     Text(text)
-        .font(.system(size: 13, weight: .semibold))
-        .foregroundStyle(primary ? .black : .white)
+        .font(.notch(13, .semibold))
+        .foregroundStyle(.white)
         .padding(.horizontal, 16).padding(.vertical, 7)
-        .background(Capsule().fill(primary ? Color.white : Color.white.opacity(0.12)))
-        .contentShape(Capsule())
+        .background(NotchCut().fill(primary ? AnyShapeStyle(NotchStyle.primaryFill) : AnyShapeStyle(Color.white.opacity(0.12))))
+        .notchRim(NotchCut(), strong: primary)
+        .contentShape(NotchCut())
 }
 
 struct ConsentView: View {
@@ -1739,10 +1743,10 @@ struct ConsentView: View {
             HStack(spacing: 8) {
                 Image(systemName: "eye").font(.system(size: 12)).foregroundStyle(.white)
                     .frame(width: 24, height: 24).background(Circle().fill(Color.white.opacity(0.12)))
-                Text("Look at \(consent.appName)?").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                Text("Look at \(consent.appName)?").font(.notch(13, .semibold)).foregroundStyle(.white)
             }
             Text("One screenshot goes to Claude to answer you, then it's gone. Messages, mail and password apps are always blacked out.")
-                .font(.system(size: 12)).foregroundStyle(.white.opacity(0.6))
+                .font(.notch(12)).foregroundStyle(.white.opacity(0.6))
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, 32)
             HStack(spacing: 8) {
@@ -1783,21 +1787,21 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Smart model choice")
                     Text("Haiku for quick jobs (timers, music), Sonnet for most help, your chosen model for hard thinking. Saves your plan's usage.")
-                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                        .font(.notch(11)).foregroundStyle(.secondary)
                 }
             }
             Toggle(isOn: $settings.fastFirst) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Answer fast, then improve drawings")
                     Text("Quick answer in seconds; your chosen model then redraws graphics in more detail.")
-                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                        .font(.notch(11)).foregroundStyle(.secondary)
                 }
             }
             Toggle(isOn: $settings.showTokenUse) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Show token use")
                     Text("A small line under each answer and finished task: tokens, cache share, ≈ cost, time.")
-                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                        .font(.notch(11)).foregroundStyle(.secondary)
                 }
             }
             Toggle("Large text", isOn: $settings.largeText)
@@ -1810,7 +1814,7 @@ struct SettingsView: View {
                 Toggle(isOn: .constant(false)) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Ask before looking at my screen")
-                        Text("Off while Bypass mode is on").font(.system(size: 11)).foregroundStyle(.secondary)
+                        Text("Off while Bypass mode is on").font(.notch(11)).foregroundStyle(.secondary)
                     }
                 }.disabled(true)
             } else {
@@ -1820,7 +1824,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Bypass mode: just do it, don't ask")
                     Text("Clicks, typing and looking happen without the Allow card. Sending, paying, buying and deleting still ask. Private apps stay hidden. Esc stops me.")
-                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                        .font(.notch(11)).foregroundStyle(.secondary)
                 }
             }
             .tint(.orange)
@@ -1829,7 +1833,7 @@ struct SettingsView: View {
                     Text("Use what my other agents remember")
                     Text(Memory.sources.isEmpty ? "None found yet: Claude Code, Hermes and OpenClaw are read when present."
                          : "Found: " + Memory.sources.joined(separator: ", ") + ". Read on this Mac; only a short summary is sent.")
-                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                        .font(.notch(11)).foregroundStyle(.secondary)
                 }
             }
             ImportSkillsToggle()
@@ -1865,7 +1869,7 @@ struct SettingsView: View {
             Text(settings.provider == "subscription"
                  ? "Uses the Claude Code login on this Mac. Usage counts against your Claude plan."
                  : "Your key is stored in the macOS Keychain and requests go straight to Anthropic.")
-                .font(.system(size: 11)).foregroundStyle(.secondary)
+                .font(.notch(11)).foregroundStyle(.secondary)
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
@@ -1910,32 +1914,32 @@ struct HistoryView: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(.white.opacity(0.6))
                 TextField("Search your chats", text: $query).textFieldStyle(.plain)
-                    .font(.system(size: 13)).foregroundStyle(.white)
+                    .font(.notch(13)).foregroundStyle(.white)
                 if !store.chats.isEmpty {
                     Button(confirmClear ? "Delete all?" : "Clear all") {
                         if confirmClear { store.deleteAll(); confirmClear = false } else { confirmClear = true }
                     }
-                    .buttonStyle(.plain).font(.system(size: 11, weight: .medium))
+                    .buttonStyle(.plain).font(.notch(11, .medium))
                     .foregroundStyle(confirmClear ? .red : .white.opacity(0.5))
                 }
             }
             .padding(.horizontal, 12).frame(height: 34)
-            .background(Capsule().fill(Color.white.opacity(0.07)))
+            .background(NotchCut().fill(Color.white.opacity(0.07)))
             .padding(.horizontal, 16)
 
             if filtered.isEmpty {
                 VStack(spacing: 6) {
                     Image(systemName: "bubble.left.and.bubble.right").font(.system(size: 22)).foregroundStyle(.white.opacity(0.3))
                     Text(store.chats.isEmpty ? "Your chats will appear here." : "No chats match.")
-                        .font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
-                    Text("They're kept only on this Mac.").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                        .font(.notch(13)).foregroundStyle(.white.opacity(0.6))
+                    Text("They're kept only on this Mac.").font(.notch(11)).foregroundStyle(.white.opacity(0.6))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView(showsIndicators: false) {
                     LazyVStack(alignment: .leading, spacing: 4, pinnedViews: []) {
                         ForEach(groups, id: \.0) { g in
-                            Text(g.0.uppercased()).font(.system(size: 10.5, weight: .semibold)).kerning(0.6)
+                            Text(g.0.uppercased()).font(.notch(10.5, .semibold)).kerning(0.6)
                                 .foregroundStyle(.white.opacity(0.6))
                                 .padding(.horizontal, 6).padding(.top, 8).padding(.bottom, 2)
                             ForEach(g.1) { c in row(c) }
@@ -1961,15 +1965,15 @@ struct HistoryView: View {
         return Button { agent.open(c); opened() } label: {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(c.title).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
-                    Text(c.preview).font(.system(size: 12)).foregroundStyle(.white.opacity(0.55)).lineLimit(2)
+                    Text(c.title).font(.notch(13.5, .semibold)).foregroundStyle(.white).lineLimit(1)
+                    Text(c.preview).font(.notch(12)).foregroundStyle(.white.opacity(0.55)).lineLimit(2)
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 6) {
-                    Text(Self.when(c.updated)).font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                    Text(Self.when(c.updated)).font(.notch(11)).foregroundStyle(.white.opacity(0.6))
                     if current {
-                        Text("Open").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
-                            .padding(.horizontal, 6).padding(.vertical, 1).background(Capsule().fill(mint))
+                        Text("Open").font(.notch(10, .bold)).foregroundStyle(.white)
+                            .padding(.horizontal, 6).padding(.vertical, 1).background(NotchCut().fill(mint))
                     }
                 }
             }
@@ -2016,17 +2020,17 @@ struct AskPill: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 11) {
                 Image(systemName: "hand.point.up.left.fill")
-                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                    .font(.notch(13, .semibold)).foregroundStyle(.white)
                     .frame(width: 30, height: 30)
                     .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(mint))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(agent.accessWaiting ? "Add Notch in Settings, then come back" : "Let me click and type in \(targetApp)?")
-                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                        .font(.notch(14, .semibold)).foregroundStyle(.white).lineLimit(1)
                     Text(agent.accessWaiting
                          ? (PermissionHelper.plusOnly ? "Click +, choose Notch, pick Choose Apps, add \(targetApp), Ask First. I'll carry on."
                                                       : "\(PermissionHelper.Kind.accessibility.listName) → turn on Notch. I'll carry on.")
                          : "macOS shows a strong warning: that's its standard message. I only act when you ask.")
-                        .font(.system(size: 12)).foregroundStyle(.white.opacity(0.6)).lineLimit(2)
+                        .font(.notch(12)).foregroundStyle(.white.opacity(0.6)).lineLimit(2)
                 }
                 Spacer(minLength: 0)
             }
@@ -2048,12 +2052,12 @@ struct AskPill: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 11) {
                 Image(systemName: agent.consent != nil ? "eye.fill" : "cursorarrow.click.2")
-                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                    .font(.notch(13, .semibold)).foregroundStyle(.white)
                     .frame(width: 30, height: 30)
                     .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(mint))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
-                    Text(detail).font(.system(size: 12)).foregroundStyle(.white.opacity(0.6)).lineLimit(2)
+                    Text(title).font(.notch(14, .semibold)).foregroundStyle(.white).lineLimit(1)
+                    Text(detail).font(.notch(12)).foregroundStyle(.white.opacity(0.6)).lineLimit(2)
                 }
                 Spacer(minLength: 0)
             }
@@ -2070,7 +2074,7 @@ struct AskPill: View {
                     if let ex = agent.approval?.expires {
                         TimelineView(.periodic(from: .now, by: 1)) { ctx in
                             Text("asks again later · \(max(0, Int(ex.timeIntervalSince(ctx.date).rounded())))s")
-                                .font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.4)).monospacedDigit()
+                                .font(.notch(11, .medium)).foregroundStyle(.white.opacity(0.4)).monospacedDigit()
                         }
                     }
                     Spacer()
@@ -2100,18 +2104,19 @@ struct AskPill: View {
 
     private func keyPill(_ text: String, key: String?, primary: Bool) -> some View {
         HStack(spacing: 6) {
-            Text(text).font(.system(size: 13, weight: .semibold))
+            Text(text).font(.notch(13, .semibold))
             if let key {
-                Text(key).font(.system(size: 10.5, weight: .semibold))
+                Text(key).font(.notch(10.5, .semibold))
                     .padding(.horizontal, 5).padding(.vertical, 1)
                     .background(RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(primary ? Color.black.opacity(0.12) : Color.white.opacity(0.12)))
+                        .fill(Color.white.opacity(primary ? 0.2 : 0.12)))
             }
         }
-        .foregroundStyle(primary ? .black : .white)
+        .foregroundStyle(.white)
         .padding(.horizontal, 14).frame(height: 30)
-        .background(Capsule().fill(primary ? Color.white : Color.white.opacity(0.12)))
-        .contentShape(Capsule())
+        .background(NotchCut().fill(primary ? AnyShapeStyle(NotchStyle.primaryFill) : AnyShapeStyle(Color.white.opacity(0.12))))
+        .notchRim(NotchCut(), strong: primary)
+        .contentShape(NotchCut())
     }
 }
 
@@ -2148,7 +2153,7 @@ struct VoicePicker: View {
         }
         if voices.count < 3 {
             Text("More natural voices: System Settings → Accessibility → Spoken Content → System voice → Manage Voices.")
-                .font(.system(size: 11)).foregroundStyle(.secondary)
+                .font(.notch(11)).foregroundStyle(.secondary)
         }
     }
 }
@@ -2412,8 +2417,8 @@ struct HomeSectionHeader: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: section.symbol).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
-            Text(section.title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
-            if let detail { Text(detail).font(.system(size: 11.5, weight: .medium)).foregroundStyle(.white.opacity(0.4)) }
+            Text(section.title).font(.notch(11, .semibold)).foregroundStyle(.white.opacity(0.6))
+            if let detail { Text(detail).font(.notch(11.5, .medium)).foregroundStyle(.white.opacity(0.4)) }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 4)
@@ -2431,7 +2436,7 @@ struct IslandBackground<S: Shape>: View {
     var body: some View {
         if glass {
             ZStack(alignment: .top) {
-                Color.clear.notchGlass(shape, tint: Color.black.opacity(0.55))
+                Color.clear.notchGlass(shape, tint: Color.black.opacity(0.72))   // dark enough to read over busy apps
                 // only the camera housing stays black: a notch-sized shape at the top centre, softly blended
                 // into the glass (a full-width black band read as a dark smear across the panel)
                 let hw = NotchMetrics.hardware
@@ -2454,9 +2459,9 @@ struct GlanceView: View {
         TimelineView(.periodic(from: .now, by: 30)) { tl in
             HStack(alignment: .center, spacing: 18) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(tl.date, format: .dateTime.hour().minute()).font(.system(size: 30, weight: .semibold).monospacedDigit())
+                    Text(tl.date, format: .dateTime.hour().minute()).font(.notch(30, .semibold).monospacedDigit())
                         .foregroundStyle(.white)
-                    Text(tl.date, format: .dateTime.weekday(.wide).day().month(.abbreviated)).font(.system(size: 12, weight: .medium))
+                    Text(tl.date, format: .dateTime.weekday(.wide).day().month(.abbreviated)).font(.notch(12, .medium))
                         .foregroundStyle(.white.opacity(0.6))
                 }
                 .accessibilityElement(children: .combine)          // "9:41, Wednesday 3 Dec"
@@ -2466,8 +2471,8 @@ struct GlanceView: View {
                         HStack(spacing: 8) {
                             RoundedRectangle(cornerRadius: 2).fill(ev.color).frame(width: 3, height: 30)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(ev.title).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
-                                Text(Self.when(ev, now: tl.date)).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.6))
+                                Text(ev.title).font(.notch(13.5, .semibold)).foregroundStyle(.white).lineLimit(1)
+                                Text(Self.when(ev, now: tl.date)).font(.notch(11.5)).foregroundStyle(.white.opacity(0.6))
                             }
                         }
                         .accessibilityElement(children: .combine)
@@ -2481,7 +2486,7 @@ struct GlanceView: View {
                             // the closed notch shows only glyphs; the glance says what they mean
                             HStack(spacing: 6) {
                                 m.compactLeading; m.compactTrailing
-                                Text(m.glanceLine ?? m.title).font(.system(size: 12, weight: .medium))
+                                Text(m.glanceLine ?? m.title).font(.notch(12, .medium))
                                     .foregroundStyle(.white.opacity(0.75)).lineLimit(1)
                             }.frame(height: 20)
                         }
@@ -2497,7 +2502,7 @@ struct GlanceView: View {
         (center.modules.first { $0.id == "calendar" } as? CalendarModule)?.upcoming.first
     }
     private var liveModules: [any NotchModule] {
-        center.modules.filter { $0.livePriority > 0 && $0.id != "calendar" }.sorted { $0.livePriority > $1.livePriority }
+        center.visibleModules.filter { $0.livePriority > 0 && $0.id != "calendar" }.sorted { $0.livePriority > $1.livePriority }
     }
     static func when(_ e: CalEvent, now: Date) -> String {
         if e.start <= now { return "Now · ends \(e.end.formatted(date: .omitted, time: .shortened))" }
@@ -2513,7 +2518,7 @@ struct GlassControlBackground<S: InsettableShape>: View {
     let shape: S
     var body: some View {
         if Glass.on {
-            Color.clear.notchGlass(shape, interactive: true)
+            Color.clear.notchGlass(shape, interactive: true).notchRim(shape)
         } else {
             shape.fill(Color.white.opacity(0.10))
                 .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0.06)], startPoint: .top, endPoint: .bottom), lineWidth: 0.75))
@@ -2531,7 +2536,7 @@ struct SoundModePicker: View {
             }
             .pickerStyle(.segmented)
             .onChange(of: mode) { _, m in Sounds.mode = m; Sounds.preview(m) }
-            Text(mode.help).font(.system(size: 11)).foregroundStyle(.secondary)
+            Text(mode.help).font(.notch(11)).foregroundStyle(.secondary)
         }
     }
 }

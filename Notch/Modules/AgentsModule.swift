@@ -64,7 +64,7 @@ final class AgentsModule: NotchModule {
     var compactTrailing: AnyView? {
         guard let j = running.first else { return nil }
         let text = running.count > 1 ? "\(running.count) agents" : j.step
-        return AnyView(Text(text).font(.system(size: 11.5, weight: .medium)).foregroundStyle(.white.opacity(0.85))
+        return AnyView(Text(text).font(.notch(11.5, .medium)).foregroundStyle(.white.opacity(0.85))
             .lineLimit(1).frame(maxWidth: 140, alignment: .trailing))
     }
     var card: AnyView? { jobs.isEmpty ? nil : AnyView(AgentsCard(module: self)) }
@@ -358,9 +358,9 @@ private struct AgentsCard: View {
             }
             .frame(width: 18)
             VStack(alignment: .leading, spacing: 2) {
-                Text(j.title).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                Text(j.title).font(.notch(13.5, .semibold)).foregroundStyle(.white).lineLimit(1)
                 Text(j.state == .running ? (j.plan.isEmpty ? "" : "\(min(j.planDone + 1, j.plan.count)) of \(j.plan.count) · ") + "\(j.step) · \(Int(Date().timeIntervalSince(j.started) / 60)) min" : j.step)
-                    .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                    .font(.notch(11.5)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
                 if !j.access.isEmpty {
                     Label(j.access, systemImage: "link").font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.45)).lineLimit(1)
                         .help("Apps this agent may use. It prepares drafts; it never sends, deletes, posts or pays.")
@@ -372,7 +372,7 @@ private struct AgentsCard: View {
                     .buttonStyle(.plain).foregroundStyle(.white.opacity(0.6)).help("Stop this agent")
             } else {
                 Button("Open") { module.open(j) }
-                    .buttonStyle(.plain).font(.system(size: 12, weight: .semibold)).foregroundStyle(NotchStyle.mint)
+                    .buttonStyle(.plain).font(.notch(12, .semibold)).foregroundStyle(NotchStyle.mint)
             }
         }
     }
@@ -569,14 +569,14 @@ struct ConnectorsSettings: View {
             HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Looking for your Claude connectors…").foregroundStyle(.secondary) }
         } else if c.servers.isEmpty {
             Text("No connected apps found. Add them in Claude (Settings → Connectors) or with `claude mcp add`, then check again.")
-                .font(.system(size: 11.5)).foregroundStyle(.secondary)
+                .font(.notch(11.5)).foregroundStyle(.secondary)
         }
         ForEach(c.servers) { s in
             HStack {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Connectors.display(s.name))
                     Text(s.tools.isEmpty ? (s.status == "connected" ? "no tools" : s.status.replacingOccurrences(of: "-", with: " ")) : "\(s.tools.count) tools")
-                        .font(.system(size: 10.5)).foregroundStyle(.secondary)
+                        .font(.notch(10.5)).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Picker("", selection: Binding(get: { c.level(s.key) }, set: { c.setLevel(s.key, $0); c.objectWillChange.send() })) {
@@ -587,11 +587,11 @@ struct ConnectorsSettings: View {
         }
         if !c.skills.isEmpty {
             Text("Your skills agents can use: " + c.skills.prefix(8).joined(separator: ", ") + (c.skills.count > 8 ? " +\(c.skills.count - 8) more" : ""))
-                .font(.system(size: 11.5)).foregroundStyle(.secondary)
+                .font(.notch(11.5)).foregroundStyle(.secondary)
         }
         HStack {
             Text("Agents prepare drafts and changes. They never send, delete, post or pay through your apps.")
-                .font(.system(size: 10.5)).foregroundStyle(.secondary)
+                .font(.notch(10.5)).foregroundStyle(.secondary)
             Spacer()
             Button(c.lastScan == nil ? "Find my apps" : "Check again") { c.scan() }.disabled(c.scanning)
         }
@@ -686,7 +686,7 @@ struct ImportSkillsToggle: View {
                 Text("Agents use skills from my other agents")
                 Text(found.isEmpty ? "Hermes, OpenClaw, Codex and Gemini CLI skills are linked in when present. Your Claude Code skills always work."
                      : "Found: \(found). Linked in read-only; your Claude Code skills always work.")
-                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                    .font(.notch(11)).foregroundStyle(.secondary)
             }
         }
         .task { let s = await Task.detached { AgentsModule.otherAgentSkillSummary }.value; found = s }

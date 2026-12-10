@@ -244,7 +244,7 @@ private struct PrompterView: View {
                         .frame(maxWidth: .infinity)
                 }
                 if model.index >= model.words.count, !model.words.isEmpty {
-                    Text("End of script").font(.system(size: 13, weight: .semibold)).foregroundStyle(NotchStyle.mint)
+                    Text("End of script").font(.notch(13, .semibold)).foregroundStyle(NotchStyle.mint)
                 }
             }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: cur)

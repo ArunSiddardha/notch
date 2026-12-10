@@ -107,21 +107,21 @@ private struct ActionLogCard: View {
                         HStack(alignment: .top, spacing: 9) {
                             Text(Self.time(e.date)).font(NotchStyle.number(11, .regular)).foregroundStyle(NotchStyle.secondary).frame(width: 36, alignment: .leading)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(e.steps.joined(separator: ", ")).font(.system(size: 12.5)).foregroundStyle(.white.opacity(e.undone ? 0.45 : 0.88))
+                                Text(e.steps.joined(separator: ", ")).font(.notch(12.5)).foregroundStyle(.white.opacity(e.undone ? 0.45 : 0.88))
                                     .strikethrough(e.undone).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                                Text(e.undone ? "in \(e.app) · undone" : "in \(e.app)").font(.system(size: 11)).foregroundStyle(NotchStyle.secondary)
+                                Text(e.undone ? "in \(e.app) · undone" : "in \(e.app)").font(.notch(11)).foregroundStyle(NotchStyle.secondary)
                             }
                             Spacer(minLength: 4)
                             if module.canUndo(e) {
                                 Button { Task { await module.undo(e) } } label: {
-                                    Text("Undo").font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.white)
-                                        .padding(.horizontal, 9).frame(height: 22).background(Capsule().fill(NotchStyle.accent))
+                                    Text("Undo").font(.notch(11.5, .semibold)).foregroundStyle(.white)
+                                        .padding(.horizontal, 9).frame(height: 22).background(NotchCut().fill(NotchStyle.accent))
                                 }.buttonStyle(.plain).help("Takes back what Notch typed (⌘Z in \(e.app))")
                             }
                         }
                     }
                     if list.count > 4 {
-                        Text("\(list.count - 4) earlier · ask \"what did you do today?\"").font(.system(size: 11.5)).foregroundStyle(NotchStyle.secondary)
+                        Text("\(list.count - 4) earlier · ask \"what did you do today?\"").font(.notch(11.5)).foregroundStyle(NotchStyle.secondary)
                     }
                 }
             }

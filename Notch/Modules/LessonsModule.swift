@@ -153,8 +153,8 @@ private struct LessonsCard: View {
                                 Image(systemName: "play.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
                                     .frame(width: 22, height: 22).background(Circle().fill(NotchStyle.mint))
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(l.title).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
-                                    Text("\(l.kind) · \(LessonsModule.when(l.date))").font(.system(size: 11.5)).foregroundStyle(NotchStyle.secondary)
+                                    Text(l.title).font(.notch(13.5, .semibold)).foregroundStyle(.white).lineLimit(1)
+                                    Text("\(l.kind) · \(LessonsModule.when(l.date))").font(.notch(11.5)).foregroundStyle(NotchStyle.secondary)
                                 }
                                 Spacer(minLength: 0)
                             }
@@ -171,7 +171,7 @@ private struct LessonsCard: View {
                     }
                 }
                 if list.count > 4 {
-                    Text("\(list.count - 4) more · say \"replay the lesson about …\"").font(.system(size: 11.5)).foregroundStyle(NotchStyle.secondary)
+                    Text("\(list.count - 4) more · say \"replay the lesson about …\"").font(.notch(11.5)).foregroundStyle(NotchStyle.secondary)
                 }
             }
         }

@@ -57,6 +57,7 @@
 		4470C80B8D27DB0E99F3A980 /* CloudVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15060BF2951BCF06B7EDB200 /* CloudVoice.swift */; };
 		474167698F67C262FB6F5F27 /* NotchOrb.swift in Sources */ = {isa = PBXBuildFile; fileRef = FADA52F475B9E3D02A313643 /* NotchOrb.swift */; };
 		48499D04A624D9E7E33AB37C /* GraphicExampleStoryboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73EE04BA7F15A9FDA50BF191 /* GraphicExampleStoryboard.swift */; };
+		4CFB77DCA7311997D7814826 /* PlusJakartaSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B0D3158DE5570D8C7D013E5D /* PlusJakartaSans-Medium.ttf */; };
 		514B68D42ADB4175F3B55B8E /* MirrorModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01029DD943FCBF9385D20011 /* MirrorModule.swift */; };
 		53DCBE95192ABD29BD91768C /* OverlayGraphic.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2E83407BD6CB1B52E19717C /* OverlayGraphic.swift */; };
 		540F934AED6A8D023A1CA3C4 /* CalendarModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9C54DF7D9AAFCB9A71720B0 /* CalendarModule.swift */; };
@@ -96,6 +97,7 @@
 		926F714493F29102AE77E198 /* BuddyDictationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A276F0280DBAE07D2D6C504C /* BuddyDictationManager.swift */; };
 		9630B021D36DBD09A0C401B8 /* agent-jail.js in Resources */ = {isa = PBXBuildFile; fileRef = 14E30F2A48F4D59E9AC64371 /* agent-jail.js */; };
 		978B86FB6E86A7A64851DCF9 /* DictationModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B6448EE011D8A393AB442F9 /* DictationModule.swift */; };
+		9933F1F8D8DB7BBD150C6060 /* PlusJakartaSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B200FC65AECC30C00C48AEE0 /* PlusJakartaSans-Regular.ttf */; };
 		9ABD19908147BD00160C85BE /* OpenAIAudioTranscriptionProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F721BC22BC0CF11BBD678652 /* OpenAIAudioTranscriptionProvider.swift */; };
 		9D6B0BE9038DB86592AFA493 /* cue-step_done.wav in Resources */ = {isa = PBXBuildFile; fileRef = DA11E4089EBE7C4D2726C1D6 /* cue-step_done.wav */; };
 		9D8F2EE8560F7AD3C071FC38 /* GraphicExampleGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 252C7AADE6E2816DE3E5AABB /* GraphicExampleGlass.swift */; };
@@ -123,17 +125,21 @@
 		D3A28769803AF5C351616950 /* Narrator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E24D01AC8E64EA52E31B6BF9 /* Narrator.swift */; };
 		D44326CA146F9238EDC553D6 /* GraphicExampleFlat.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6D11968B71B033FE15755BB /* GraphicExampleFlat.swift */; };
 		D79F1CF4C7F36C90CDCDCF22 /* katex-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = A5F40E37F936238C60463C3B /* katex-LICENSE.txt */; };
+		D8524D48F298A0FC908FE6DC /* PlusJakartaSans-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E2323400D53875CCC7B2B4E1 /* PlusJakartaSans-Bold.ttf */; };
 		D9955D2CD5F90007106A19B7 /* Memory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 820D0739B47A1A7F52169C97 /* Memory.swift */; };
 		D9A6F2AE4830D436640F5A2B /* ActionLogModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECB5BAA58B3701ACC6B0BB44 /* ActionLogModule.swift */; };
 		D9CDF3B0B8F00C05331CE14D /* TeleprompterModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF003D45D0EA6E14285284AC /* TeleprompterModule.swift */; };
 		D9D15300A1B06A475E2405E2 /* NotchExpand.swift in Sources */ = {isa = PBXBuildFile; fileRef = B70C43739D2A0D506CED40B7 /* NotchExpand.swift */; };
 		DB520F3BA31DFB04A890909E /* Skills in Resources */ = {isa = PBXBuildFile; fileRef = 18CEEB71B131C7111CC0FA26 /* Skills */; };
+		DDBB249D2607DDD74A26DBBA /* PlusJakartaSans-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8B30018A77E4861F31E90323 /* PlusJakartaSans-SemiBold.ttf */; };
 		E02F6251373B082CD23121D5 /* AssemblyAIStreamingTranscriptionProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = C703157DEF3683C56227D15C /* AssemblyAIStreamingTranscriptionProvider.swift */; };
 		E79E58CD36C3829A703FA8E4 /* kit3d.js in Resources */ = {isa = PBXBuildFile; fileRef = D39F5694070195DEE360A696 /* kit3d.js */; };
+		E932625B7397F2456683A371 /* DemoStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03BF42E7ADEBA92B9433B567 /* DemoStage.swift */; };
 		F04105E619FB6AE161574CA7 /* DrawMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E05A031CB1D0045AD4ED18 /* DrawMode.swift */; };
 		F47C4E67EB6328EA5E67866C /* Lyrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8956823E5278D7810EE4B7B3 /* Lyrics.swift */; };
 		F586736A043D0CF5FCEC5633 /* FileReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F57CBCBAA5AE03657D23B3 /* FileReader.swift */; };
 		F73F1AE2EA7A018E0810F8E6 /* GraphicExample3D.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3FCF5CC26A9F4CC79E9BFEB /* GraphicExample3D.swift */; };
+		F87711BF72262FAABCF7D307 /* PlusJakartaSans-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = F728BDA6FFAA3687D2A6DFEA /* PlusJakartaSans-OFL.txt */; };
 		F8F21EC4E17A2E215CAA00ED /* cue-focus_start.wav in Resources */ = {isa = PBXBuildFile; fileRef = AE8FAE911956702B0DDA89C1 /* cue-focus_start.wav */; };
 		FB07AF9717356CECCBBE9738 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A88C52C28B7C933C1DCA4A6E /* Assets.xcassets */; };
 		FE355D0FF896A0F4FD0D8509 /* ReviewModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C7F877D611B536CB61C68DA /* ReviewModule.swift */; };
@@ -142,6 +148,7 @@
 /* Begin PBXFileReference section */
 		01029DD943FCBF9385D20011 /* MirrorModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MirrorModule.swift; sourceTree = "<group>"; };
 		02DC0FB4F3DD395649D88202 /* ExplainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExplainerView.swift; sourceTree = "<group>"; };
+		03BF42E7ADEBA92B9433B567 /* DemoStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoStage.swift; sourceTree = "<group>"; };
 		0506C14F11D98465749101F8 /* Instant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Instant.swift; sourceTree = "<group>"; };
 		06708A0261BEBE904E44E4B7 /* LessonsModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonsModule.swift; sourceTree = "<group>"; };
 		085537A84DB9F289193DBB39 /* NotchGestures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchGestures.swift; sourceTree = "<group>"; };
@@ -209,6 +216,7 @@
 		86E05A031CB1D0045AD4ED18 /* DrawMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawMode.swift; sourceTree = "<group>"; };
 		88F384686540C976EBF190FC /* Snapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Snapshot.swift; sourceTree = "<group>"; };
 		8956823E5278D7810EE4B7B3 /* Lyrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lyrics.swift; sourceTree = "<group>"; };
+		8B30018A77E4861F31E90323 /* PlusJakartaSans-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "PlusJakartaSans-SemiBold.ttf"; sourceTree = "<group>"; };
 		8D4A68F1999806A35F91C2F3 /* cue-point.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "cue-point.wav"; sourceTree = "<group>"; };
 		8DDF4F9CA6C0BE933324CB64 /* Privacy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Privacy.swift; sourceTree = "<group>"; };
 		8EBD19A6DF1291606E387EAF /* AwaySummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwaySummary.swift; sourceTree = "<group>"; };
@@ -231,6 +239,8 @@
 		AA3451A47FAC0A3EA084024A /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		AE8FAE911956702B0DDA89C1 /* cue-focus_start.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "cue-focus_start.wav"; sourceTree = "<group>"; };
 		AF58F117DDA80653D90AD78F /* ModelRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelRouter.swift; sourceTree = "<group>"; };
+		B0D3158DE5570D8C7D013E5D /* PlusJakartaSans-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "PlusJakartaSans-Medium.ttf"; sourceTree = "<group>"; };
+		B200FC65AECC30C00C48AEE0 /* PlusJakartaSans-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "PlusJakartaSans-Regular.ttf"; sourceTree = "<group>"; };
 		B391AEDC5FD00F8142006B78 /* FocusModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusModule.swift; sourceTree = "<group>"; };
 		B46B908D5D20B4338304DDBA /* cue-listen_start.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "cue-listen_start.wav"; sourceTree = "<group>"; };
 		B47AF813B37A99BD79FAAAE6 /* katex-inline.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; path = "katex-inline.css"; sourceTree = "<group>"; };
@@ -255,6 +265,7 @@
 		DAC06DFA64DF1EF2BF2F50E2 /* TerminalAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalAccess.swift; sourceTree = "<group>"; };
 		DC99759251362C401B0F2DED /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		E0992C6731163CD63A3C91CA /* Freehand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Freehand.swift; sourceTree = "<group>"; };
+		E2323400D53875CCC7B2B4E1 /* PlusJakartaSans-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "PlusJakartaSans-Bold.ttf"; sourceTree = "<group>"; };
 		E24D01AC8E64EA52E31B6BF9 /* Narrator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Narrator.swift; sourceTree = "<group>"; };
 		E26A9D6780D9CDDDCC6D874B /* SubscriptionClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionClient.swift; sourceTree = "<group>"; };
 		E3FCF5CC26A9F4CC79E9BFEB /* GraphicExample3D.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphicExample3D.swift; sourceTree = "<group>"; };
@@ -269,6 +280,7 @@
 		F47D532772ABE691C7EFA211 /* Uninstall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Uninstall.swift; sourceTree = "<group>"; };
 		F55D0BF3C5DC81D96D36AE79 /* MeetingMoments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingMoments.swift; sourceTree = "<group>"; };
 		F721BC22BC0CF11BBD678652 /* OpenAIAudioTranscriptionProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAIAudioTranscriptionProvider.swift; sourceTree = "<group>"; };
+		F728BDA6FFAA3687D2A6DFEA /* PlusJakartaSans-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "PlusJakartaSans-OFL.txt"; sourceTree = "<group>"; };
 		FADA52F475B9E3D02A313643 /* NotchOrb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchOrb.swift; sourceTree = "<group>"; };
 		FE4CBAC68882A11C01EB73B9 /* OverlayDrawings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayDrawings.swift; sourceTree = "<group>"; };
 		FF003D45D0EA6E14285284AC /* TeleprompterModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeleprompterModule.swift; sourceTree = "<group>"; };
@@ -363,6 +375,7 @@
 				15060BF2951BCF06B7EDB200 /* CloudVoice.swift */,
 				A0671D1BEB0026E2170D1F4E /* Converter.swift */,
 				84A18550719D13CEB7C809A4 /* DemoRecorder.swift */,
+				03BF42E7ADEBA92B9433B567 /* DemoStage.swift */,
 				1CA84F564FF2A0EE0F8F4CA9 /* DevExploreTest.swift */,
 				86E05A031CB1D0045AD4ED18 /* DrawMode.swift */,
 				02DC0FB4F3DD395649D88202 /* ExplainerView.swift */,
@@ -460,6 +473,11 @@
 		95DED814C1176C45972E00AA /* Fonts */ = {
 			isa = PBXGroup;
 			children = (
+				E2323400D53875CCC7B2B4E1 /* PlusJakartaSans-Bold.ttf */,
+				B0D3158DE5570D8C7D013E5D /* PlusJakartaSans-Medium.ttf */,
+				F728BDA6FFAA3687D2A6DFEA /* PlusJakartaSans-OFL.txt */,
+				B200FC65AECC30C00C48AEE0 /* PlusJakartaSans-Regular.ttf */,
+				8B30018A77E4861F31E90323 /* PlusJakartaSans-SemiBold.ttf */,
 				80A9AF7A982F82F3E4C0F9A5 /* Virgil-LICENSE.md */,
 				91AE44A2716CAA1A9070B5D7 /* Virgil-Regular.woff2 */,
 			);
@@ -563,6 +581,11 @@
 			files = (
 				A0833680171C387C736FDE2D /* AppIcon.icon in Resources */,
 				FB07AF9717356CECCBBE9738 /* Assets.xcassets in Resources */,
+				D8524D48F298A0FC908FE6DC /* PlusJakartaSans-Bold.ttf in Resources */,
+				4CFB77DCA7311997D7814826 /* PlusJakartaSans-Medium.ttf in Resources */,
+				F87711BF72262FAABCF7D307 /* PlusJakartaSans-OFL.txt in Resources */,
+				9933F1F8D8DB7BBD150C6060 /* PlusJakartaSans-Regular.ttf in Resources */,
+				DDBB249D2607DDD74A26DBBA /* PlusJakartaSans-SemiBold.ttf in Resources */,
 				DB520F3BA31DFB04A890909E /* Skills in Resources */,
 				01080A0D22E4A1AC1C3E98A2 /* Virgil-LICENSE.md in Resources */,
 				AD339216A016A75213DEF4C4 /* Virgil-Regular.woff2 in Resources */,
@@ -620,6 +643,7 @@
 				1E7846C59ED2DB107F9CC8F5 /* CompanionScreenCaptureUtility.swift in Sources */,
 				1CE48EB1189E43213CDCDE5D /* Converter.swift in Sources */,
 				1D9C7DFEBD049EE59DFDC25C /* DemoRecorder.swift in Sources */,
+				E932625B7397F2456683A371 /* DemoStage.swift in Sources */,
 				AD63058D2B3697955FC6B26E /* DevExploreTest.swift in Sources */,
 				978B86FB6E86A7A64851DCF9 /* DictationModule.swift in Sources */,
 				1FB42486D011CBAEE9F6EBB4 /* DownloadsModule.swift in Sources */,

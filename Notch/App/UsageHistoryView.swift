@@ -20,7 +20,7 @@ struct UsageHistoryView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if days.isEmpty && instant == 0 {
-                Text("Nothing used in the last 7 days.").font(.system(size: 12)).foregroundStyle(.secondary)
+                Text("Nothing used in the last 7 days.").font(.notch(12)).foregroundStyle(.secondary)
             } else {
                 Chart(days) { d in
                     BarMark(x: .value("Day", d.day, unit: .day), y: .value("Tokens", d.tokens))
@@ -33,23 +33,23 @@ struct UsageHistoryView: View {
                 Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 4) {
                     ForEach(totals) { t in
                         GridRow {
-                            Text(Self.name(t.kind)).font(.system(size: 12))
-                            Text("\(t.count)×").font(.system(size: 12).monospacedDigit()).foregroundStyle(.secondary)
-                            Text("\(Self.k(t.tokens)) tokens").font(.system(size: 12).monospacedDigit())
-                            Text(String(format: "≈$%.2f", t.cost)).font(.system(size: 12).monospacedDigit()).foregroundStyle(.secondary)
+                            Text(Self.name(t.kind)).font(.notch(12))
+                            Text("\(t.count)×").font(.notch(12).monospacedDigit()).foregroundStyle(.secondary)
+                            Text("\(Self.k(t.tokens)) tokens").font(.notch(12).monospacedDigit())
+                            Text(String(format: "≈$%.2f", t.cost)).font(.notch(12).monospacedDigit()).foregroundStyle(.secondary)
                         }
                     }
                     if instant > 0 {
                         GridRow {
-                            Text("On this Mac").font(.system(size: 12))
-                            Text("\(instant)×").font(.system(size: 12).monospacedDigit()).foregroundStyle(.secondary)
-                            Text("0 tokens").font(.system(size: 12).monospacedDigit())
-                            Text("free").font(.system(size: 12)).foregroundStyle(.secondary)
+                            Text("On this Mac").font(.notch(12))
+                            Text("\(instant)×").font(.notch(12).monospacedDigit()).foregroundStyle(.secondary)
+                            Text("0 tokens").font(.notch(12).monospacedDigit())
+                            Text("free").font(.notch(12)).foregroundStyle(.secondary)
                         }
                     }
                 }
                 Text("Costs are what the same use would cost on the API; on a Claude plan it counts toward the plan's limits instead.")
-                    .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.notch(11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
         .task { load() }

@@ -858,11 +858,11 @@ struct GraphicView: View {
                 if el.refining {
                     HStack(spacing: 6) {
                         ProgressView().controlSize(.mini)
-                        Text("Making it better…").font(.system(size: 11.5, weight: .semibold))
+                        Text("Making it better…").font(.notch(11.5, .semibold))
                     }
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 10).padding(.vertical, 5)
-                    .background(.regularMaterial, in: Capsule())
+                    .background(.regularMaterial, in: NotchCut())
                     .padding(.top, 12).padding(.trailing, 84)          // left of the pin and × buttons
                     .transition(.opacity)
                 }

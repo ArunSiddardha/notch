@@ -383,20 +383,20 @@ private struct PlacesCard: View {
     private func mapChip(_ icon: String, _ text: String) -> some View {
         HStack(spacing: 4) {
             Image(systemName: icon).font(.system(size: 9.5, weight: .semibold))
-            Text(text).font(.system(size: 11.5, weight: .semibold)).lineLimit(1)
+            Text(text).font(.notch(11.5, .semibold)).lineLimit(1)
         }
         .fixedSize()
         .foregroundStyle(NotchStyle.mint)
         .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(Capsule().fill(NotchStyle.mint.opacity(0.12)))
+        .background(NotchCut().fill(NotchStyle.mint.opacity(0.12)))
     }
 
     private func dayChip(_ label: String, _ d: Int?) -> some View {
         let on = module.dayFilter == d
         return Button { module.dayFilter = d } label: {
-            Text(label).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(on ? .white : .white.opacity(0.8))
+            Text(label).font(.notch(11.5, .semibold)).foregroundStyle(on ? .white : .white.opacity(0.8))
                 .padding(.horizontal, 9).padding(.vertical, 4)
-                .background(Capsule().fill(on ? NotchStyle.mint : Color.white.opacity(0.08)))
+                .background(NotchCut().fill(on ? NotchStyle.mint : Color.white.opacity(0.08)))
         }
         .buttonStyle(.plain)
     }
@@ -409,7 +409,7 @@ private struct PlacesCard: View {
                     Spacer()
                     if module.totalDrive > 0 {
                         Label(PlacesModule.driveText(module.totalDrive), systemImage: "car.fill")
-                            .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.55)).labelStyle(.titleAndIcon)
+                            .font(.notch(11, .semibold)).foregroundStyle(.white.opacity(0.55)).labelStyle(.titleAndIcon)
                             .help("Total driving between the stops shown")
                     }
 
@@ -435,17 +435,17 @@ private struct PlacesCard: View {
                 ForEach(Array(module.visible.prefix(6).enumerated()), id: \.element.id) { i, p in
                     let d = module.days[p.n]
                     if let d, i == 0 || module.days[module.visible[i - 1].n] != d {
-                        Text("Day \(d)").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color(nsColor: PlacesModule.dayColor(d)))
+                        Text("Day \(d)").font(.notch(11, .semibold)).foregroundStyle(Color(nsColor: PlacesModule.dayColor(d)))
                             .padding(.top, i == 0 ? 0 : 2)
                     }
                     Button { _ = module.open("\(p.n)") } label: {
                         HStack(spacing: 8) {
-                            Text("\(p.n)").font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white)
+                            Text("\(p.n)").font(.notch(10.5, .bold)).foregroundStyle(.white)
                                 .frame(width: 18, height: 18).background(Circle().fill(Color(nsColor: PlacesModule.dayColor(d))))
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(p.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                                Text(p.name).font(.notch(13, .semibold)).foregroundStyle(.white).lineLimit(1)
                                 Text([p.category, p.area].filter { !$0.isEmpty }.joined(separator: " · "))
-                                    .font(.system(size: 11)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
+                                    .font(.notch(11)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
                             }
                             Spacer(minLength: 0)
                         }
@@ -458,13 +458,13 @@ private struct PlacesCard: View {
                             Image(systemName: "car.fill").font(.system(size: 8.5))
                             Text("\(PlacesModule.driveText(leg.time)) · \(PlacesModule.distance(leg.meters))")
                         }
-                        .font(.system(size: 10.5, weight: .medium)).foregroundStyle(.white.opacity(0.45))
+                        .font(.notch(10.5, .medium)).foregroundStyle(.white.opacity(0.45))
                     }
                 }
                 if module.visible.count > 6 {
                     Text(module.dayNumbers.count > 1 && module.dayFilter == nil ? "+\(module.visible.count - 6) more stops · pick a day above"
                          : "+\(module.visible.count - 6) more stops on the map")
-                        .font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.45))
+                        .font(.notch(11, .medium)).foregroundStyle(.white.opacity(0.45))
                 }
             }
         }

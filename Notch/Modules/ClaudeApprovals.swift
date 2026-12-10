@@ -312,13 +312,13 @@ struct ClaudeAskView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 9) {
                 Image(systemName: "hand.raised.circle.fill").symbolRenderingMode(.palette).foregroundStyle(.white, amber)
-                    .font(.system(size: 20))   // macOS density
+                    .font(.notch(20))   // macOS density
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Claude Code · \(ask.project)").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
-                    Text(ask.tool == "Bash" ? "wants to run" : "wants to use \(ask.tool)").font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
+                    Text("Claude Code · \(ask.project)").font(.notch(13, .semibold)).foregroundStyle(.white).lineLimit(1)
+                    Text(ask.tool == "Bash" ? "wants to run" : "wants to use \(ask.tool)").font(.notch(11)).foregroundStyle(.white.opacity(0.55))
                 }
                 Spacer()
-                if count > 1 { Text("1 of \(count)").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.5)) }
+                if count > 1 { Text("1 of \(count)").font(.notch(11, .semibold)).foregroundStyle(.white.opacity(0.5)) }
             }
             Text(ask.detail).font(.system(size: 11, design: .monospaced)).foregroundStyle(.white.opacity(0.9))
                 .lineLimit(7).fixedSize(horizontal: false, vertical: true)
@@ -330,7 +330,7 @@ struct ClaudeAskView: View {
                 Spacer(minLength: 0)
                 pill("Deny", primary: false) { answer(.no) }
             }
-            Text("The terminal is asking too; answer either.").font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.4))
+            Text("The terminal is asking too; answer either.").font(.notch(10.5)).foregroundStyle(.white.opacity(0.4))
         }
         .padding(12)
         .frame(width: 340, alignment: .leading)
@@ -385,7 +385,7 @@ struct ClaudeApprovalsSettings: View {
                 on = ClaudeHook.installed
             }))
             Text(note.isEmpty ? "Adds one hook to ~/.claude/settings.json (backed up first). The terminal still asks too; answer either." : note)
-                .font(.system(size: 11)).foregroundStyle(.secondary)
+                .font(.notch(11)).foregroundStyle(.secondary)
         }
     }
 }

@@ -40,14 +40,14 @@ final class RemindersModule: NotchModule {
     var compactLeading: AnyView? {
         guard alertTitle != nil else { return nil }
         return AnyView(Image(systemName: "bell.fill")
-            .font(.system(size: 12, weight: .semibold))
+            .font(.notch(12, .semibold))
             .foregroundStyle(NotchStyle.mint))
     }
 
     var compactTrailing: AnyView? {
         guard let t = alertTitle else { return nil }
         return AnyView(Text(t)
-            .font(.system(size: 12, weight: .medium))
+            .font(.notch(12, .medium))
             .foregroundStyle(.white)
             .lineLimit(1)
             .frame(maxWidth: 90, alignment: .trailing))
@@ -318,7 +318,7 @@ private struct RemindersRow: View {
                     if done {
                         Circle().fill(NotchStyle.mint).frame(width: 20, height: 20)
                         Image(systemName: "checkmark")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.notch(10, .bold))
                             .foregroundStyle(.black)
                             .transition(.scale)
                     }
@@ -332,13 +332,13 @@ private struct RemindersRow: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 Text(item.title)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.notch(13, .medium))
                     .foregroundStyle(done ? NotchStyle.secondary : .white)
                     .strikethrough(done)
                     .lineLimit(1)
                 if let d = detail {
                     Text(d)
-                        .font(.system(size: 11))
+                        .font(.notch(11))
                         .monospacedDigit()
                         .foregroundStyle(overdue ? NotchStyle.mint : NotchStyle.secondary)
                 }
@@ -363,26 +363,26 @@ private struct RemindersCard: View {
                 switch module.access {
                 case .denied:
                     Text("Notch can't see your reminders yet. Allow it in System Settings.")
-                        .font(.system(size: 13))
+                        .font(.notch(13))
                         .foregroundStyle(NotchStyle.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Button { module.openSettings() } label: {
                         Text("Open Settings")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.notch(12, .medium))
                             .foregroundStyle(.black)
                             .padding(.horizontal, 12)
                             .frame(minHeight: 28)
-                            .background(Capsule().fill(NotchStyle.accent))
+                            .background(NotchCut().fill(NotchStyle.accent))
                     }
                     .buttonStyle(.plain)
                 case .unknown:
                     Text("Asking for access to your reminders...")
-                        .font(.system(size: 13))
+                        .font(.notch(13))
                         .foregroundStyle(NotchStyle.secondary)
                 case .granted:
                     if module.items.isEmpty {
                         Text("Nothing due today")
-                            .font(.system(size: 13))
+                            .font(.notch(13))
                             .foregroundStyle(NotchStyle.secondary)
                     } else {
                         ForEach(module.items) { r in RemindersRow(item: r, completing: $completing, module: module) }
@@ -400,7 +400,7 @@ private struct RemindersCard: View {
             HStack(spacing: 8) {
                 TextField("Call mum at 5pm", text: $text)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 13))
+                    .font(.notch(13))
                     .foregroundStyle(.white)
                     .focused($focused)
                     .onSubmit { submit() }
@@ -409,7 +409,7 @@ private struct RemindersCard: View {
                     .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.white.opacity(0.10)))
                 Button { submit() } label: {
                     Image(systemName: "arrow.up")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.notch(11, .bold))
                         .foregroundStyle(.white)
                         .frame(width: 28, height: 28)
                         .background(Circle().fill(NotchStyle.mint))
@@ -424,7 +424,7 @@ private struct RemindersCard: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "plus").font(.system(size: 11, weight: .semibold))
-                    Text("Add").font(.system(size: 13, weight: .medium))
+                    Text("Add").font(.notch(13, .medium))
                 }
                 .foregroundStyle(NotchStyle.mint)
                 .frame(minHeight: 28)

@@ -46,7 +46,7 @@ final class IslandEvents: ObservableObject {
     }
 
     func post(_ e: IslandEvent) {
-        if AppDelegate.devRun && ProcessInfo.processInfo.environment["NOTCH_STATES"] == nil { return }   // tests never pop events
+        if (AppDelegate.hidden || AppDelegate.showcase) && ProcessInfo.processInfo.environment["NOTCH_STATES"] == nil { return }   // tests and demo recordings never pop real events
         var e = e
         if e.privateApp, let b = e.appBundle, !Self.revealApps.contains(b) {
             let mail: Set<String> = ["com.apple.mail", "com.microsoft.Outlook", "com.readdle.smartemail-Mac", "com.superhuman.electron",
@@ -96,17 +96,17 @@ struct IslandEventView: View {
             appMark
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
-                    Text(e.app).font(.system(size: 11)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
+                    Text(e.app).font(.notch(11)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
                     Spacer(minLength: 4)
                     if waiting > 0 {
-                        Text("+\(waiting)").font(.system(size: 12)).foregroundStyle(.white.opacity(0.55))
+                        Text("+\(waiting)").font(.notch(12)).foregroundStyle(.white.opacity(0.55))
                             .accessibilityLabel("\(waiting) more")
                     }
-                    Text("now").font(.system(size: 12)).foregroundStyle(.white.opacity(0.55))
+                    Text("now").font(.notch(12)).foregroundStyle(.white.opacity(0.55))
                 }
-                Text(e.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                Text(e.title).font(.notch(13, .semibold)).foregroundStyle(.white).lineLimit(1)
                 if !e.body.isEmpty {
-                    Text(e.body).font(.system(size: 12)).foregroundStyle(.white.opacity(0.62))
+                    Text(e.body).font(.notch(12)).foregroundStyle(.white.opacity(0.62))
                         .lineLimit(e.body.contains("\n") ? 4 : 2).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -115,9 +115,9 @@ struct IslandEventView: View {
                 HStack(spacing: 8) {
                     ForEach(e.actions.prefix(2)) { a in
                         Button { IslandEvents.shared.perform(a) } label: {
-                            Text(a.label).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
+                            Text(a.label).font(.notch(12, .semibold)).foregroundStyle(.white)
                                 .padding(.horizontal, 11).frame(height: 24)
-                                .background(Capsule().fill(a.primary ? e.tint : Color.white.opacity(0.16)))
+                                .background(NotchCut().fill(a.primary ? e.tint : Color.white.opacity(0.16)))
                         }
                         .buttonStyle(PressableStyle())
                     }
@@ -149,7 +149,7 @@ struct IslandEventView: View {
             Image(systemName: name)
                 .symbolRenderingMode(circled || name.hasPrefix("battery") ? .palette : .monochrome)
                 .foregroundStyle(.white, circled || name.hasPrefix("battery") ? e.tint : .white)   // AirPods etc.: plain white, as Apple draws them
-                .font(.system(size: 24, weight: .regular))
+                .font(.notch(24, .regular))
                 .frame(width: 28, height: 28)
                 .accessibilityHidden(true)
         }

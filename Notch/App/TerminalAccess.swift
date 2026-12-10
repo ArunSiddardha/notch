@@ -63,7 +63,7 @@ struct TerminalAccessRow: View {
                 .disabled(asking)
             }
             Text(status.isEmpty ? "Needed when you ask Notch to tell a Claude Code session something. macOS asks once." : status)
-                .font(.system(size: 11)).foregroundStyle(.secondary)
+                .font(.notch(11)).foregroundStyle(.secondary)
         }
     }
 }

@@ -152,7 +152,7 @@ final class DictationModule: NotchModule {
             })
         case .notice:
             return AnyView(Image(systemName: noticeSymbol)
-                .font(.system(size: 13, weight: .semibold)).foregroundStyle(NotchStyle.mint))
+                .font(.notch(13, .semibold)).foregroundStyle(NotchStyle.mint))
         }
     }
 
@@ -606,13 +606,13 @@ private struct DictationChip: View {
     var body: some View {
         HStack(spacing: 2) {
             Text(word)
-                .font(.system(size: 12, weight: .medium))
+                .font(.notch(12, .medium))
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .padding(.leading, 10)
             Button(action: remove) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.notch(9, .bold))
                     .foregroundStyle(NotchStyle.secondary)
                     .frame(width: 24, height: 28)
                     .contentShape(Rectangle())
@@ -621,7 +621,7 @@ private struct DictationChip: View {
             .help("Remove \(word)")
         }
         .frame(height: 28)
-        .background(Capsule().fill(Color.white.opacity(0.10)))
+        .background(NotchCut().fill(Color.white.opacity(0.10)))
     }
 }
 
@@ -639,19 +639,19 @@ private struct DictationCard: View {
                     if module.livePriority >= 60 {
                         HStack(spacing: 5) {
                             Circle().fill(NotchStyle.mint).frame(width: 6, height: 6)
-                            Text("Listening").font(.system(size: 11, weight: .medium)).foregroundStyle(NotchStyle.mint)
+                            Text("Listening").font(.notch(11, .medium)).foregroundStyle(NotchStyle.mint)
                         }
                     }
                 }
 
                 Text("Hold right \u{2325} and speak \u{00B7} double-tap for hands-free")
-                    .font(.system(size: 13))
+                    .font(.notch(13))
                     .foregroundStyle(.white)
                     .fixedSize(horizontal: false, vertical: true)
 
                 Toggle(isOn: Binding(get: { module.cleanupOn }, set: { module.cleanupOn = $0 })) {
                     Text("Clean up with AI")
-                        .font(.system(size: 13))
+                        .font(.notch(13))
                         .foregroundStyle(.white)
                 }
                 .toggleStyle(.switch)
@@ -670,10 +670,10 @@ private struct DictationCard: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(copied ? "COPIED" : "LAST DICTATION")
-                                .font(.system(size: 10, weight: .semibold)).kerning(0.6)
+                                .font(.notch(10, .semibold)).kerning(0.6)
                                 .foregroundStyle(copied ? NotchStyle.mint : NotchStyle.secondary)
                             Text(module.lastText)
-                                .font(.system(size: 13))
+                                .font(.notch(13))
                                 .foregroundStyle(.white.opacity(0.9))
                                 .lineLimit(2)
                                 .multilineTextAlignment(.leading)
@@ -690,7 +690,7 @@ private struct DictationCard: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("DICTIONARY")
-                        .font(.system(size: 10, weight: .semibold)).kerning(0.6)
+                        .font(.notch(10, .semibold)).kerning(0.6)
                         .foregroundStyle(NotchStyle.secondary)
                     if !module.dictionary.isEmpty {
                         DictationFlow {
@@ -702,15 +702,15 @@ private struct DictationCard: View {
                     HStack(spacing: 6) {
                         TextField("Add a name or term", text: $newWord)
                             .textFieldStyle(.plain)
-                            .font(.system(size: 13))
+                            .font(.notch(13))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 10)
                             .frame(height: 28)
-                            .background(Capsule().fill(Color.white.opacity(0.08)))
+                            .background(NotchCut().fill(Color.white.opacity(0.08)))
                             .onSubmit(commit)
                         Button(action: commit) {
                             Image(systemName: "plus")
-                                .font(.system(size: 11, weight: .bold))
+                                .font(.notch(11, .bold))
                                 .foregroundStyle(newWord.trimmingCharacters(in: .whitespaces).isEmpty ? NotchStyle.secondary : .black)
                                 .frame(width: 28, height: 28)
                                 .background(Circle().fill(newWord.trimmingCharacters(in: .whitespaces).isEmpty

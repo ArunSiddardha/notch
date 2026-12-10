@@ -70,7 +70,12 @@ final class ModuleCenter: ObservableObject {
 
     /// Cards the user switched off in Settings.
     var hidden: Set<String> {
-        get { Set(UserDefaults.standard.stringArray(forKey: "hiddenCards") ?? []) }
+        get {
+            // Demo recordings never show the owner's own data (Claude Code sessions, calendar, reminders, music,
+            // clipboard, location...): only cards that show what the demo itself asked for.
+            if AppDelegate.showcase { return Set(modules.map(\.id)).subtracting(["places", "timers", "system"]) }
+            return Set(UserDefaults.standard.stringArray(forKey: "hiddenCards") ?? [])
+        }
         set { UserDefaults.standard.set(Array(newValue), forKey: "hiddenCards"); objectWillChange.send() }
     }
 
@@ -213,7 +218,7 @@ enum NotchStyle {
     static let secondary = Color.white.opacity(0.55)
     /// The closed notch never shows words: a count is a small 11 pt semibold capsule (like an app badge).
     static func countBadge(_ n: Int, _ color: Color) -> some View {
-        Text("\(n)").font(.system(size: 11, weight: .semibold).monospacedDigit()).foregroundStyle(.white)
+        Text("\(n)").font(.notch(11, .semibold).monospacedDigit()).foregroundStyle(.white)
             .padding(.horizontal, 5).frame(minWidth: 17, minHeight: 17)
             .background(Capsule().fill(color))
             .accessibilityLabel("\(n)")
@@ -254,7 +259,7 @@ enum NotchStyle {
         // One look everywhere: a filled white symbol on a small glossy brand-blue tile, like System Settings.
         return HStack(spacing: 9) {
             tile(symbol, size: 22)
-            Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.92))
+            Text(title).font(.notch(13, .semibold)).foregroundStyle(.white.opacity(0.92))
                 .lineLimit(1)
         }
     }

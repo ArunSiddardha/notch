@@ -73,7 +73,7 @@ final class TimersModule: NotchModule {
             .symbolRenderingMode(.palette).foregroundStyle(.white, NotchStyle.mint).help("Done")) }
         return AnyView(
             Text(NotchStyle.clock(Int(ceil(t.remaining(now)))))
-                .font(.system(size: 12, weight: .medium))
+                .font(.notch(12, .medium))
                 .monospacedDigit().minimumScaleFactor(0.75)
                 .foregroundStyle(t.state == .done ? NotchStyle.mint : .white)
                 .lineLimit(1)
@@ -339,11 +339,11 @@ private struct TimersChip: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.notch(12, .medium))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 28)
-                .background(Capsule().fill(Color.white.opacity(0.10)))
+                .background(NotchCut().fill(Color.white.opacity(0.10)))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Start a \(title) timer")
@@ -357,7 +357,7 @@ private struct TimersCircleButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.notch(12, .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 28, height: 28)
                 .background(Circle().fill(Color.white.opacity(0.12)))
@@ -377,16 +377,16 @@ private struct TimersRow: View {
             TimersRing(progress: item.progress(now), size: 30, line: 3, done: item.state == .done)
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.label.isEmpty ? "Timer" : item.label)
-                    .font(.system(size: 11.5))
+                    .font(.notch(11.5))
                     .foregroundStyle(NotchStyle.secondary)
                     .lineLimit(1)
                 if item.state == .done {
                     Text("Done")
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.notch(20, .semibold))
                         .foregroundStyle(NotchStyle.mint)
                 } else {
                     Text(NotchStyle.clock(Int(ceil(item.remaining(now)))))
-                        .font(.system(size: 22, weight: .semibold))
+                        .font(.notch(22, .semibold))
                         .monospacedDigit()
                         .foregroundStyle(item.state == .paused ? NotchStyle.secondary : .white)
                 }
@@ -411,7 +411,7 @@ private struct TimersCard: View {
                 let items = module.all
                 if items.isEmpty {
                     Text("No timers running")
-                        .font(.system(size: 13))
+                        .font(.notch(13))
                         .foregroundStyle(NotchStyle.secondary)
                 } else {
                     ForEach(items) { t in TimersRow(item: t, now: module.clockNow, module: module) }

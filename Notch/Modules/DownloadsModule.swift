@@ -66,7 +66,7 @@ final class DownloadsModule: NotchModule {
     var compactTrailing: AnyView? {
         if showingDone {
             return AnyView(Text("Done")
-                .font(.system(size: 13, weight: .medium))
+                .font(.notch(13, .medium))
                 .foregroundStyle(NotchStyle.mint).lineLimit(1))
         }
         guard let a = active.first else { return nil }
@@ -74,7 +74,7 @@ final class DownloadsModule: NotchModule {
         if let f = a.fraction { text = "\(Int((f * 100).rounded()))%" }
         else { text = DownloadsFormat.size(a.bytes) }
         return AnyView(Text(text)
-            .font(.system(size: 13, weight: .medium))
+            .font(.notch(13, .medium))
             .monospacedDigit().foregroundStyle(.white).lineLimit(1))
     }
 
@@ -324,7 +324,7 @@ private struct DownloadsRow: View {
                 DownloadsFileIcon(path: entry.url.path, size: 28, inProgressName: entry.inProgress ? entry.name : nil)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(entry.name)
-                        .font(.system(size: 12.5, weight: .medium))
+                        .font(.notch(12.5, .medium))
                         .foregroundStyle(.white)
                         .lineLimit(1).truncationMode(.middle)
                     if entry.inProgress, let f = entry.fraction {
@@ -365,7 +365,7 @@ private struct DownloadsCard: View {
                     Spacer()
                     Button { module.showAll() } label: {
                         Text("Show all")
-                            .font(.system(size: 11.5, weight: .medium))
+                            .font(.notch(11.5, .medium))
                             .foregroundStyle(NotchStyle.secondary)
                             .padding(.horizontal, 6)
                             .frame(minHeight: 28)
@@ -377,7 +377,7 @@ private struct DownloadsCard: View {
                 let rows = module.rows
                 if rows.isEmpty {
                     Text("No recent downloads")
-                        .font(.system(size: 13))
+                        .font(.notch(13))
                         .foregroundStyle(NotchStyle.secondary)
                 } else {
                     ForEach(rows) { e in DownloadsRow(entry: e, module: module) }

@@ -205,14 +205,14 @@ struct ImportSetupView: View {
         VStack(spacing: 14) {
             VStack(spacing: 6) {
                 Image(systemName: "square.and.arrow.down.on.square.fill")
-                    .font(.system(size: 22, weight: .semibold)).foregroundStyle(.black)
+                    .font(.notch(22, .semibold)).foregroundStyle(.black)
                     .frame(width: 52, height: 52)
                     .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(.white))
-                Text("Bring your setup").font(.system(size: 22, weight: .semibold)).foregroundStyle(.white)
+                Text("Bring your setup").font(.notch(22, .semibold)).foregroundStyle(.white)
                 Text(model.scanning ? "Looking for your other agents on this Mac…"
                      : model.foundAnything ? "I can use what your other agents already know, so you don't start from zero."
                      : "No other agents found. You can bring them in later from Settings.")
-                    .font(.system(size: 13.5)).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
+                    .font(.notch(13.5)).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
                     .frame(maxWidth: 420).fixedSize(horizontal: false, vertical: true)
             }
             if !model.scanning { claudeCard.frame(width: 440) }
@@ -244,27 +244,27 @@ struct ImportSetupView: View {
                 .frame(width: 440)
                 .fixedSize(horizontal: false, vertical: true)
                 Text("Nothing leaves this Mac. Keys go to your Keychain. Change any of this in Settings.")
-                    .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.45))
+                    .font(.notch(11.5)).foregroundStyle(.white.opacity(0.45))
             }
             if !model.summary.isEmpty {
                 HStack(alignment: .top, spacing: 8) {
                     DoneTick(size: 16)
                     Text(model.summary)
                 }
-                    .font(.system(size: 12.5, weight: .medium)).foregroundStyle(mint)
+                    .font(.notch(12.5, .medium)).foregroundStyle(mint)
                     .frame(maxWidth: 440).fixedSize(horizontal: false, vertical: true).transition(.opacity)
             }
             if !model.scanning && model.summary.isEmpty {
                 HStack(spacing: 10) {
                     Button(model.foundAnything ? "Not now" : "Next") { onSkip() }
-                        .buttonStyle(.plain).font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.55))
+                        .buttonStyle(.plain).font(.notch(13, .medium)).foregroundStyle(.white.opacity(0.55))
                     if model.foundAnything {
                         Button {
                             let s = withAnimation(.easeOut(duration: 0.2)) { model.apply() }
                             onDone(s)
                         } label: {
-                            Text(primary).font(.system(size: 14, weight: .semibold)).foregroundStyle(.black)
-                                .padding(.horizontal, 20).frame(height: 36).background(Capsule().fill(Color.white))
+                            Text(primary).font(.notch(14, .semibold)).foregroundStyle(.white)
+                                .padding(.horizontal, 20).frame(height: 36).notchPrimary()
                         }
                         .buttonStyle(PressableStyle()).keyboardShortcut(.defaultAction)
                     }
@@ -290,19 +290,19 @@ struct ImportSetupView: View {
                 .saturation(model.claudeSignedIn ? 1 : 0.7)
             VStack(alignment: .leading, spacing: 1) {
                 Text(model.claudeSignedIn ? "Claude is connected" : model.claudeInstalled ? "Sign in to Claude" : "Connect Claude")
-                    .font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white)
+                    .font(.notch(13.5, .semibold)).foregroundStyle(.white)
                 Text(model.claudeSignedIn ? "Answers use your own Claude plan."
                      : model.claudeInstalling ? "Finish in the Terminal window. This updates by itself."
                      : "Notch answers through your Claude plan. One click sets it up.")
-                    .font(.system(size: 11)).foregroundStyle(.white.opacity(0.55)).fixedSize(horizontal: false, vertical: true)
+                    .font(.notch(11)).foregroundStyle(.white.opacity(0.55)).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 6)
             if model.claudeInstalling && !model.claudeSignedIn {
                 ProgressView().controlSize(.small).tint(.white)
             } else if !model.claudeSignedIn {
                 Button { model.installClaude() } label: {
-                    Text(model.claudeInstalled ? "Sign in" : "Set up").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.black)
-                        .padding(.horizontal, 14).frame(height: 28).background(Capsule().fill(Color.white))
+                    Text(model.claudeInstalled ? "Sign in" : "Set up").font(.notch(12.5, .semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 14).frame(height: 28).notchPrimary()
                 }
                 .buttonStyle(PressableStyle())
             }
@@ -325,9 +325,9 @@ struct ImportSetupView: View {
     private func row(id: String, title: String, detail: String) -> some View {
         HStack(spacing: 10) {
             AgentIcon(id: id)
-            Text(title).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white)
+            Text(title).font(.notch(13.5, .semibold)).foregroundStyle(.white)
             Spacer()
-            Text(detail).font(.system(size: 12)).foregroundStyle(.white.opacity(0.55))
+            Text(detail).font(.notch(12)).foregroundStyle(.white.opacity(0.55))
         }
         .padding(.horizontal, 12).frame(height: 38)
     }
@@ -335,8 +335,8 @@ struct ImportSetupView: View {
     private func toggleRow(_ title: String, _ note: String, _ on: Binding<Bool>) -> some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
-                Text(note).font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
+                Text(title).font(.notch(13, .medium)).foregroundStyle(.white)
+                Text(note).font(.notch(11)).foregroundStyle(.white.opacity(0.5))
             }
             Spacer(minLength: 8)
             Toggle("", isOn: on).labelsHidden().toggleStyle(.switch).controlSize(.mini).tint(mint)
@@ -350,7 +350,7 @@ struct ImportSetupView: View {
                 Image(systemName: "key.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(.black)
                     .frame(width: 26, height: 26).background(Circle().fill(NotchStyle.amber))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("\(k.label) from \(k.source)").font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
+                    Text("\(k.label) from \(k.source)").font(.notch(13, .medium)).foregroundStyle(.white)
                     Text("\(k.masked) · for \(k.use)").font(.system(size: 11, design: .monospaced)).foregroundStyle(.white.opacity(0.5))
                 }
             }

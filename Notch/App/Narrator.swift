@@ -54,7 +54,7 @@ final class Narrator: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelega
     func speak(_ text: String) -> Line {
         let line = Line(text)
         // A developer test copy is silent: it must never talk over the user's real Notch.
-        if AppDelegate.devRun && ProcessInfo.processInfo.environment["NOTCH_VOICE_TEST"] == nil { return line }
+        if AppDelegate.hidden && ProcessInfo.processInfo.environment["NOTCH_VOICE_TEST"] == nil { return line }
         line.clip = Task { await Self.render(text) }        // render now, play in turn
         queue.append(line)
         pump()
@@ -65,7 +65,7 @@ final class Narrator: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelega
     @discardableResult
     func speakAndWaitForStart(_ text: String) async -> Line {
         let l = speak(text)
-        if AppDelegate.devRun && ProcessInfo.processInfo.environment["NOTCH_VOICE_TEST"] == nil { return l }
+        if AppDelegate.hidden && ProcessInfo.processInfo.environment["NOTCH_VOICE_TEST"] == nil { return l }
         if current === l && (player?.isPlaying == true || synth.isSpeaking) { return l }
         await withCheckedContinuation { c in startWaiters[ObjectIdentifier(l)] = c }
         return l

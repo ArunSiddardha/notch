@@ -454,13 +454,13 @@ private struct CodeSessionsCard: View {
                     NotchStyle.heading("terminal", "Claude Code")
                     Spacer()
                     if !needs.isEmpty {
-                        Text("\(needs.count) needs you").font(.system(size: 11, weight: .semibold)).foregroundStyle(.black)
-                            .padding(.horizontal, 7).padding(.vertical, 2).background(Capsule().fill(CodeSessionsModule.amber))
+                        Text("\(needs.count) needs you").font(.notch(11, .semibold)).foregroundStyle(.black)
+                            .padding(.horizontal, 7).padding(.vertical, 2).background(NotchCut().fill(CodeSessionsModule.amber))
                     }
                 }
                 if shown.isEmpty {
                     Text(done.isEmpty ? "No sessions running." : "All \(done.count) sessions are done.")
-                        .font(.system(size: 12.5)).foregroundStyle(NotchStyle.secondary)
+                        .font(.notch(12.5)).foregroundStyle(NotchStyle.secondary)
                 }
                 ForEach(shown) { s in row(s) }
                 let extra = (needs.count + working.count) - shown.count
@@ -468,7 +468,7 @@ private struct CodeSessionsCard: View {
                             done.isEmpty ? nil : "\(done.count) done",
                             bg.isEmpty ? nil : "\(bg.count) in background" + Self.seats(bg)].compactMap { $0 }
                 if !foot.isEmpty {
-                    Text(foot.joined(separator: " · ")).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.42)).padding(.leading, 8)
+                    Text(foot.joined(separator: " · ")).font(.notch(11.5)).foregroundStyle(.white.opacity(0.42)).padding(.leading, 8)
                 }
             }
         }
@@ -489,15 +489,15 @@ private struct CodeSessionsCard: View {
                 }
                 .frame(width: 18)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(s.title).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                    Text(s.title).font(.notch(13.5, .semibold)).foregroundStyle(.white).lineLimit(1)
                     Text(needs ? "\(s.project) · \(CodeSessionsModule.ago(s.lastActivity))" : "\(s.project) · working · \(CodeSessionsModule.ago(s.lastActivity))")
-                        .font(.system(size: 11.5)).foregroundStyle(NotchStyle.secondary).lineLimit(1)
+                        .font(.notch(11.5)).foregroundStyle(NotchStyle.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 if needs {
-                    Text("Open").font(.system(size: 11.5, weight: .semibold)).foregroundStyle(CodeSessionsModule.amber)
+                    Text("Open").font(.notch(11.5, .semibold)).foregroundStyle(CodeSessionsModule.amber)
                         .padding(.horizontal, 9).padding(.vertical, 3)
-                        .background(Capsule().fill(CodeSessionsModule.amber.opacity(0.14)))
+                        .background(NotchCut().fill(CodeSessionsModule.amber.opacity(0.14)))
                 }
             }
             .padding(.vertical, needs ? 7 : 2).padding(.horizontal, 8)

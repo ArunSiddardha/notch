@@ -21,7 +21,7 @@ final class ShelfModule: NotchModule {
     var compactLeading: AnyView? {
         guard recentlyAdded > 0 else { return nil }
         return AnyView(Image(systemName: "tray.and.arrow.down.fill")
-            .font(.system(size: 12, weight: .semibold))
+            .font(.notch(12, .semibold))
             .foregroundStyle(.white))
     }
     var compactTrailing: AnyView? {
@@ -160,7 +160,7 @@ private struct ShelfItem: View {
                 .resizable()
                 .frame(width: 34, height: 34)
             Text(url.lastPathComponent)
-                .font(.system(size: 10))
+                .font(.notch(10))
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -174,7 +174,7 @@ private struct ShelfItem: View {
             if hover {
                 Button(action: onRemove) {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 13))
+                        .font(.notch(13))
                         .foregroundStyle(.white.opacity(0.85), Color.black.opacity(0.6))
                 }
                 .buttonStyle(ShelfPressStyle())
@@ -213,31 +213,31 @@ private struct ShelfCard: View {
                         Button { ModuleCenter.shared.onAskAboutFiles?(module.files) } label: {
                             HStack(spacing: 4) {
                                 Image(systemName: "text.bubble").font(.system(size: 10, weight: .semibold))
-                                Text("Ask").font(.system(size: 11, weight: .semibold))
+                                Text("Ask").font(.notch(11, .semibold))
                             }
                             .foregroundStyle(.white)
                             .padding(.horizontal, 9)
                             .padding(.vertical, 4)
-                            .background(Capsule().fill(Color.white.opacity(0.14)))
+                            .background(NotchCut().fill(Color.white.opacity(0.14)))
                         }
                         .buttonStyle(ShelfPressStyle())
                         .help("Ask about these files")
                         Button { airDrop() } label: {
                             Image(systemName: "square.and.arrow.up")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.notch(11, .semibold))
                                 .foregroundStyle(NotchStyle.secondary)
                         }
                         .buttonStyle(ShelfPressStyle())
                         .help("AirDrop")
                         Button("Clear") { withAnimation(NotchStyle.spring) { module.clear() } }
                             .buttonStyle(ShelfPressStyle())
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.notch(11, .medium))
                             .foregroundStyle(NotchStyle.mint)
                     }
                 }
                 if module.files.isEmpty {
                     Text("Drop files on the notch to keep them here")
-                        .font(.system(size: 12))
+                        .font(.notch(12))
                         .foregroundStyle(NotchStyle.secondary)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 } else {

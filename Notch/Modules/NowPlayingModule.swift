@@ -662,11 +662,11 @@ private struct NowPlayingPill: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 11.5, weight: .semibold))
+                .font(.notch(11.5, .semibold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 28)
-                .background(Capsule().fill(Color.white.opacity(0.14)))
+                .background(NotchCut().fill(Color.white.opacity(0.14)))
         }
         .buttonStyle(NowPlayingPressStyle())
     }
@@ -699,11 +699,11 @@ private struct NowPlayingCard: View {
                 NowPlayingArtwork(image: module.lastArtwork, size: 44, radius: 10).opacity(0.6)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Not playing")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.notch(13, .semibold))
                         .foregroundStyle(.white)
                     Text(module.lastTitle.isEmpty ? "Start something to see it here"
                          : "Last: \(module.lastTitle)" + (module.lastArtist.isEmpty ? "" : ", \(module.lastArtist)"))
-                        .font(.system(size: 11.5))
+                        .font(.notch(11.5))
                         .foregroundStyle(NotchStyle.secondary)
                         .lineLimit(2)
                 }
@@ -726,11 +726,11 @@ private struct NowPlayingCard: View {
                     .shadow(color: (module.artTint ?? .black).opacity(0.5), radius: 10, y: 4)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(module.trackTitle)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.notch(14, .semibold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
                     Text(module.artist)
-                        .font(.system(size: 11.5))
+                        .font(.notch(11.5))
                         .foregroundStyle(NotchStyle.secondary)
                         .lineLimit(1)
                 }
@@ -745,7 +745,7 @@ private struct NowPlayingCard: View {
                     }
                     Button { module.playPause() } label: {
                         Image(systemName: module.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: 20)).frame(width: 36, height: 28)
+                            .font(.notch(20)).frame(width: 36, height: 28)
                     }
                     Button { module.next() } label: {
                         Image(systemName: "forward.fill").font(.system(size: 15)).frame(width: 32, height: 28)
@@ -763,7 +763,7 @@ private struct NowPlayingCard: View {
             if module.showHint {
                 HStack(alignment: .top, spacing: 6) {
                     Text("For controls, turn on Allow JavaScript from Apple Events in the browser's developer menu.")
-                        .font(.system(size: 10.5))
+                        .font(.notch(10.5))
                         .foregroundStyle(NotchStyle.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)

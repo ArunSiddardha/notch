@@ -137,7 +137,7 @@ final class VolumeModule: NotchModule {
         case .device(let n): name = Self.deviceSymbol(n)
         }
         return AnyView(Image(systemName: name)
-            .font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+            .font(.notch(14, .semibold)).foregroundStyle(.white)
             .frame(width: 22))
     }
 

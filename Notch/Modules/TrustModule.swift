@@ -118,7 +118,7 @@ private struct TrustCard: View {
                         NotchStyle.heading("checkmark.shield", "What Notch is doing")
                         Spacer()
                         Button(expanded ? "Less" : "More") { withAnimation(NotchStyle.spring) { expanded.toggle() } }
-                            .buttonStyle(.plain).font(.system(size: 11, weight: .semibold)).foregroundStyle(NotchStyle.secondary)
+                            .buttonStyle(.plain).font(.notch(11, .semibold)).foregroundStyle(NotchStyle.secondary)
                     }
                     row(s.looking == nil ? "eye.slash" : "eye", s.looking.map { "Looking at \($0) now" } ?? "Not looking at your screen",
                         tint: s.looking == nil ? NotchStyle.mint : amber)
@@ -130,8 +130,8 @@ private struct TrustCard: View {
                         row("leaf", s.learning ? "Learning from finished chats (shown on its card)" : "Not learning from chats", tint: NotchStyle.mint)
                         if !s.allowedApps.isEmpty {
                             Button { Privacy.forgetAllowedApps(); module.objectWillChange.send() } label: {
-                                Text("Ask me again for every app").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
-                                    .padding(.horizontal, 11).frame(height: 24).background(Capsule().fill(Color.white.opacity(0.1)))
+                                Text("Ask me again for every app").font(.notch(12, .semibold)).foregroundStyle(.white.opacity(0.9))
+                                    .padding(.horizontal, 11).frame(height: 24).background(NotchCut().fill(Color.white.opacity(0.1)))
                             }.buttonStyle(.plain)
                         }
                     }
@@ -143,7 +143,7 @@ private struct TrustCard: View {
     private func row(_ symbol: String, _ text: String, tint: Color) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: symbol).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(tint).frame(width: 14).padding(.top, 1.5)
-            Text(text).font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.86)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(.notch(12.5)).foregroundStyle(.white.opacity(0.86)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

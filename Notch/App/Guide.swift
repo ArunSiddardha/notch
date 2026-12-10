@@ -91,11 +91,11 @@ struct GuideBar: View {
     var body: some View {
         HStack(spacing: 12) {
             Text("\(model.index)")
-                .font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                .font(.notch(13, .bold)).foregroundStyle(.white)
                 .frame(width: 26, height: 26)
                 .background(Circle().fill(NotchStyle.mint))
             Text(model.instruction)
-                .font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
+                .font(.notch(14, .medium)).foregroundStyle(.white)
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentTransition(.opacity)
@@ -109,9 +109,9 @@ struct GuideBar: View {
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
         .background(
-            Capsule().fill(.ultraThinMaterial).environment(\.colorScheme, .dark)
-                .overlay(Capsule().fill(Color.black.opacity(0.6)))
-                .overlay(Capsule().stroke(Color.white.opacity(0.14)))
+            NotchCut().fill(.ultraThinMaterial).environment(\.colorScheme, .dark)
+                .overlay(NotchCut().fill(Color.black.opacity(0.6)))
+                .overlay(NotchCut().stroke(Color.white.opacity(0.14)))
         )
         .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
         .padding(4)

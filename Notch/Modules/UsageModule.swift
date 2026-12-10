@@ -162,7 +162,7 @@ private struct UsageCard: View {
                 let t = log.totals
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(TokenUsage.k(t.total)).font(NotchStyle.number(24)).foregroundStyle(.white)
-                    Text("tokens · \(log.today.count) task\(log.today.count == 1 ? "" : "s")").font(.system(size: 12)).foregroundStyle(NotchStyle.secondary)
+                    Text("tokens · \(log.today.count) task\(log.today.count == 1 ? "" : "s")").font(.notch(12)).foregroundStyle(NotchStyle.secondary)
                 }
                 // how much came free from the cache: the bigger the mint part, the cheaper each answer
                 GeometryReader { g in
@@ -173,7 +173,7 @@ private struct UsageCard: View {
                 }
                 .frame(height: 5)
                 Text("\(Int((t.cachedShare * 100).rounded()))% read from cache · \(TokenUsage.k(t.output)) written" + (t.cost > 0 ? " · ≈" + TokenUsage.money(t.cost) : ""))
-                    .font(.system(size: 11.5)).foregroundStyle(NotchStyle.secondary)
+                    .font(.notch(11.5)).foregroundStyle(NotchStyle.secondary)
                 if let a = log.average("answer") {
                     row("Per answer", a)
                 }
@@ -183,7 +183,7 @@ private struct UsageCard: View {
                 let instant = log.today.filter { $0.kind == "instant" }.count
                 if instant > 0 {
                     HStack {
-                        Text("Instant (on this Mac)").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
+                        Text("Instant (on this Mac)").font(.notch(12.5, .semibold)).foregroundStyle(.white.opacity(0.9))
                         Spacer()
                         Text("\(instant) ask\(instant == 1 ? "" : "s") · 0 tokens").font(NotchStyle.number(12, .medium)).foregroundStyle(NotchStyle.mint)
                     }
@@ -193,14 +193,14 @@ private struct UsageCard: View {
                 }
                 if let heavy = log.today.max(by: { $0.usage.total < $1.usage.total }), log.today.count > 1 {
                     Text("Heaviest: \(heavy.title) · \(TokenUsage.k(heavy.usage.total))")
-                        .font(.system(size: 11.5)).foregroundStyle(NotchStyle.secondary).lineLimit(1)
+                        .font(.notch(11.5)).foregroundStyle(NotchStyle.secondary).lineLimit(1)
                 }
             }
         }
     }
     private func row(_ label: String, _ u: TokenUsage) -> some View {
         HStack {
-            Text(label).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
+            Text(label).font(.notch(12.5, .semibold)).foregroundStyle(.white.opacity(0.9))
             Spacer()
             Text("\(TokenUsage.k(u.total)) · \(Int(u.seconds.rounded())) s" + (u.cost > 0 ? String(format: " · ≈$%.3f", u.cost) : ""))
                 .font(NotchStyle.number(12, .medium)).foregroundStyle(.white.opacity(0.75))

@@ -44,7 +44,7 @@ struct NotchMomentsSettings: View {
                 }
             }
             Text("Off means the notch says only \u{201C}New message\u{201D} for that app. Password managers are never shown.")
-                .font(.system(size: 11)).foregroundStyle(.secondary)
+                .font(.notch(11)).foregroundStyle(.secondary)
         }
         Toggle("Charging, battery and headphones", isOn: $live)
         Toggle("Meetings: Join 2 minutes before", isOn: $meetings)
