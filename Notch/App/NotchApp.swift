@@ -94,7 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                   DictationModule(), VolumeModule(), PlacesModule(), RoutinesModule(agents: agents), CodeSessionsModule(announce: { _ in })   /* silent: sessions show quietly in the notch and Home, never spoken */, UsageModule(), AwaySummaryModule(), TeleprompterModule(), MirrorModule(), LiveActivitiesModule(), NotificationsModule(), ClaudeApprovalsModule(), RecapModule(), ActionLogModule(), TrustModule(looking: { [weak self] in self?.agent.lookingAt }), GrowthModule(), ShortcutsModule(), ReviewModule(), LessonsModule(replay: { [weak self] l, els in
                     guard let self, let scr = NSScreen.main else { return }
                     self.agent.announce("Replaying: \(l.title)")
-                    _ = self.overlay.show(spec: ["elements": els], mapping: ScreenMapping(displayFrame: scr.frame, shotWidth: l.shotWidth, shotHeight: l.shotHeight))
+                    _ = self.overlay.show(spec: ["elements": els], mapping: ScreenMapping(displayFrame: scr.notchFrame, shotWidth: l.shotWidth, shotHeight: l.shotHeight))
                   })] as [any NotchModule] {
             ModuleCenter.shared.register(m)
         }
@@ -1143,7 +1143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if ProcessInfo.processInfo.environment["NOTCH_SHOWCASE"] == "1" {
             // A one-minute tour of Notch's visuals on the real screen (keeps running as normal afterwards).
-            let scr = NSScreen.screens[0].frame
+            let scr = NSScreen.screens[0].notchFrame
             let m = ScreenMapping(displayFrame: scr, shotWidth: scr.width, shotHeight: scr.height)
             let x = scr.width - 800, y: CGFloat = 150
             let scenes: [(Double, JSON)] = [
@@ -1389,8 +1389,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Dev hook: NOTCH_DEMO_UI=1 draws a sample overlay (no API call).
         if ProcessInfo.processInfo.environment["NOTCH_DEMO_UI"] == "1", let screen = NSScreen.main {
-            let mapping = ScreenMapping(displayFrame: screen.frame, shotWidth: 1280,
-                                        shotHeight: 1280 * screen.frame.height / screen.frame.width)
+            let mapping = ScreenMapping(displayFrame: screen.notchFrame, shotWidth: 1280,
+                                        shotHeight: 1280 * screen.notchFrame.height / screen.notchFrame.width)
             _ = overlay.show(spec: [
                 "elements": [
                     ["type": "highlight", "x": 20, "y": 6, "width": 60, "height": 26, "title": "Apple menu"],

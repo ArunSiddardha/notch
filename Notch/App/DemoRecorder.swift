@@ -24,13 +24,24 @@ final class DemoRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegate 
                 try? await Task.sleep(nanoseconds: 500_000_000)
                 content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
             }
-            guard let display = content.displays.first else { print("REC no display"); return }
-            let scale = NSScreen.screens.first(where: {
+            // Demo screen mode (NOTCH_DEMO_SCREEN=1512x982): film the display the demo rectangle sits on.
+            let demoID: CGDirectDisplayID? = await MainActor.run { DemoScreen.size == nil ? nil : DemoScreen.screen.flatMap(DemoScreen.displayID(of:)) }
+            guard let display = content.displays.first(where: { demoID != nil && $0.displayID == demoID }) ?? content.displays.first
+            else { print("REC no display"); return }
+            let ns = await MainActor.run { NSScreen.screens.first(where: {
                 ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == display.displayID
-            })?.backingScaleFactor ?? 2
+            }) }
+            let scale = ns?.backingScaleFactor ?? 2
             let cfg = SCStreamConfiguration()
             cfg.width = Int(CGFloat(display.width) * scale)
             cfg.height = Int(CGFloat(display.height) * scale)
+            // ... and only the demo rectangle (a MacBook-sized screen at the top centre), at full pixel density.
+            if let ns, let demo = await MainActor.run(body: { ns.isDemoScreen ? DemoScreen.sourceRect(in: ns.frame) : nil }) {
+                cfg.sourceRect = demo
+                cfg.width = Int((demo.width * scale).rounded())
+                cfg.height = Int((demo.height * scale).rounded())
+                print("REC demo screen \(Int(demo.width))x\(Int(demo.height)) pt at \(Int(demo.minX)),\(Int(demo.minY))")
+            }
             cfg.minimumFrameInterval = CMTime(value: 1, timescale: 60)
             cfg.showsCursor = true
             cfg.capturesAudio = true

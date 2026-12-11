@@ -77,17 +77,25 @@ enum CompanionScreenCaptureUtility {
             // Use NSScreen.frame (AppKit coordinates, bottom-left origin) so
             // displayFrame is in the same coordinate system as NSEvent.mouseLocation
             // and the overlay window's screenFrame in BlueCursorView.
-            let displayFrame = nsScreenByDisplayID[display.displayID]?.frame
+            let realFrame = nsScreenByDisplayID[display.displayID]?.frame
                 ?? CGRect(x: display.frame.origin.x, y: display.frame.origin.y,
                           width: CGFloat(display.width), height: CGFloat(display.height))
-            let isCursorScreen = displayFrame.contains(mouseLocation)
+            let isCursorScreen = realFrame.contains(mouseLocation)
 
             let filter = SCContentFilter(display: display, excludingWindows: ownAppWindows)
 
             let configuration = SCStreamConfiguration()
+            // Notch change: in demo screen mode (NOTCH_DEMO_SCREEN) "the screen" is the MacBook-sized demo
+            // rectangle, so the model sees only it and every mark it places lands inside it.
+            var displayFrame = realFrame
+            if let ns = nsScreenByDisplayID[display.displayID], ns.isDemoScreen {
+                displayFrame = ns.notchFrame
+                configuration.sourceRect = DemoScreen.sourceRect(in: realFrame)
+            }
             let maxDimension = 1600
-            let aspectRatio = CGFloat(display.width) / CGFloat(display.height)
-            if display.width >= display.height {
+            let demo = displayFrame != realFrame
+            let aspectRatio = demo ? displayFrame.width / displayFrame.height : CGFloat(display.width) / CGFloat(display.height)
+            if demo ? displayFrame.width >= displayFrame.height : display.width >= display.height {
                 configuration.width = maxDimension
                 configuration.height = Int(CGFloat(maxDimension) / aspectRatio)
             } else {

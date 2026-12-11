@@ -158,7 +158,7 @@ final class OverlayController {
     private var lastPhase: Agent.Phase = .idle
 
     init() {
-        let p = OverlayPanel(contentRect: NSScreen.main?.frame ?? .zero,
+        let p = OverlayPanel(contentRect: NSScreen.main?.notchFrame ?? .zero,
                              styleMask: [.borderless, .nonactivatingPanel],
                              backing: .buffered, defer: false)
         p.isOpaque = false
@@ -170,7 +170,7 @@ final class OverlayController {
         p.contentView = FirstClickHostingView(rootView: OverlayView(model: model))
         panel = p
         if AppDelegate.hidden && ProcessInfo.processInfo.environment["NOTCH_GLOW_BENCH"] == nil { p.alphaValue = 0 }              // test copies draw nothing on the user's screen
-        moveToScreen(NSScreen.main?.frame ?? .zero)
+        moveToScreen(NSScreen.main?.notchFrame ?? .zero)
         p.orderFrontRegardless()
 
         setTick(fast: false)
@@ -380,7 +380,7 @@ final class OverlayController {
 
     /// Put a saved note back on screen (pinned, top right).
     func showSticky(title: String, body: String, items: [String]) {
-        if let s = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) { moveToScreen(s.frame) }
+        if let s = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) { moveToScreen(s.notchFrame) }
         let lines = items.isEmpty ? max(1, Int(ceil(Double(body.count) / 25.0))) : items.reduce(0) { $0 + max(1, Int(ceil(Double($1.count + 3) / 25.0))) }
         let h = min(520, CGFloat(title.isEmpty ? 0 : 34) + CGFloat(lines) * 24 + CGFloat(items.count) * 4 + 44)
         var el = OverlayElement(kind: .sticky, rect: CGRect(x: model.canvas.width - 300, y: 60, width: 260, height: h), title: title, body: body, items: items)
@@ -726,8 +726,8 @@ final class OverlayController {
         case .following:
             if model.elements.isEmpty,
                let s = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }),
-               s.frame != panel?.frame {
-                moveToScreen(s.frame)
+               s.notchFrame != panel?.frame {
+                moveToScreen(s.notchFrame)
             }
             let target = mouseInPanel + CGPoint(x: 16, y: 18)
             let d = target - model.buddyPos

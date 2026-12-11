@@ -28,6 +28,7 @@ END = 5.5
 W, H = 3840, 2160
 
 cfg = json.load(open(sys.argv[1]))
+END = cfg.get("end", END)
 OUT = sys.argv[2] if len(sys.argv) > 2 else f"{P}/edit/notch-demo-v3.mp4"
 SEGS = cfg["segments"]
 SRC = cfg["sources"]

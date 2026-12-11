@@ -33,7 +33,7 @@ final class JobCards {
         host.frame.size = host.fittingSize
         panel.contentView = host
         let h = host.fittingSize.height
-        let f = screen.frame
+        let f = screen.notchFrame
         var top = f.maxY - (screen.safeAreaInsets.top > 0 ? screen.safeAreaInsets.top : 24) - 10
         if let b = islandBottom?() { top = min(top, b - 12) }          // never under an open answer card
         panel.setFrame(NSRect(x: f.midX - 180, y: top - h, width: 360, height: h), display: true)

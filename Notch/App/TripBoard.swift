@@ -38,7 +38,7 @@ final class TripBoard {
             panel = p
         }
         guard let panel else { return }
-        let f = screen.frame
+        let f = screen.notchFrame
         // under the notch and below the answer card that hangs from it
         if layout.compact {
             let top = min(220, f.height * 0.2), w: CGFloat = 430

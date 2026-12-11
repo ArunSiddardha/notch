@@ -244,7 +244,7 @@ final class DrawController {
         guard !isActive else { return }
         isActive = true
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main!
-        frame = screen.frame
+        frame = screen.notchFrame
         completion = done
         let w = DrawWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
         w.isOpaque = false

@@ -98,7 +98,7 @@ final class WebGuide {
     var isOpen: Bool { window?.isVisible == true && web != nil }
 
     /// The display Notch draws on (the one with the notch).
-    private var display: CGRect { (NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main)?.frame ?? CGRect(x: 0, y: 0, width: 1512, height: 982) }
+    private var display: CGRect { (NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main)?.notchFrame ?? CGRect(x: 0, y: 0, width: 1512, height: 982) }
 
     /// Where the window goes, in points from the display's top-left: under the notch and its answer card,
     /// leaving room on the right for the trip timetable.
@@ -522,7 +522,7 @@ final class WebGuide {
             let (c, z) = frame(trip, panel: 470)
             url += "@\(Self.fmt(c)),\(max(z, 14))z"
         }
-        if places?.isPlan == true { TripBoard.shared.setCompact(true) }
+        if places?.isPlan == true || TripBoard.shared.isVisible { TripBoard.shared.setCompact(true) }   // never let Maps cover a wide board
         guard await go(url, extra: 3.0) else { return "Couldn't open Google Maps." }
         lastSearch = (q, url)
         showingSearch = true
@@ -583,8 +583,8 @@ final class WebGuide {
         guard let overlay else { return }
         overlay.clear()
         guard !els.isEmpty, let screen = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main else { return }
-        let m = ScreenMapping(displayFrame: screen.frame, pointsPerPixelX: 1, pointsPerPixelY: 1, offset: .zero)
-        _ = overlay.show(spec: ["elements": Self.untangle(els, width: screen.frame.width)], mapping: m)
+        let m = ScreenMapping(displayFrame: screen.notchFrame, pointsPerPixelX: 1, pointsPerPixelY: 1, offset: .zero)
+        _ = overlay.show(spec: ["elements": Self.untangle(els, width: screen.notchFrame.width)], mapping: m)
     }
 
     /// Ring labels never sit on each other or on another ring: each ring's title becomes its own label,

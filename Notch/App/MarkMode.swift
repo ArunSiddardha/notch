@@ -198,7 +198,7 @@ final class MarkController {
         guard !isActive else { return }
         isActive = true
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main!
-        frame = screen.frame
+        frame = screen.notchFrame
         completion = done
 
         let w = MarkWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
@@ -242,7 +242,7 @@ final class MarkController {
     func beginPassive() {
         guard passive == nil, !isActive else { return }
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main!
-        let p = PassiveMarkPanel(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        let p = PassiveMarkPanel(contentRect: screen.notchFrame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.isOpaque = false
         p.backgroundColor = .clear
         p.hasShadow = false
@@ -250,11 +250,11 @@ final class MarkController {
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         p.ignoresMouseEvents = false          // take the mouse even where it's transparent
         p.acceptsMouseMovedEvents = true
-        let c = MarkCanvas(frame: CGRect(origin: .zero, size: screen.frame.size))
+        let c = MarkCanvas(frame: CGRect(origin: .zero, size: screen.notchFrame.size))
         c.quiet = true
         p.contentView = c
         p.orderFrontRegardless()
-        passive = (p, c, screen.frame)
+        passive = (p, c, screen.notchFrame)
     }
 
     /// Ends drawing-while-talking. Returns the area to share (if something was drawn).

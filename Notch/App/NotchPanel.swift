@@ -168,7 +168,7 @@ final class NotchController {
     static var canvas: CGSize {
         guard largeMode else { return CGSize(width: 700, height: 600) }
         let s = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main ?? NSScreen.screens[0]
-        return CGSize(width: 960, height: max(600, min(1000, (s.frame.height * 0.86).rounded())))
+        return CGSize(width: 960, height: max(600, min(1000, (s.notchFrame.height * 0.86).rounded())))
     }
     /// Switch between the normal and the large open notch.
     func setLarge(_ on: Bool) {
@@ -250,7 +250,7 @@ final class NotchController {
     }
 
     private func place() {
-        let s = screen.frame
+        let s = screen.notchFrame
         let c = Self.canvas
         window.setFrame(CGRect(x: s.midX - c.width / 2, y: s.maxY - c.height, width: c.width, height: c.height),
                         display: true)
@@ -533,7 +533,7 @@ final class NotchController {
 
     // MARK: Stay out of the way
 
-    private var hasNotch: Bool { screen.safeAreaInsets.top > 0 }
+    private var hasNotch: Bool { screen.safeAreaInsets.top > 0 || ProcessInfo.processInfo.environment["NOTCH_FAKE_NOTCH"] != nil }
     private var fullScreenNow = false
     private var hiddenNow = false
 

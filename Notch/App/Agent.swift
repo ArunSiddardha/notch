@@ -545,7 +545,7 @@ final class Agent: ObservableObject {
         if let testImage = ProcessInfo.processInfo.environment["NOTCH_TEST_IMAGE"],
            let data = FileManager.default.contents(atPath: testImage),
            let rep = NSBitmapImageRep(data: data), let screen = NSScreen.main {
-            let m = ScreenMapping(displayFrame: screen.frame,
+            let m = ScreenMapping(displayFrame: screen.notchFrame,
                                   shotWidth: CGFloat(rep.pixelsWide), shotHeight: CGFloat(rep.pixelsHigh))
             return ([["type": "image", "source": ["type": "base64", "media_type": "image/png",
                                                   "data": data.base64EncodedString()]],
