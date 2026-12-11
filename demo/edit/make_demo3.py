@@ -71,7 +71,7 @@ os.makedirs(TMP, exist_ok=True)
 # pass 1: each segment on its own (one 4K decode at a time), camera applied, to a 1080p intermediate
 for k, sg in enumerate(SEGS):
     out_k = f"{TMP}/seg{k:02d}.mov"
-    sig = json.dumps(sg, sort_keys=True)
+    sig = json.dumps(dict(sg, _file=SRC[sg["src"]]), sort_keys=True)  # source file is part of the cache key
     if os.path.exists(out_k) and os.path.exists(out_k + ".json") and open(out_k + ".json").read() == sig:
         continue
     d = sg["e"] - sg["s"]
