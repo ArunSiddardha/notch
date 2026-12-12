@@ -22,6 +22,7 @@ Voice or text. 2D and 3D explanations. Mac actions only after you say yes. Open 
   <a href="#quickstart">Quickstart</a> ·
   <a href="USE_CASES.md">Use cases</a> ·
   <a href="#what-it-does">What it does</a> ·
+  <a href="#see-it-work">Demos</a> ·
   <a href="#how-it-works">Architecture</a> ·
   <a href="#notch-vs-heyclicky">vs HeyClicky</a> ·
   <a href="#it-grows-with-you">Grows with you</a> ·
@@ -34,6 +35,16 @@ Voice or text. 2D and 3D explanations. Mac actions only after you say yes. Open 
 
 <p align="center"><img src="assets/hero-3d.png" width="900" alt="Notch explanations replayed: a 3D heart, lungs, a jet engine cutaway and a watch movement, each with labels and spoken steps" /></p>
 <p align="center"><sub>Ask "how does a jet engine work?" and Notch builds it, labels it and talks you through it, step by step. Every explanation is saved and can be replayed.</sub></p>
+
+## See it work
+
+Real recordings of the app, with sound. Click a demo to play the full clip. The questions are in my voice, made with an AI voice clone.
+
+<table>
+<tr><td width="50%" valign="top"><a href="https://github.com/ArunSiddardha/notch/raw/main/assets/demos/kyoto.mp4"><img src="assets/demos/kyoto.gif" width="100%" alt="Plan a trip" /></a><br/><b>Plan a trip</b><br/><sub>"Plan two days in Kyoto." It routes the stops on real Google Maps, then builds Kiyomizu-dera's wooden stage in 3D.</sub></td><td width="50%" valign="top"><a href="https://github.com/ArunSiddardha/notch/raw/main/assets/demos/bikes.mp4"><img src="assets/demos/bikes.gif" width="100%" alt="Search for you" /></a><br/><b>Search for you</b><br/><sub>"Find me a bike rental near Gion." It searches Maps, rings the best two and picks one.</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="https://github.com/ArunSiddardha/notch/raw/main/assets/demos/jet.mp4"><img src="assets/demos/jet.gif" width="100%" alt="Explain by building" /></a><br/><b>Explain by building</b><br/><sub>"How does a jet engine work?" It builds the engine in 3D, labels it and follows the air through.</sub></td><td width="50%" valign="top"><a href="https://github.com/ArunSiddardha/notch/raw/main/assets/demos/landing.mp4"><img src="assets/demos/landing.gif" width="100%" alt="Work in the background" /></a><br/><b>Work in the background</b><br/><sub>"Build a landing page for my bakery." It runs in the background and drops a card from the notch when done.</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="https://github.com/ArunSiddardha/notch/raw/main/assets/demos/error.mp4"><img src="assets/demos/error.gif" width="100%" alt="Read your screen" /></a><br/><b>Read your screen</b><br/><sub>"What does this error mean?" It highlights the exact line and says what is undefined.</sub></td><td width="50%" valign="top"><a href="https://github.com/ArunSiddardha/notch/raw/main/assets/demos/photo.mp4"><img src="assets/demos/photo.gif" width="100%" alt="Guide you in any app" /></a><br/><b>Guide you in any app</b><br/><sub>"Make this photo warmer and brighter." It points at each slider and says how far to drag it.</sub></td></tr>
+</table>
 
 ## Quickstart
 
