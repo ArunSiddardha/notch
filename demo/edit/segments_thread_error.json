@@ -2,14 +2,14 @@
  "music_gain": 0.07,
  "end": 3.0,
  "sources": {
-  "k": "lap-error.mp4"
+  "k": "lap2-error.mp4"
  },
  "segments": [
   {
    "src": "k",
    "overlays": [],
-   "s": 4.8,
-   "e": 8.8,
+   "s": 4.6,
+   "e": 8.3,
    "cam": [
     [
      0,
@@ -22,8 +22,8 @@
   {
    "src": "k",
    "overlays": [],
-   "s": 14.9,
-   "e": 35.5,
+   "s": 12.2,
+   "e": 35.0,
    "cam": [
     [
      0,

@@ -1584,14 +1584,16 @@ struct CaptionBar: View {
         let after = ns.substring(from: safe.location + safe.length)
         (Text(before).foregroundColor(.white)
          + Text(current).foregroundColor(NotchStyle.brandLight)          // brand blue, never yellow
-         + Text(after).foregroundColor(.white.opacity(0.55)))
-            .font(.notch(21, .semibold))
+         + Text(after).foregroundColor(.white.opacity(0.88)))
+            .font(.notch(22, .bold))
             .multilineTextAlignment(.center)
             .lineSpacing(3)
             .padding(.horizontal, 20).padding(.vertical, 11)
             .frame(maxWidth: 860)
-            .background(NotchCut(radius: 18).fill(Color.black.opacity(0.74)))
-            .notchRim(NotchCut(radius: 18))
+            // no box: a soft dark halo keeps the words readable on white pages, maps and photos
+            .shadow(color: .black.opacity(1.0), radius: 1, y: 1)
+            .shadow(color: .black.opacity(0.9), radius: 3)
+            .shadow(color: .black.opacity(0.55), radius: 10)
             .fixedSize(horizontal: false, vertical: true)
             .allowsHitTesting(false)
     }
