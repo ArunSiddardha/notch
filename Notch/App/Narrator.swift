@@ -51,7 +51,9 @@ final class Narrator: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelega
     }
 
     @discardableResult
-    func speak(_ text: String) -> Line {
+    func speak(_ raw: String) -> Line {
+        // code marks are for the eye: a voice reads `x` as "backtick x", so drop them before speaking
+        let text = raw.replacingOccurrences(of: "`", with: "")
         let line = Line(text)
         // A developer test copy is silent: it must never talk over the user's real Notch.
         if AppDelegate.hidden && ProcessInfo.processInfo.environment["NOTCH_VOICE_TEST"] == nil { return line }

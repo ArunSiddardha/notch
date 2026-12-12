@@ -292,8 +292,9 @@ final class NotchController {
             // at rest a running activity stays inside the hardware notch; its glyphs slide out either side only on hover
             let hw = NotchMetrics.hardware
             return hovering ? CGSize(width: hw.width + 2 * Self.wing, height: hw.height) : hw
-        case .listening: return CGSize(width: 420, height: 42)
-        case .thinking: return CGSize(width: 440, height: 42)
+        // on a notched screen the text row sits below the camera, so the notch never hides what you said
+        case .listening: return CGSize(width: 420, height: 42 + NotchMetrics.cameraInset)
+        case .thinking: return CGSize(width: 440, height: 42 + NotchMetrics.cameraInset)
         case .peek: return CGSize(width: 480, height: 104)
         case .expanded: return largeMode ? CGSize(width: 900, height: canvas.height - 20) : CGSize(width: 640, height: 480)
         case .ask: return CGSize(width: 460, height: 132)
@@ -778,7 +779,7 @@ struct NotchView: View {
                 ToneSymbol(tone: .listening)
             }
             .padding(.leading, 20).padding(.trailing, 16)
-            .frame(maxHeight: .infinity)
+            .frame(height: 42).frame(maxHeight: .infinity, alignment: .bottom)
             .transition(Self.swap)
         case .thinking:
             let tone: IslandTone = agent.phase == .acting ? .acting
@@ -819,7 +820,7 @@ struct NotchView: View {
                 .help(agent.readingMode ? "Stop reading with me (⌃⌥R)" : "Stop (esc)").accessibilityLabel(agent.readingMode ? "Stop reading with me" : "Stop")
             }
             .padding(.leading, 20).padding(.trailing, 10)
-            .frame(maxHeight: .infinity)
+            .frame(height: 42).frame(maxHeight: .infinity, alignment: .bottom)
             .animation(.smooth(duration: 0.35), value: tone)
             .transition(Self.swap)
         case .peek:
