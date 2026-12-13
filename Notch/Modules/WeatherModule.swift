@@ -318,3 +318,14 @@ private struct WeatherCard: View {
         }
     }
 }
+
+// MARK: Glance dashboard (the hover card under the notch)
+extension WeatherModule {
+    /// What the glance's weather card shows; nil until a reading has arrived.
+    var glanceInfo: (temp: String, words: String, symbol: String, city: String, range: String)? {
+        guard let s = snap else { return nil }
+        return (Self.fmt(s.tempC), Self.words(s.code, s.isDay), Self.symbol(s.code, s.isDay), s.city,
+                "H \(Self.fmt(s.highC))  L \(Self.fmt(s.lowC))")
+    }
+    var glanceNeedsSetup: Bool { phase == .needsPermission || phase == .denied }
+}

@@ -301,7 +301,7 @@ final class NotchController {
         case .event:
             // Apple-style: the closed notch stays as it is and the notification hangs below it as its own glass banner
             return CGSize(width: 460, height: NotchMetrics.hardware.height + Self.bannerGap + Self.bannerHeight)
-        case .glance: return CGSize(width: 480, height: 126 + max(0, NotchMetrics.cameraInset - 12))
+        case .glance: return CGSize(width: GlanceView.width, height: GlanceView.height(live: GlanceView.hasLiveRow) + max(0, NotchMetrics.cameraInset - 12))
         }
     }
 
@@ -702,6 +702,10 @@ struct NotchView: View {
                 IslandBackground(shape: IslandShape(top: shoulder, bottom: mode == .expanded ? 26 : mode == .ask ? 30 : (mode == .peek || mode == .glance) ? 24 : size.height / 2),
                                  glass: Glass.on && [.expanded, .peek, .ask, .glance].contains(mode))
                     .shadow(color: .black.opacity(mode == .expanded || mode == .peek || mode == .ask ? 0.35 : 0), radius: 16, y: 6)
+                if mode == .listening || mode == .thinking {
+                    EdgeGlow(shape: IslandShape(top: shoulder, bottom: size.height / 2), thinking: mode == .thinking)
+                        .transition(.opacity.animation(.easeOut(duration: 0.25)))
+                }
                 content
                     .padding(.horizontal, shoulder)
                     .clipShape(IslandShape(top: shoulder, bottom: mode == .expanded ? 26 : mode == .ask ? 30 : 20))
@@ -2497,61 +2501,262 @@ struct IslandBackground<S: Shape>: View {
 
 // MARK: - Glance: what you'd want to know at a look, without opening anything
 
+/// The hover glance: a small dashboard that drops out of the notch. Four cards in a row (what's playing, a focus
+/// timer, the weather, a clock with the next event) and, when something is running, one slim line of live items.
+/// Each card does its one job in place (play/pause, start focus); a click anywhere else opens Notch.
 struct GlanceView: View {
     @ObservedObject var center = ModuleCenter.shared
+    static let width: CGFloat = 780
+    static let cardHeight: CGFloat = 122
+    static func height(live: Bool) -> CGFloat { 34 + cardHeight + (live ? 34 : 14) }
+    /// true when the glance shows the live row (sizes the island before the view exists)
+    static var hasLiveRow: Bool {
+        ModuleCenter.shared.visibleModules.contains { $0.livePriority > 0 && !["calendar", "nowplaying", "focus"].contains($0.id) }
+    }
+
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { tl in
-            HStack(alignment: .center, spacing: 18) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(tl.date, format: .dateTime.hour().minute()).font(.notch(30, .semibold).monospacedDigit())
-                        .foregroundStyle(.white)
-                    Text(tl.date, format: .dateTime.weekday(.wide).day().month(.abbreviated)).font(.notch(12, .medium))
-                        .foregroundStyle(.white.opacity(0.6))
+        TimelineView(.periodic(from: .now, by: 1)) { tl in
+            VStack(spacing: 10) {
+                HStack(spacing: 10) {
+                    GlanceMusicCard(music: module(NowPlayingModule.self)).frame(width: 232)
+                    GlanceFocusCard(focus: module(FocusModule.self), now: tl.date).frame(width: 142)
+                    GlanceWeatherCard(weather: module(WeatherModule.self)).frame(width: 142)
+                    GlanceClockCard(now: tl.date, next: nextEvent)
                 }
-                .accessibilityElement(children: .combine)          // "9:41, Wednesday 3 Dec"
-                Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 54)
-                VStack(alignment: .leading, spacing: 8) {
-                    if let ev = nextEvent {
-                        HStack(spacing: 8) {
-                            RoundedRectangle(cornerRadius: 2).fill(ev.color).frame(width: 3, height: 30)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(ev.title).font(.notch(13.5, .semibold)).foregroundStyle(.white).lineLimit(1)
-                                Text(Self.when(ev, now: tl.date)).font(.notch(11.5)).foregroundStyle(.white.opacity(0.6))
-                            }
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityLabel("Next: \(ev.title), \(Self.when(ev, now: tl.date))")
-                    } else {
-                        Label("Nothing else on today", systemImage: "calendar").font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.6))
-                    }
-                    // what's live right now (music, focus, Claude sessions, timers): their own compact views
-                    HStack(spacing: 14) {
-                        ForEach(liveModules.prefix(2), id: \.id) { m in
-                            // the closed notch shows only glyphs; the glance says what they mean
+                .frame(height: Self.cardHeight)
+                if !liveModules.isEmpty {
+                    HStack(spacing: 16) {
+                        ForEach(liveModules.prefix(3), id: \.id) { m in
                             HStack(spacing: 6) {
                                 m.compactLeading; m.compactTrailing
                                 Text(m.glanceLine ?? m.title).font(.notch(12, .medium))
                                     .foregroundStyle(.white.opacity(0.75)).lineLimit(1)
                             }.frame(height: 20)
                         }
+                        Spacer(minLength: 0)
+                        Text("Click to open").font(.notch(11, .medium)).foregroundStyle(.white.opacity(0.35))
                     }
+                    .padding(.horizontal, 6)
                 }
-                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 22).padding(.top, 34).padding(.bottom, 12)
+            .padding(.horizontal, 16).padding(.top, 34).padding(.bottom, 12)
             .accessibilityHint("Click to open Notch")
         }
     }
-    private var nextEvent: CalEvent? {
-        (center.modules.first { $0.id == "calendar" } as? CalendarModule)?.upcoming.first
-    }
+    private func module<T>(_ t: T.Type) -> T? { center.modules.first { $0 is T } as? T }
+    private var nextEvent: CalEvent? { module(CalendarModule.self)?.upcoming.first }
     private var liveModules: [any NotchModule] {
-        center.visibleModules.filter { $0.livePriority > 0 && $0.id != "calendar" }.sorted { $0.livePriority > $1.livePriority }
+        center.visibleModules.filter { $0.livePriority > 0 && !["calendar", "nowplaying", "focus"].contains($0.id) }
+            .sorted { $0.livePriority > $1.livePriority }
     }
     static func when(_ e: CalEvent, now: Date) -> String {
         if e.start <= now { return "Now · ends \(e.end.formatted(date: .omitted, time: .shortened))" }
         let m = Int(e.start.timeIntervalSince(now) / 60)
         return m < 60 ? "In \(m) min" : e.start.formatted(date: .omitted, time: .shortened)
+    }
+}
+
+/// The shared look of a glance card: a quiet fill and a hairline, so the four read as one tray.
+private struct GlanceCard<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) { content }
+            .padding(12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.07)))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75))
+    }
+}
+
+private struct GlanceIconButton: View {
+    let symbol: String; let help: String; var big = false; let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: big ? 15 : 12, weight: .semibold))
+                .frame(width: big ? 34 : 26, height: big ? 34 : 26)
+                .background(Circle().fill(Color.white.opacity(big ? 0.16 : 0.0)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain).foregroundStyle(.white).help(help).accessibilityLabel(help)
+    }
+}
+
+private struct GlanceMusicCard: View {
+    let music: NowPlayingModule?
+    var body: some View {
+        GlanceCard {
+            let m = music
+            let has = m?.hasTrack ?? false
+            let art = has ? m?.artwork : m?.lastArtwork
+            let title = has ? (m?.trackTitle ?? "") : (m?.lastTitle ?? "")
+            let artist = has ? (m?.artist ?? "") : (m?.lastArtist ?? "")
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    Group {
+                        if let art { Image(nsImage: art).resizable().aspectRatio(contentMode: .fill) }
+                        else { ZStack { Color.white.opacity(0.08); Image(systemName: "music.note").foregroundStyle(.white.opacity(0.5)) } }
+                    }
+                    .frame(width: 48, height: 48).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title.isEmpty ? "Nothing playing" : title).font(.notch(13, .semibold)).foregroundStyle(.white).lineLimit(1)
+                        Text(has ? artist : (title.isEmpty ? "Play something and it shows here" : "Last played")).font(.notch(11.5))
+                            .foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                    }
+                }
+                HStack(spacing: 14) {
+                    GlanceIconButton(symbol: "backward.fill", help: "Previous track") { m?.previous() }
+                    GlanceIconButton(symbol: (m?.isPlaying ?? false) ? "pause.fill" : "play.fill", help: (m?.isPlaying ?? false) ? "Pause" : "Play", big: true) { m?.playPause() }
+                    GlanceIconButton(symbol: "forward.fill", help: "Next track") { m?.next() }
+                }
+                .frame(maxWidth: .infinity).disabled(!has)
+                .opacity(has ? 1 : 0.35)
+            }
+        }
+        .accessibilityElement(children: .contain).accessibilityLabel("Now playing")
+    }
+}
+
+private struct GlanceFocusCard: View {
+    let focus: FocusModule?
+    let now: Date
+    var body: some View {
+        GlanceCard {
+            VStack(alignment: .leading, spacing: 6) {
+                Label(label, systemImage: "timer").font(.notch(11.5, .semibold)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                Text(timeText).font(.notch(30, .semibold).monospacedDigit()).foregroundStyle(.white)
+                    .minimumScaleFactor(0.7).lineLimit(1)
+                Spacer(minLength: 0)
+                HStack {
+                    if let s = focus?.current {
+                        ProgressView(value: focus?.progress(s) ?? 0).tint(Color(red: 0.36, green: 0.56, blue: 1)).frame(maxWidth: .infinity)
+                        GlanceIconButton(symbol: s.paused == nil ? "pause.fill" : "play.fill", help: s.paused == nil ? "Pause focus" : "Resume focus") { focus?.togglePause() }
+                    } else {
+                        Spacer(minLength: 0)
+                        GlanceIconButton(symbol: "play.fill", help: "Start 25 minutes of focus", big: true) { focus?.begin(.focus, minutes: 25, label: "") }
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .contain).accessibilityLabel("Focus timer")
+    }
+    private var label: String {
+        guard let s = focus?.current else { return "Focus" }
+        return s.phase == .rest ? "Break" : (s.label.isEmpty ? "Focusing" : s.label)
+    }
+    private var timeText: String {
+        guard let f = focus, let s = f.current else { return "25:00" }
+        let r = Int(f.remaining(s).rounded(.up))
+        return String(format: "%d:%02d", r / 60, r % 60)
+    }
+}
+
+private struct GlanceWeatherCard: View {
+    let weather: WeatherModule?
+    var body: some View {
+        GlanceCard {
+            if let w = weather?.glanceInfo {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: w.symbol).symbolRenderingMode(.multicolor).font(.system(size: 22))
+                        Text(w.temp).font(.notch(30, .semibold)).foregroundStyle(.white)
+                    }
+                    Text(w.words).font(.notch(12, .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
+                    Spacer(minLength: 0)
+                    Text(w.city.isEmpty ? w.range : "\(w.city) · \(w.range)").font(.notch(11)).foregroundStyle(.white.opacity(0.5)).lineLimit(1)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    Image(systemName: "cloud.sun").symbolRenderingMode(.multicolor).font(.system(size: 22))
+                    Text("Weather").font(.notch(13, .semibold)).foregroundStyle(.white)
+                    Spacer(minLength: 0)
+                    Text(weather?.glanceNeedsSetup == true ? "Allow location in Settings" : "Loading…").font(.notch(11)).foregroundStyle(.white.opacity(0.5))
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct GlanceClockCard: View {
+    let now: Date
+    let next: CalEvent?
+    var body: some View {
+        GlanceCard {
+            HStack(alignment: .top, spacing: 12) {
+                AnalogClock(date: now).frame(width: 54, height: 54)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(now, format: .dateTime.weekday(.wide)).font(.notch(13, .semibold)).foregroundStyle(.white).lineLimit(1)
+                    Text(now, format: .dateTime.day().month(.abbreviated)).font(.notch(12)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                    Text(now, format: .dateTime.hour().minute()).font(.notch(12, .medium).monospacedDigit()).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+            if let ev = next {
+                HStack(spacing: 6) {
+                    RoundedRectangle(cornerRadius: 1.5).fill(ev.color).frame(width: 3, height: 26)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(ev.title).font(.notch(12, .semibold)).foregroundStyle(.white).lineLimit(1)
+                        Text(GlanceView.when(ev, now: now)).font(.notch(11)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                    }
+                }
+            } else {
+                Label("Nothing else today", systemImage: "calendar").font(.notch(11.5, .medium)).foregroundStyle(.white.opacity(0.5))
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A plain analog face: hour ticks, hour and minute hands, a thin blue second hand.
+struct AnalogClock: View {
+    let date: Date
+    var body: some View {
+        Canvas { ctx, size in
+            let r = min(size.width, size.height) / 2, c = CGPoint(x: size.width / 2, y: size.height / 2)
+            ctx.fill(Path(ellipseIn: CGRect(x: 0, y: 0, width: r * 2, height: r * 2)), with: .color(.white.opacity(0.09)))
+            for i in 0..<12 {
+                let a = Double(i) / 12 * 2 * .pi
+                var p = Path()
+                p.move(to: CGPoint(x: c.x + sin(a) * r * 0.78, y: c.y - cos(a) * r * 0.78))
+                p.addLine(to: CGPoint(x: c.x + sin(a) * r * 0.9, y: c.y - cos(a) * r * 0.9))
+                ctx.stroke(p, with: .color(.white.opacity(i % 3 == 0 ? 0.7 : 0.3)), lineWidth: i % 3 == 0 ? 1.6 : 1)
+            }
+            let cal = Calendar.current
+            let h = Double(cal.component(.hour, from: date) % 12), m = Double(cal.component(.minute, from: date)), s = Double(cal.component(.second, from: date))
+            func hand(_ frac: Double, _ len: CGFloat, _ w: CGFloat, _ col: Color) {
+                let a = frac * 2 * .pi
+                var p = Path(); p.move(to: c); p.addLine(to: CGPoint(x: c.x + sin(a) * r * len, y: c.y - cos(a) * r * len))
+                ctx.stroke(p, with: .color(col), style: StrokeStyle(lineWidth: w, lineCap: .round))
+            }
+            hand((h + m / 60) / 12, 0.5, 3, .white)
+            hand((m + s / 60) / 60, 0.72, 2, .white)
+            hand(s / 60, 0.8, 1, Color(red: 0.36, green: 0.56, blue: 1))
+            ctx.fill(Path(ellipseIn: CGRect(x: c.x - 2.5, y: c.y - 2.5, width: 5, height: 5)), with: .color(.white))
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A soft blue light traced along the notch's edge while Notch listens (steady) or thinks (it slowly travels round).
+struct EdgeGlow: View {
+    let shape: IslandShape
+    let thinking: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !thinking || reduceMotion)) { tl in
+            let t = tl.date.timeIntervalSinceReferenceDate
+            let blue = Color(red: 0.30, green: 0.52, blue: 1)
+            let fill: AnyShapeStyle = thinking && !reduceMotion
+                ? AnyShapeStyle(AngularGradient(colors: [blue, blue.opacity(0.15), Color(red: 0.55, green: 0.75, blue: 1), blue.opacity(0.15), blue],
+                                                center: .center, angle: .degrees(t.truncatingRemainder(dividingBy: 3) / 3 * 360)))
+                : AnyShapeStyle(blue)
+            ZStack {
+                shape.stroke(fill, lineWidth: 4).blur(radius: 6).opacity(0.7)
+                shape.stroke(fill, lineWidth: 1.2).opacity(0.9)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
