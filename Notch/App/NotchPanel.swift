@@ -166,7 +166,7 @@ final class NotchController {
     /// The notch window: big enough for the open panel. Large mode (N44) needs most of the screen's height.
     static var largeMode = UserDefaults.standard.bool(forKey: "notchLarge")
     static var canvas: CGSize {
-        guard largeMode else { return CGSize(width: 700, height: 600) }
+        guard largeMode else { return CGSize(width: 800, height: 600) }
         let s = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main ?? NSScreen.screens[0]
         return CGSize(width: 960, height: max(600, min(1000, (s.notchFrame.height * 0.86).rounded())))
     }
