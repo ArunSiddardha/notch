@@ -2507,7 +2507,7 @@ struct IslandBackground<S: Shape>: View {
 struct GlanceView: View {
     @ObservedObject var center = ModuleCenter.shared
     static let width: CGFloat = 780
-    static let cardHeight: CGFloat = 122
+    static let cardHeight: CGFloat = 132
     static func height(live: Bool) -> CGFloat { 34 + cardHeight + (live ? 34 : 14) }
     /// true when the glance shows the live row (sizes the island before the view exists)
     static var hasLiveRow: Bool {
@@ -2517,11 +2517,15 @@ struct GlanceView: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { tl in
             VStack(spacing: 10) {
-                HStack(spacing: 10) {
-                    GlanceMusicCard(music: module(NowPlayingModule.self)).frame(width: 232)
-                    GlanceFocusCard(focus: module(FocusModule.self), now: tl.date).frame(width: 142)
-                    GlanceWeatherCard(weather: module(WeatherModule.self)).frame(width: 142)
-                    GlanceClockCard(now: tl.date, next: nextEvent)
+                GeometryReader { geo in
+                    // the music card gets 1.75 shares of the row, the others one each
+                    let unit = (geo.size.width - 30) / 4.75
+                    HStack(spacing: 10) {
+                        GlanceMusicCard(music: module(NowPlayingModule.self)).frame(width: unit * 1.75)
+                        GlanceFocusCard(focus: module(FocusModule.self), now: tl.date).frame(width: unit)
+                        GlanceWeatherCard(weather: module(WeatherModule.self)).frame(width: unit)
+                        GlanceClockCard(now: tl.date, next: nextEvent).frame(width: unit)
+                    }
                 }
                 .frame(height: Self.cardHeight)
                 if !liveModules.isEmpty {
@@ -2529,17 +2533,20 @@ struct GlanceView: View {
                         ForEach(liveModules.prefix(3), id: \.id) { m in
                             HStack(spacing: 6) {
                                 m.compactLeading; m.compactTrailing
-                                Text(m.glanceLine ?? m.title).font(.notch(12, .medium))
-                                    .foregroundStyle(.white.opacity(0.75)).lineLimit(1)
-                            }.frame(height: 20)
+                                Text(m.glanceLine ?? m.title).font(.system(size: 11, weight: .medium))
+                                    .foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+                            }
+                            .padding(.horizontal, 9).frame(height: 24)
+                            .background(Capsule().fill(Color.white.opacity(0.085)))
+                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.07), lineWidth: 0.5))
                         }
                         Spacer(minLength: 0)
-                        Text("Click to open").font(.notch(11, .medium)).foregroundStyle(.white.opacity(0.35))
+                        Text("Click to open").font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.35))
                     }
                     .padding(.horizontal, 6)
                 }
             }
-            .padding(.horizontal, 16).padding(.top, 34).padding(.bottom, 12)
+            .padding(.horizontal, 18).padding(.top, 34).padding(.bottom, 12)
             .accessibilityHint("Click to open Notch")
         }
     }
@@ -2556,63 +2563,120 @@ struct GlanceView: View {
     }
 }
 
-/// The shared look of a glance card: a quiet fill and a hairline, so the four read as one tray.
+// Glance cards: the card look (fill, hairline, staggered entrance, album-colour progress, light big numerals,
+// red weekday, timer ring) follows Glance for Mac by Aryan Subhash (MIT, github.com/glanceformac/glance).
+// See THIRD-PARTY-NOTICES.md.
+private enum GlanceLook {
+    static let card = Color.white.opacity(0.085)
+    static let stroke = Color.white.opacity(0.07)
+    static let secondary = Color.white.opacity(0.55)
+    static let tertiary = Color.white.opacity(0.3)
+    static let accent = Color(nsColor: .systemBlue)
+    static let red = Color(red: 1, green: 0.32, blue: 0.3)
+}
+
+/// The shared look of a glance card: a faint fill and a hairline; the cards rise in one after another.
 private struct GlanceCard<Content: View>: View {
+    var index = 0
     @ViewBuilder var content: Content
+    @State private var appeared = false
+    @State private var hover = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         VStack(alignment: .leading, spacing: 0) { content }
             .padding(12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.07)))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75))
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(GlanceLook.card.opacity(hover ? 1.5 : 1)))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(GlanceLook.stroke, lineWidth: 0.5))
+            .opacity(appeared ? 1 : 0)
+            .offset(y: appeared ? 0 : 10)
+            .scaleEffect(appeared ? 1 : 0.96, anchor: .top)
+            .onAppear {
+                guard !reduceMotion else { appeared = true; return }
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.78).delay(0.06 + Double(index) * 0.035)) { appeared = true }
+            }
+            .onHover { h in withAnimation(.easeOut(duration: 0.15)) { hover = h } }
     }
 }
 
-private struct GlanceIconButton: View {
-    let symbol: String; let help: String; var big = false; let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: symbol).font(.system(size: big ? 15 : 12, weight: .semibold))
-                .frame(width: big ? 34 : 26, height: big ? 34 : 26)
-                .background(Circle().fill(Color.white.opacity(big ? 0.16 : 0.0)))
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain).foregroundStyle(.white).help(help).accessibilityLabel(help)
+private struct GlancePress: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.scaleEffect(configuration.isPressed ? 0.86 : 1)
+            .animation(.spring(response: 0.2, dampingFraction: 0.6), value: configuration.isPressed)
+    }
+}
+
+private extension NSImage {
+    /// The artwork's average colour, lifted so it reads on black.
+    var glanceAccent: Color {
+        var px = [UInt8](repeating: 0, count: 4)
+        guard let cg = cgImage(forProposedRect: nil, context: nil, hints: nil),
+              let ctx = CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return .white }
+        ctx.interpolationQuality = .medium
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        NSColor(red: CGFloat(px[0]) / 255, green: CGFloat(px[1]) / 255, blue: CGFloat(px[2]) / 255, alpha: 1).getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+        return Color(nsColor: NSColor(hue: h, saturation: min(s * 1.2, 0.85), brightness: max(b, 0.8), alpha: 1))
     }
 }
 
 private struct GlanceMusicCard: View {
     let music: NowPlayingModule?
     var body: some View {
-        GlanceCard {
+        GlanceCard(index: 0) {
             let m = music
             let has = m?.hasTrack ?? false
             let art = has ? m?.artwork : m?.lastArtwork
             let title = has ? (m?.trackTitle ?? "") : (m?.lastTitle ?? "")
             let artist = has ? (m?.artist ?? "") : (m?.lastArtist ?? "")
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 10) {
-                    Group {
-                        if let art { Image(nsImage: art).resizable().aspectRatio(contentMode: .fill) }
-                        else { ZStack { Color.white.opacity(0.08); Image(systemName: "music.note").foregroundStyle(.white.opacity(0.5)) } }
-                    }
-                    .frame(width: 48, height: 48).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title.isEmpty ? "Nothing playing" : title).font(.notch(13, .semibold)).foregroundStyle(.white).lineLimit(1)
-                        Text(has ? artist : (title.isEmpty ? "Play something and it shows here" : "Last played")).font(.notch(11.5))
-                            .foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+            let tint = art?.glanceAccent ?? .white
+            HStack(spacing: 12) {
+                Group {
+                    if let art { Image(nsImage: art).resizable().interpolation(.high).aspectRatio(contentMode: .fill) }
+                    else {
+                        ZStack {
+                            LinearGradient(colors: [Color(white: 0.3), Color(white: 0.16)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                            Image(systemName: "music.note").font(.system(size: 34, weight: .medium)).foregroundStyle(.white.opacity(0.7))
+                        }
                     }
                 }
-                HStack(spacing: 14) {
-                    GlanceIconButton(symbol: "backward.fill", help: "Previous track") { m?.previous() }
-                    GlanceIconButton(symbol: (m?.isPlaying ?? false) ? "pause.fill" : "play.fill", help: (m?.isPlaying ?? false) ? "Pause" : "Play", big: true) { m?.playPause() }
-                    GlanceIconButton(symbol: "forward.fill", help: "Next track") { m?.next() }
+                .frame(width: 84, height: 84)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .shadow(color: art == nil ? .black.opacity(0.3) : tint.opacity(0.45), radius: art == nil ? 6 : 12, y: 3)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title.isEmpty ? "Nothing playing" : title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                    Text(has ? artist : (title.isEmpty ? "Play something" : "Last played")).font(.system(size: 11)).foregroundStyle(GlanceLook.secondary).lineLimit(1)
+                    Spacer(minLength: 4)
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(GlanceLook.tertiary.opacity(0.6))
+                            Capsule().fill(art == nil ? Color.white.opacity(0.85) : tint).frame(width: g.size.width * (has ? 0.35 : 0))
+                        }
+                    }.frame(height: 3)
+                    Spacer(minLength: 6)
+                    HStack(spacing: 0) {
+                        control("backward.fill", 13) { m?.previous() }
+                        Spacer(minLength: 0)
+                        Button { m?.playPause() } label: {
+                            Image(systemName: (m?.isPlaying ?? false) ? "pause.fill" : "play.fill").font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(.black).frame(width: 34, height: 34).background(Circle().fill(.white))
+                                .contentTransition(.symbolEffect(.replace))
+                        }.buttonStyle(GlancePress()).help((m?.isPlaying ?? false) ? "Pause" : "Play")
+                        Spacer(minLength: 0)
+                        control("forward.fill", 13) { m?.next() }
+                    }
+                    .padding(.horizontal, 4).disabled(!has).opacity(has ? 1 : 0.4)
                 }
-                .frame(maxWidth: .infinity).disabled(!has)
-                .opacity(has ? 1 : 0.35)
+                .frame(maxHeight: .infinity)
             }
         }
         .accessibilityElement(children: .contain).accessibilityLabel("Now playing")
+    }
+    private func control(_ s: String, _ size: CGFloat, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: s).font(.system(size: size)).foregroundStyle(.white).frame(width: 30, height: 26).contentShape(Rectangle())
+        }.buttonStyle(GlancePress())
     }
 }
 
@@ -2620,28 +2684,37 @@ private struct GlanceFocusCard: View {
     let focus: FocusModule?
     let now: Date
     var body: some View {
-        GlanceCard {
-            VStack(alignment: .leading, spacing: 6) {
-                Label(label, systemImage: "timer").font(.notch(11.5, .semibold)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
-                Text(timeText).font(.notch(30, .semibold).monospacedDigit()).foregroundStyle(.white)
-                    .minimumScaleFactor(0.7).lineLimit(1)
-                Spacer(minLength: 0)
-                HStack {
-                    if let s = focus?.current {
-                        ProgressView(value: focus?.progress(s) ?? 0).tint(Color(red: 0.36, green: 0.56, blue: 1)).frame(maxWidth: .infinity)
-                        GlanceIconButton(symbol: s.paused == nil ? "pause.fill" : "play.fill", help: s.paused == nil ? "Pause focus" : "Resume focus") { focus?.togglePause() }
-                    } else {
-                        Spacer(minLength: 0)
-                        GlanceIconButton(symbol: "play.fill", help: "Start 25 minutes of focus", big: true) { focus?.begin(.focus, minutes: 25, label: "") }
-                    }
+        GlanceCard(index: 1) {
+            VStack(spacing: 6) {
+                ZStack {
+                    Circle().stroke(GlanceLook.tertiary.opacity(0.5), lineWidth: 3)
+                    Circle().trim(from: 0, to: progress)
+                        .stroke(focus?.current?.phase == .rest ? Color.orange : GlanceLook.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .rotationEffect(.degrees(-90)).animation(.linear(duration: 1), value: progress)
+                    Text(timeText).font(.system(size: 14, weight: .medium).monospacedDigit()).foregroundStyle(.white)
+                        .contentTransition(.numericText(countsDown: true))
+                }
+                .frame(width: 66, height: 66)
+                HStack(spacing: 8) {
+                    Button { toggle() } label: {
+                        Image(systemName: running ? "pause.fill" : "play.fill").font(.system(size: 11)).foregroundStyle(.white)
+                            .frame(width: 26, height: 20).background(Capsule().fill(GlanceLook.accent))
+                    }.buttonStyle(GlancePress()).help(running ? "Pause" : "Start 25 minutes of focus")
+                    Button { focus?.stop() } label: {
+                        Image(systemName: "arrow.counterclockwise").font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
+                            .frame(width: 24, height: 20).background(Capsule().fill(GlanceLook.card))
+                    }.buttonStyle(GlancePress()).help("Reset")
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .accessibilityElement(children: .contain).accessibilityLabel("Focus timer")
+        .accessibilityElement(children: .contain).accessibilityLabel("Focus timer, \(timeText)")
     }
-    private var label: String {
-        guard let s = focus?.current else { return "Focus" }
-        return s.phase == .rest ? "Break" : (s.label.isEmpty ? "Focusing" : s.label)
+    private var running: Bool { focus?.current != nil && focus?.current?.paused == nil }
+    private var progress: Double { focus?.current.map { focus?.progress($0) ?? 0 } ?? 0 }
+    private func toggle() {
+        guard let f = focus else { return }
+        if f.current == nil { f.begin(.focus, minutes: 25, label: "") } else { f.togglePause() }
     }
     private var timeText: String {
         guard let f = focus, let s = f.current else { return "25:00" }
@@ -2653,24 +2726,22 @@ private struct GlanceFocusCard: View {
 private struct GlanceWeatherCard: View {
     let weather: WeatherModule?
     var body: some View {
-        GlanceCard {
-            if let w = weather?.glanceInfo {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Image(systemName: w.symbol).symbolRenderingMode(.multicolor).font(.system(size: 22))
-                        Text(w.temp).font(.notch(30, .semibold)).foregroundStyle(.white)
-                    }
-                    Text(w.words).font(.notch(12, .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
-                    Spacer(minLength: 0)
-                    Text(w.city.isEmpty ? w.range : "\(w.city) · \(w.range)").font(.notch(11)).foregroundStyle(.white.opacity(0.5)).lineLimit(1)
-                }
+        GlanceCard(index: 2) {
+            let w = weather?.glanceInfo
+            HStack(alignment: .top) {
+                Text(w.map { $0.city.isEmpty ? "Weather" : $0.city } ?? "Weather").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                Spacer(minLength: 2)
+                Image(systemName: w?.symbol ?? "cloud.sun.fill").symbolRenderingMode(.multicolor).font(.system(size: 16))
+            }
+            Spacer(minLength: 0)
+            if let w {
+                Text(w.temp).font(.system(size: 36, weight: .light)).foregroundStyle(.white).contentTransition(.numericText())
+                Text(w.words).font(.system(size: 11)).foregroundStyle(GlanceLook.secondary).lineLimit(1)
+                Text(w.range.replacingOccurrences(of: "H ", with: "H:").replacingOccurrences(of: "L ", with: "L:"))
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(GlanceLook.secondary)
             } else {
-                VStack(alignment: .leading, spacing: 6) {
-                    Image(systemName: "cloud.sun").symbolRenderingMode(.multicolor).font(.system(size: 22))
-                    Text("Weather").font(.notch(13, .semibold)).foregroundStyle(.white)
-                    Spacer(minLength: 0)
-                    Text(weather?.glanceNeedsSetup == true ? "Allow location in Settings" : "Loading…").font(.notch(11)).foregroundStyle(.white.opacity(0.5))
-                }
+                Text(weather?.glanceNeedsSetup == true ? "Allow location in Settings" : "Loading…").font(.system(size: 11)).foregroundStyle(GlanceLook.secondary)
+                Spacer(minLength: 0)
             }
         }
         .accessibilityElement(children: .combine)
@@ -2681,26 +2752,26 @@ private struct GlanceClockCard: View {
     let now: Date
     let next: CalEvent?
     var body: some View {
-        GlanceCard {
-            HStack(alignment: .top, spacing: 12) {
-                AnalogClock(date: now).frame(width: 54, height: 54)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(now, format: .dateTime.weekday(.wide)).font(.notch(13, .semibold)).foregroundStyle(.white).lineLimit(1)
-                    Text(now, format: .dateTime.day().month(.abbreviated)).font(.notch(12)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
-                    Text(now, format: .dateTime.hour().minute()).font(.notch(12, .medium).monospacedDigit()).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+        GlanceCard(index: 3) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(now.formatted(.dateTime.weekday(.wide)).uppercased()).font(.system(size: 10, weight: .bold)).foregroundStyle(GlanceLook.red)
+                    Text(now.formatted(.dateTime.day())).font(.system(size: 32, weight: .light)).foregroundStyle(.white)
                 }
+                Spacer(minLength: 4)
+                AnalogClock(date: now).frame(width: 46, height: 46)
             }
             Spacer(minLength: 0)
             if let ev = next {
-                HStack(spacing: 6) {
-                    RoundedRectangle(cornerRadius: 1.5).fill(ev.color).frame(width: 3, height: 26)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(ev.title).font(.notch(12, .semibold)).foregroundStyle(.white).lineLimit(1)
-                        Text(GlanceView.when(ev, now: now)).font(.notch(11)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                HStack(alignment: .top, spacing: 5) {
+                    RoundedRectangle(cornerRadius: 1).fill(ev.color).frame(width: 3, height: 26)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(ev.title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                        Text(GlanceView.when(ev, now: now)).font(.system(size: 10)).foregroundStyle(GlanceLook.secondary).lineLimit(1)
                     }
                 }
             } else {
-                Label("Nothing else today", systemImage: "calendar").font(.notch(11.5, .medium)).foregroundStyle(.white.opacity(0.5))
+                Text("No more events").font(.system(size: 11)).foregroundStyle(GlanceLook.secondary)
             }
         }
         .accessibilityElement(children: .combine)
