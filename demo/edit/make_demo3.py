@@ -167,7 +167,7 @@ fc.append(f"[{music_in}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=s
           f"asetpts=PTS-STARTPTS,highpass=f=70,lowshelf=g=-4:f=120,volume={cfg.get('music_gain', 0.07)},afade=in:st=0:d=1.2,afade=out:st={total - 2.5:.3f}:d=2.5[m0]")
 fc.append("[m0][key]sidechaincompress=threshold=0.008:ratio=16:attack=10:release=700:makeup=1[mduck]")
 mix_in = "[voice][mduck]" + "".join(sfx_labels)
-fc.append(f"{mix_in}amix=inputs={2 + len(sfx_labels)}:duration=first:normalize=0,alimiter=limit=0.95,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[aout]")
+fc.append(f"{mix_in}amix=inputs={2 + len(sfx_labels)}:duration=first:normalize=0,alimiter=limit=0.95,loudnorm=I=-14:TP=-1.0:LRA=11,aresample=48000[aout]")
 
 args += ["-filter_complex", ";".join(fc), "-map", f"[{cur}]", "-map", "[aout]", "-t", f"{total:.3f}",
          "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-profile:v", "high",
