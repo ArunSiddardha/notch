@@ -34,3 +34,5 @@ demo/edit/*.mp4
 _skill_quarantine/
 demo/edit/_v3seg/
 demo/edit/qc/
+demo/trailer-hf/.hyperframes/
+demo/trailer-hf/node_modules/

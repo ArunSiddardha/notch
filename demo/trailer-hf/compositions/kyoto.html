@@ -1,0 +1,52 @@
+<template>
+  <style>
+#root { position:absolute; inset:0; background:#E6E7EA; overflow:hidden; font-family:Inter, sans-serif; }
+.notch { position:absolute; left:50%; top:0; width:300px; height:38px; margin-left:-150px;
+         background:#000; border-radius:0 0 22px 22px; }
+
+#kyoto-pill { position:absolute; left:50%; top:0; width:300px; height:38px; transform:translateX(-50%);
+  background:#000; border-radius:0 0 22px 22px; display:flex; align-items:center; overflow:hidden; }
+#root { background:#111 url(assets/bg-kyoto.jpg) center/cover no-repeat; }
+#kyoto-text { position:absolute; left:96px; right:150px; top:0; bottom:0; display:flex; align-items:center; color:#6e6f76; font-weight:700; font-size:62px; line-height:1.12; letter-spacing:-0.01em; opacity:0; }
+#kyoto-dot { position:absolute; right:64px; top:50%; width:26px; height:26px; margin-top:-13px; border-radius:50%; background:#3D7BFF; opacity:0; }
+.q { margin:0; text-wrap:balance; width:100%; }
+.w { display:inline; }
+.hint { position:absolute; left:0; right:0; top:300px; text-align:center; font-size:42px; font-weight:400; color:rgba(255,255,255,0.82); opacity:0; }
+.hint b { font-weight:700; color:#fff; }
+#kyoto-wrap { position:absolute; inset:0; clip-path:inset(0px 180.0px 850.0px 180.0px round 0px 0px 56px 56px); opacity:0; z-index:5; }
+.vid { position:absolute; left:0; top:0; width:1920px; height:1080px; object-fit:cover; }
+#kyoto-dim { position:absolute; inset:0; background:#000; opacity:0; z-index:6; }
+</style>
+  <div id="root" data-composition-id="kyoto" data-width="1920" data-height="1080">
+    <div id="kyoto-pill"><div id="kyoto-text"><p class="q"><span class="w" id="kyoto-w0">I</span> <span class="w" id="kyoto-w1">am</span> <span class="w" id="kyoto-w2">in</span> <span class="w" id="kyoto-w3">Kyoto</span> <span class="w" id="kyoto-w4">on</span> <span class="w" id="kyoto-w5">the</span> <span class="w" id="kyoto-w6">18th.</span> <span class="w" id="kyoto-w7">Plan</span> <span class="w" id="kyoto-w8">two</span> <span class="w" id="kyoto-w9">days</span> <span class="w" id="kyoto-w10">for</span> <span class="w" id="kyoto-w11">me.</span></p></div><div id="kyoto-dot"></div></div>
+    
+    <div id="kyoto-wrap">
+            <video id="kyoto-v0" class="clip vid" data-start="3.750" data-duration="4.000" data-track-index="2" src="assets/v-route.mp4" muted playsinline></video>
+    </div>
+    <div id="kyoto-dim"></div>
+    <audio id="kyoto-q" class="clip" data-start="0.3" data-duration="3.2" data-track-index="3" src="assets/q-kyoto.wav" data-volume="1"></audio>
+    
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#kyoto-pill", {width:300, height:38, borderRadius:"0px 0px 22px 22px"}, {width:1560, height:230, borderRadius:"0px 0px 56px 56px", duration:0.34, ease:"power3.out"}, 0.02);
+    tl.fromTo("#kyoto-text", {opacity:0}, {opacity:1, duration:0.12}, 0.22);
+    tl.fromTo("#kyoto-dot", {opacity:0, scale:0.4}, {opacity:1, scale:1, duration:0.2, ease:"power3.out"}, 0.22);
+    tl.fromTo("#kyoto-w0", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 0.350);
+    tl.fromTo("#kyoto-w1", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 0.410);
+    tl.fromTo("#kyoto-w2", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 0.550);
+    tl.fromTo("#kyoto-w3", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 0.690);
+    tl.fromTo("#kyoto-w4", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 1.050);
+    tl.fromTo("#kyoto-w5", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 1.330);
+    tl.fromTo("#kyoto-w6", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 1.430);
+    tl.fromTo("#kyoto-w7", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 2.150);
+    tl.fromTo("#kyoto-w8", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 2.510);
+    tl.fromTo("#kyoto-w9", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 2.750);
+    tl.fromTo("#kyoto-w10", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 2.990);
+    tl.fromTo("#kyoto-w11", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 3.230);
+    tl.to("#kyoto-text, #kyoto-dot", {opacity:0, duration:0.15, ease:"power2.in"}, 3.750);
+    tl.fromTo("#kyoto-wrap", {clipPath:"inset(0px 180.0px 850.0px 180.0px round 0px 0px 56px 56px)", opacity:0}, {clipPath:"inset(0px 0px 0px 0px round 0px 0px 0px 0px)", opacity:1, duration:0.6, ease:"power2.inOut"}, 3.750);
+    tl.to("#kyoto-wrap", {clipPath:"inset(0px 810.0px 1042.0px 810.0px round 0px 0px 22px 22px)", duration:0.5, ease:"power3.in"}, 7.250);
+    window.__timelines["kyoto"] = tl;
+  </script>
+</template>

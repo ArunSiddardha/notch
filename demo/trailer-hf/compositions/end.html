@@ -1,0 +1,31 @@
+<template>
+  <style>
+#root { position:absolute; inset:0; background:#E6E7EA; overflow:hidden; font-family:Inter, sans-serif; }
+.notch { position:absolute; left:50%; top:0; width:300px; height:38px; margin-left:-150px;
+         background:#000; border-radius:0 0 22px 22px; }
+
+#end-logo { position:absolute; left:50%; top:0; width:230px; height:230px; margin-left:-360px; z-index:1; }
+#end-name { position:absolute; left:50%; top:0; margin-left:-100px; font-weight:900; font-size:190px; letter-spacing:-0.045em; color:#0B0B0D; line-height:230px; }
+.notch { z-index:3; }
+#end-sub { position:absolute; left:0; right:0; top:560px; text-align:center; font-weight:700; font-size:52px; color:#0B0B0D; letter-spacing:-0.01em; }
+#end-url { position:absolute; left:0; right:0; top:650px; text-align:center; font-weight:700; font-size:46px; color:#3D7BFF; }
+#end-fine { position:absolute; left:200px; right:200px; top:900px; text-align:center; font-weight:400; font-size:28px; line-height:1.4; color:#6B6C72; }
+</style>
+  <div id="root" data-composition-id="end" data-width="1920" data-height="1080">
+    <img id="end-logo" src="assets/logo.png" alt="Notch app icon" />
+    <div class="notch"></div>
+    <div id="end-name">Notch</div>
+    <div id="end-sub">Free and open source, for Mac</div>
+    <div id="end-url">github.com/ArunSiddardha/notch</div>
+    <div id="end-fine">Real recordings, thinking time trimmed. Questions in my voice (AI clone). Music: “Orientation”, Silent Partner. Photo: “Tram 28, Lisbon”, Christine Zenino, CC BY 2.0.</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#end-logo", {y:-240, scale:0.55}, {y:250, scale:1, duration:0.75, ease:"back.out(1.25)"}, 0.15);
+    tl.fromTo("#end-name", {y:250, clipPath:"inset(0% 100% 0% 0%)"}, {y:250, clipPath:"inset(0% 0% 0% 0%)", duration:0.45, ease:"power3.out"}, 0.7);
+    tl.fromTo("#end-sub", {opacity:0, filter:"blur(8px)"}, {opacity:1, filter:"blur(0px)", duration:0.18, ease:"power4.out"}, 1.25);
+    tl.fromTo("#end-url", {opacity:0, filter:"blur(8px)"}, {opacity:1, filter:"blur(0px)", duration:0.18, ease:"power4.out"}, 1.55);
+    tl.fromTo("#end-fine", {opacity:0}, {opacity:1, duration:0.3, ease:"none"}, 1.5);
+    window.__timelines["end"] = tl;
+  </script>
+</template>

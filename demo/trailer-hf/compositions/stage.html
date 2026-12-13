@@ -1,0 +1,45 @@
+<template>
+  <style>
+#root { position:absolute; inset:0; background:#E6E7EA; overflow:hidden; font-family:Inter, sans-serif; }
+.notch { position:absolute; left:50%; top:0; width:300px; height:38px; margin-left:-150px;
+         background:#000; border-radius:0 0 22px 22px; }
+
+#stage-pill { position:absolute; left:50%; top:0; width:300px; height:38px; transform:translateX(-50%);
+  background:#000; border-radius:0 0 22px 22px; display:flex; align-items:center; overflow:hidden; }
+#root { background:#111 url(assets/bg-stage.jpg) center/cover no-repeat; }
+#stage-text { position:absolute; left:96px; right:150px; top:0; bottom:0; display:flex; align-items:center; color:#6e6f76; font-weight:700; font-size:62px; line-height:1.12; letter-spacing:-0.01em; opacity:0; }
+#stage-dot { position:absolute; right:64px; top:50%; width:26px; height:26px; margin-top:-13px; border-radius:50%; background:#3D7BFF; opacity:0; }
+.q { margin:0; text-wrap:balance; width:100%; }
+.w { display:inline; }
+.hint { position:absolute; left:0; right:0; top:300px; text-align:center; font-size:42px; font-weight:400; color:rgba(255,255,255,0.82); opacity:0; }
+.hint b { font-weight:700; color:#fff; }
+#stage-wrap { position:absolute; inset:0; clip-path:inset(0px 180.0px 850.0px 180.0px round 0px 0px 56px 56px); opacity:0; z-index:5; }
+.vid { position:absolute; left:0; top:0; width:1920px; height:1080px; object-fit:cover; }
+#stage-dim { position:absolute; inset:0; background:#000; opacity:0; z-index:6; }
+</style>
+  <div id="root" data-composition-id="stage" data-width="1920" data-height="1080">
+    <div id="stage-pill"><div id="stage-text"><p class="q"><span class="w" id="stage-w0">Show</span> <span class="w" id="stage-w1">me</span> <span class="w" id="stage-w2">that</span> <span class="w" id="stage-w3">wooden</span> <span class="w" id="stage-w4">stage.</span></p></div><div id="stage-dot"></div></div>
+    
+    <div id="stage-wrap">
+            <video id="stage-v0" class="clip vid" data-start="2.300" data-duration="8.000" data-track-index="2" src="assets/v-stage.mp4" muted playsinline></video>
+    </div>
+    <div id="stage-dim"></div>
+    <audio id="stage-q" class="clip" data-start="0.3" data-duration="1.75" data-track-index="3" src="assets/q-stage.wav" data-volume="1"></audio>
+    
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#stage-pill", {width:300, height:38, borderRadius:"0px 0px 22px 22px"}, {width:1560, height:230, borderRadius:"0px 0px 56px 56px", duration:0.34, ease:"power3.out"}, 0.02);
+    tl.fromTo("#stage-text", {opacity:0}, {opacity:1, duration:0.12}, 0.22);
+    tl.fromTo("#stage-dot", {opacity:0, scale:0.4}, {opacity:1, scale:1, duration:0.2, ease:"power3.out"}, 0.22);
+    tl.fromTo("#stage-w0", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 0.330);
+    tl.fromTo("#stage-w1", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 0.910);
+    tl.fromTo("#stage-w2", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 1.070);
+    tl.fromTo("#stage-w3", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 1.270);
+    tl.fromTo("#stage-w4", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 1.570);
+    tl.to("#stage-text, #stage-dot", {opacity:0, duration:0.15, ease:"power2.in"}, 2.300);
+    tl.fromTo("#stage-wrap", {clipPath:"inset(0px 180.0px 850.0px 180.0px round 0px 0px 56px 56px)", opacity:0}, {clipPath:"inset(0px 0px 0px 0px round 0px 0px 0px 0px)", opacity:1, duration:0.6, ease:"power2.inOut"}, 2.300);
+    tl.to("#stage-wrap", {clipPath:"inset(0px 810.0px 1042.0px 810.0px round 0px 0px 22px 22px)", duration:0.5, ease:"power3.in"}, 9.800);
+    window.__timelines["stage"] = tl;
+  </script>
+</template>

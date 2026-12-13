@@ -1,0 +1,51 @@
+<template>
+  <style>
+#root { position:absolute; inset:0; background:#E6E7EA; overflow:hidden; font-family:Inter, sans-serif; }
+.notch { position:absolute; left:50%; top:0; width:300px; height:38px; margin-left:-150px;
+         background:#000; border-radius:0 0 22px 22px; }
+
+#land-pill { position:absolute; left:50%; top:0; width:300px; height:38px; transform:translateX(-50%);
+  background:#000; border-radius:0 0 22px 22px; display:flex; align-items:center; overflow:hidden; }
+#root { background:#111 url(assets/bg-land.jpg) center/cover no-repeat; }
+#land-text { position:absolute; left:96px; right:150px; top:0; bottom:0; display:flex; align-items:center; color:#6e6f76; font-weight:700; font-size:62px; line-height:1.12; letter-spacing:-0.01em; opacity:0; }
+#land-dot { position:absolute; right:64px; top:50%; width:26px; height:26px; margin-top:-13px; border-radius:50%; background:#3D7BFF; opacity:0; }
+.q { margin:0; text-wrap:balance; width:100%; }
+.w { display:inline; }
+.hint { position:absolute; left:0; right:0; top:300px; text-align:center; font-size:42px; font-weight:400; color:rgba(255,255,255,0.82); opacity:0; }
+.hint b { font-weight:700; color:#fff; }
+#land-wrap { position:absolute; inset:0; clip-path:inset(0px 180.0px 850.0px 180.0px round 0px 0px 56px 56px); opacity:0; z-index:5; }
+.vid { position:absolute; left:0; top:0; width:1920px; height:1080px; object-fit:cover; }
+#land-dim { position:absolute; inset:0; background:#000; opacity:0; z-index:6; }
+</style>
+  <div id="root" data-composition-id="land" data-width="1920" data-height="1080">
+    <div id="land-pill"><div id="land-text"><p class="q"><span class="w" id="land-w0">Build</span> <span class="w" id="land-w1">a</span> <span class="w" id="land-w2">landing</span> <span class="w" id="land-w3">page</span> <span class="w" id="land-w4">for</span> <span class="w" id="land-w5">my</span> <span class="w" id="land-w6">bakery,</span> <span class="w" id="land-w7">Crumb</span> <span class="w" id="land-w8">and</span> <span class="w" id="land-w9">Co.</span></p></div><div id="land-dot"></div></div>
+    
+    <div id="land-wrap">
+            <video id="land-v0" class="clip vid" data-start="3.470" data-duration="3.000" data-track-index="2" src="assets/v-land.mp4" muted playsinline></video>
+      <video id="land-v1" class="clip vid" data-start="6.470" data-duration="2.800" data-track-index="2" src="assets/v-page.mp4" muted playsinline></video>
+    </div>
+    <div id="land-dim"></div>
+    <audio id="land-q" class="clip" data-start="0.3" data-duration="2.92" data-track-index="3" src="assets/q-land.wav" data-volume="1"></audio>
+    <audio id="land-open" class="clip" data-start="5.870" data-duration="0.54" data-track-index="4" src="assets/q-open.wav" data-volume="1"></audio>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#land-pill", {width:300, height:38, borderRadius:"0px 0px 22px 22px"}, {width:1560, height:230, borderRadius:"0px 0px 56px 56px", duration:0.34, ease:"power3.out"}, 0.02);
+    tl.fromTo("#land-text", {opacity:0}, {opacity:1, duration:0.12}, 0.22);
+    tl.fromTo("#land-dot", {opacity:0, scale:0.4}, {opacity:1, scale:1, duration:0.2, ease:"power3.out"}, 0.22);
+    tl.fromTo("#land-w0", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 0.340);
+    tl.fromTo("#land-w1", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 0.620);
+    tl.fromTo("#land-w2", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 0.720);
+    tl.fromTo("#land-w3", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 1.020);
+    tl.fromTo("#land-w4", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 1.340);
+    tl.fromTo("#land-w5", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 1.580);
+    tl.fromTo("#land-w6", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 1.760);
+    tl.fromTo("#land-w7", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 2.380);
+    tl.fromTo("#land-w8", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 2.740);
+    tl.fromTo("#land-w9", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 2.960);
+    tl.to("#land-text, #land-dot", {opacity:0, duration:0.15, ease:"power2.in"}, 3.470);
+    tl.fromTo("#land-wrap", {clipPath:"inset(0px 180.0px 850.0px 180.0px round 0px 0px 56px 56px)", opacity:0}, {clipPath:"inset(0px 0px 0px 0px round 0px 0px 0px 0px)", opacity:1, duration:0.6, ease:"power2.inOut"}, 3.470);
+    tl.to("#land-wrap", {y:-1080, filter:"blur(18px)", duration:0.3, ease:"power3.in"}, 8.970);
+    window.__timelines["land"] = tl;
+  </script>
+</template>

@@ -1,0 +1,51 @@
+<template>
+  <style>
+#root { position:absolute; inset:0; background:#E6E7EA; overflow:hidden; font-family:Inter, sans-serif; }
+.notch { position:absolute; left:50%; top:0; width:300px; height:38px; margin-left:-150px;
+         background:#000; border-radius:0 0 22px 22px; }
+
+#jet-pill { position:absolute; left:50%; top:0; width:300px; height:38px; transform:translateX(-50%);
+  background:#000; border-radius:0 0 22px 22px; display:flex; align-items:center; overflow:hidden; }
+#root { background:#111 url(assets/bg-jet.jpg) center/cover no-repeat; }
+#jet-text { position:absolute; left:96px; right:150px; top:0; bottom:0; display:flex; align-items:center; color:#6e6f76; font-weight:700; font-size:62px; line-height:1.12; letter-spacing:-0.01em; opacity:0; }
+#jet-dot { position:absolute; right:64px; top:50%; width:26px; height:26px; margin-top:-13px; border-radius:50%; background:#3D7BFF; opacity:0; }
+.q { margin:0; text-wrap:balance; width:100%; }
+.w { display:inline; }
+.hint { position:absolute; left:0; right:0; top:300px; text-align:center; font-size:42px; font-weight:400; color:rgba(255,255,255,0.82); opacity:0; }
+.hint b { font-weight:700; color:#fff; }
+#jet-wrap { position:absolute; inset:0; clip-path:inset(0px 180.0px 850.0px 180.0px round 0px 0px 56px 56px); opacity:0; z-index:5; }
+.vid { position:absolute; left:0; top:0; width:1920px; height:1080px; object-fit:cover; }
+#jet-dim { position:absolute; inset:0; background:#000; opacity:0; z-index:6; }
+</style>
+  <div id="root" data-composition-id="jet" data-width="1920" data-height="1080">
+    <div id="jet-pill"><div id="jet-text"><p class="q"><span class="w" id="jet-w0">Hey</span> <span class="w" id="jet-w1">Notch,</span> <span class="w" id="jet-w2">how</span> <span class="w" id="jet-w3">does</span> <span class="w" id="jet-w4">a</span> <span class="w" id="jet-w5">jet</span> <span class="w" id="jet-w6">engine</span> <span class="w" id="jet-w7">actually</span> <span class="w" id="jet-w8">work?</span></p></div><div id="jet-dot"></div></div>
+    <div id="jet-hint" class="hint">Hold <b>Control</b> + <b>Option</b> and ask</div>
+    <div id="jet-wrap">
+            <video id="jet-v0" class="clip vid" data-start="3.000" data-duration="5.800" data-track-index="2" src="assets/v-jet.mp4" muted playsinline></video>
+    </div>
+    <div id="jet-dim"></div>
+    <audio id="jet-q" class="clip" data-start="0.3" data-duration="2.45" data-track-index="3" src="assets/q-jet.wav" data-volume="1"></audio>
+    
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#jet-pill", {width:1560, height:230, borderRadius:"0px 0px 56px 56px"}, {width:1560, height:230, borderRadius:"0px 0px 56px 56px", duration:0.34, ease:"power3.out"}, 0.02);
+    tl.fromTo("#jet-text", {opacity:1}, {opacity:1, duration:0.12}, 0.22);
+    tl.fromTo("#jet-dot", {opacity:1, scale:1}, {opacity:1, scale:1, duration:0.2, ease:"power3.out"}, 0.22);
+    tl.fromTo("#jet-w0", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 0.300);
+    tl.fromTo("#jet-w1", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 0.460);
+    tl.fromTo("#jet-w2", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 0.960);
+    tl.fromTo("#jet-w3", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 1.280);
+    tl.fromTo("#jet-w4", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 1.480);
+    tl.fromTo("#jet-w5", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 1.580);
+    tl.fromTo("#jet-w6", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 1.800);
+    tl.fromTo("#jet-w7", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 2.060);
+    tl.fromTo("#jet-w8", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 2.400);
+    tl.fromTo("#jet-hint", {opacity:1, filter:"blur(0px)"}, {opacity:1, filter:"blur(0px)", duration:0.01}, 0);
+    tl.to("#jet-hint", {opacity:0, filter:"blur(6px)", duration:0.18, ease:"power2.in"}, 2.800);
+    tl.to("#jet-text, #jet-dot", {opacity:0, duration:0.15, ease:"power2.in"}, 3.000);
+    tl.fromTo("#jet-wrap", {clipPath:"inset(0px 180.0px 850.0px 180.0px round 0px 0px 56px 56px)", opacity:0}, {clipPath:"inset(0px 0px 0px 0px round 0px 0px 0px 0px)", opacity:1, duration:0.6, ease:"power2.inOut"}, 3.000);
+    tl.to("#jet-wrap", {clipPath:"inset(0px 810.0px 1042.0px 810.0px round 0px 0px 22px 22px)", duration:0.5, ease:"power3.in"}, 8.300);
+    window.__timelines["jet"] = tl;
+  </script>
+</template>

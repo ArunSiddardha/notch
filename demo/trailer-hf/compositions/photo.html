@@ -1,0 +1,51 @@
+<template>
+  <style>
+#root { position:absolute; inset:0; background:#E6E7EA; overflow:hidden; font-family:Inter, sans-serif; }
+.notch { position:absolute; left:50%; top:0; width:300px; height:38px; margin-left:-150px;
+         background:#000; border-radius:0 0 22px 22px; }
+
+#photo-pill { position:absolute; left:50%; top:0; width:300px; height:38px; transform:translateX(-50%);
+  background:#000; border-radius:0 0 22px 22px; display:flex; align-items:center; overflow:hidden; }
+#root { background:#111 url(assets/bg-photo.jpg) center/cover no-repeat; }
+#photo-text { position:absolute; left:96px; right:150px; top:0; bottom:0; display:flex; align-items:center; color:#6e6f76; font-weight:700; font-size:62px; line-height:1.12; letter-spacing:-0.01em; opacity:0; }
+#photo-dot { position:absolute; right:64px; top:50%; width:26px; height:26px; margin-top:-13px; border-radius:50%; background:#3D7BFF; opacity:0; }
+.q { margin:0; text-wrap:balance; width:100%; }
+.w { display:inline; }
+.hint { position:absolute; left:0; right:0; top:300px; text-align:center; font-size:42px; font-weight:400; color:rgba(255,255,255,0.82); opacity:0; }
+.hint b { font-weight:700; color:#fff; }
+#photo-wrap { position:absolute; inset:0; clip-path:inset(0px 180.0px 850.0px 180.0px round 0px 0px 56px 56px); opacity:0; z-index:5; }
+.vid { position:absolute; left:0; top:0; width:1920px; height:1080px; object-fit:cover; }
+#photo-dim { position:absolute; inset:0; background:#000; opacity:0; z-index:6; }
+</style>
+  <div id="root" data-composition-id="photo" data-width="1920" data-height="1080">
+    <div id="photo-pill"><div id="photo-text"><p class="q"><span class="w" id="photo-w0">How</span> <span class="w" id="photo-w1">do</span> <span class="w" id="photo-w2">I</span> <span class="w" id="photo-w3">make</span> <span class="w" id="photo-w4">this</span> <span class="w" id="photo-w5">photo</span> <span class="w" id="photo-w6">warmer</span> <span class="w" id="photo-w7">and</span> <span class="w" id="photo-w8">a</span> <span class="w" id="photo-w9">bit</span> <span class="w" id="photo-w10">brighter?</span></p></div><div id="photo-dot"></div></div>
+    
+    <div id="photo-wrap">
+            <video id="photo-v0" class="clip vid" data-start="2.890" data-duration="4.800" data-track-index="2" src="assets/v-photo.mp4" muted playsinline></video>
+    </div>
+    <div id="photo-dim"></div>
+    <audio id="photo-q" class="clip" data-start="0.3" data-duration="2.34" data-track-index="3" src="assets/q-photo.wav" data-volume="1"></audio>
+    
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#photo-pill", {width:300, height:38, borderRadius:"0px 0px 22px 22px"}, {width:1560, height:230, borderRadius:"0px 0px 56px 56px", duration:0.34, ease:"power3.out"}, 0.02);
+    tl.fromTo("#photo-text", {opacity:0}, {opacity:1, duration:0.12}, 0.22);
+    tl.fromTo("#photo-dot", {opacity:0, scale:0.4}, {opacity:1, scale:1, duration:0.2, ease:"power3.out"}, 0.22);
+    tl.fromTo("#photo-w0", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 0.340);
+    tl.fromTo("#photo-w1", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 0.660);
+    tl.fromTo("#photo-w2", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 0.740);
+    tl.fromTo("#photo-w3", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 0.840);
+    tl.fromTo("#photo-w4", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 1.040);
+    tl.fromTo("#photo-w5", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 1.220);
+    tl.fromTo("#photo-w6", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 1.480);
+    tl.fromTo("#photo-w7", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 1.840);
+    tl.fromTo("#photo-w8", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 2.060);
+    tl.fromTo("#photo-w9", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 2.140);
+    tl.fromTo("#photo-w10", {color:"#6e6f76"}, {color:"#ffffff", duration:0.09, ease:"none"}, 2.280);
+    tl.to("#photo-text, #photo-dot", {opacity:0, duration:0.15, ease:"power2.in"}, 2.890);
+    tl.fromTo("#photo-wrap", {clipPath:"inset(0px 180.0px 850.0px 180.0px round 0px 0px 56px 56px)", opacity:0}, {clipPath:"inset(0px 0px 0px 0px round 0px 0px 0px 0px)", opacity:1, duration:0.6, ease:"power2.inOut"}, 2.890);
+    tl.to("#photo-dim", {opacity:0.4, duration:0.1, ease:"none"}, 7.590);
+    window.__timelines["photo"] = tl;
+  </script>
+</template>

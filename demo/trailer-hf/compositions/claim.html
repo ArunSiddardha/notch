@@ -1,0 +1,29 @@
+<template>
+  <style>
+#root { position:absolute; inset:0; background:#E6E7EA; overflow:hidden; font-family:Inter, sans-serif; }
+.notch { position:absolute; left:50%; top:0; width:300px; height:38px; margin-left:-150px;
+         background:#000; border-radius:0 0 22px 22px; }
+
+.cl { position:absolute; left:0; right:0; text-align:center; font-weight:900; font-size:132px; letter-spacing:-0.035em; color:#0B0B0D; line-height:1; }
+#cl-1 { top:360px; } #cl-2 { top:520px; }
+.cl span { display:inline-block; opacity:0; }
+.acc { color:#3D7BFF; }
+</style>
+  <div id="root" data-composition-id="claim" data-width="1920" data-height="1080">
+    <div class="notch"></div>
+    <div id="cl-1" class="cl"><span id="cl-a0">Ask</span> <span id="cl-a1">it</span> <span id="cl-a2">anything.</span></div>
+    <div id="cl-2" class="cl"><span id="cl-b0" class="">It</span> <span id="cl-b1" class="acc">works</span> <span id="cl-b2" class="acc">with</span> <span id="cl-b3" class="acc">you.</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#cl-a0", {opacity:0, filter:"blur(8px)"}, {opacity:1, filter:"blur(0px)", duration:0.14, ease:"power4.out"}, 0.150);
+    tl.fromTo("#cl-a1", {opacity:0, filter:"blur(8px)"}, {opacity:1, filter:"blur(0px)", duration:0.14, ease:"power4.out"}, 0.230);
+    tl.fromTo("#cl-a2", {opacity:0, filter:"blur(8px)"}, {opacity:1, filter:"blur(0px)", duration:0.14, ease:"power4.out"}, 0.310);
+    tl.fromTo("#cl-b0", {opacity:0, filter:"blur(8px)"}, {opacity:1, filter:"blur(0px)", duration:0.14, ease:"power4.out"}, 0.750);
+    tl.fromTo("#cl-b1", {opacity:0, filter:"blur(8px)"}, {opacity:1, filter:"blur(0px)", duration:0.14, ease:"power4.out"}, 0.830);
+    tl.fromTo("#cl-b2", {opacity:0, filter:"blur(8px)"}, {opacity:1, filter:"blur(0px)", duration:0.14, ease:"power4.out"}, 0.910);
+    tl.fromTo("#cl-b3", {opacity:0, filter:"blur(8px)"}, {opacity:1, filter:"blur(0px)", duration:0.14, ease:"power4.out"}, 0.990);
+    tl.to(".cl span", {opacity:0, filter:"blur(8px)", duration:0.2, ease:"power2.in"}, 2.680);
+    window.__timelines["claim"] = tl;
+  </script>
+</template>
