@@ -12,7 +12,7 @@ Applies the installed demo skills:
 Segment camera: list of [t, z, cx, cy] keyframes (seconds into the segment, zoom, centre in 4K pixels).
 Usage: make_demo3.py segments_v3.json [out.mp4]
 """
-import json, subprocess, sys
+import json, os, subprocess, sys
 
 P = "/Users/arun/projects/notch-agent/demo"
 CARDS = f"{P}/edit/cards"
@@ -26,6 +26,14 @@ FPS = 60
 X = 0.4            # crossfade between segments
 END = 5.5
 W, H = 3840, 2160
+# FLAT=1: no drawn laptop. Use the raw MacBook-screen recording (3024x1964) and output the screen's own shape
+# (1920x1248, the Mac's 16:10-ish ratio). Camera keys stay in laptop-canvas pixels and are mapped onto the screen.
+FLAT = os.environ.get("FLAT") == "1"
+RAW_OF = {"lap4-error.mp4": "demo-20261212-185737.mp4", "lap4-jet.mp4": "demo-20261212-184838.mp4",
+          "lap4-kyoto.mp4": "demo-20261212-184434.mp4", "lap4-landing.mp4": "demo-20261212-185032.mp4",
+          "lap4-photo.mp4": "demo-20261212-185912.mp4", "lap5-kyoto.mp4": "demo-20261212-190752.mp4"}
+SX, SY, SW = 680, 230, 2480           # where the screen sits on the laptop canvas
+OW, OH = (1920, 1248) if FLAT else (1920, 1080)
 
 cfg = json.load(open(sys.argv[1]))
 END = cfg.get("end", END)
@@ -56,18 +64,25 @@ def eased(keys, idx):
     return f"if(lt(T,{keys[0][0]}),{keys[0][idx]},{expr})"
 
 
+def flat_keys(keys):
+    k2 = 3024 / SW
+    return [[k[0], max(1.0, k[1] * SW / W), (k[2] - SX) * k2, (k[3] - SY) * k2] for k in keys]
+
+
 def camera(keys):
+    if FLAT:
+        keys = flat_keys(keys)
     T = f"(on/{FPS})"
     z = eased(keys, 1).replace("T", T)
     cx = eased(keys, 2).replace("T", T)
     cy = eased(keys, 3).replace("T", T)
     x = f"clip(({cx})-iw/zoom/2,0,iw-iw/zoom)"
     y = f"clip(({cy})-ih/zoom/2,0,ih-ih/zoom)"
-    return f"zoompan=z='{z}':x='{x}':y='{y}':d=1:s=1920x1080:fps={FPS}"
+    return f"zoompan=z='{z}':x='{x}':y='{y}':d=1:s={OW}x{OH}:fps={FPS}"
 
 
 import os
-TMP = f"{P}/edit/_v3seg"
+TMP = f"{P}/edit/_v3seg" + ("_flat" if FLAT else "")
 os.makedirs(TMP, exist_ok=True)
 # pass 1: each segment on its own (one 4K decode at a time), camera applied, to a 1080p intermediate
 for k, sg in enumerate(SEGS):
@@ -80,8 +95,9 @@ for k, sg in enumerate(SEGS):
     if sg.get("cam") == "notch":
         # the strip under the notch, enlarged and centred over a dark blurred copy of the whole screen,
         # easing in from 96% to 100% (an entrance, not a jump)
-        g = (f"[0:v]fps={FPS},setsar=1,split=2[bg][fg];[bg]scale=960:540,boxblur=24:2,colorchannelmixer=rr=0.22:gg=0.22:bb=0.28,scale=1920:1080[bgs];"
-             f"[fg]crop=1640:415:1100:0,scale=1900:481:flags=lanczos[fgs];[bgs][fgs]overlay=10:240,format=yuv420p,"
+        notch_crop = "crop=2000:270:512:0,scale=1900:257" if FLAT else "crop=1640:415:1100:0,scale=1900:481"
+        g = (f"[0:v]fps={FPS},setsar=1,split=2[bg][fg];[bg]scale=960:540,boxblur=24:2,colorchannelmixer=rr=0.22:gg=0.22:bb=0.28,scale={OW}:{OH}[bgs];"
+             f"[fg]{notch_crop}:flags=lanczos[fgs];[bgs][fgs]overlay=10:(H-h)/2,format=yuv420p,"
              f"trim=duration={d:.3f},setpts=PTS-STARTPTS[v]")
     else:
         g = f"[0:v]fps={FPS},setsar=1,{camera(keys_of(sg))},format=yuv420p,trim=duration={d:.3f},setpts=PTS-STARTPTS[v]"
@@ -89,7 +105,7 @@ for k, sg in enumerate(SEGS):
         # freeze the last frame for `hold` s (the moment to read), voice faded out under it
         g = g[:-3] + f",tpad=stop_mode=clone:stop_duration={hold}[v];[0:a]afade=out:st={d - 0.6:.3f}:d=0.6,apad=pad_dur={hold}[a]"
     subprocess.run([FFMPEG, "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{sg['s']}", "-t", f"{d}",
-                    "-i", f"{P}/raw/{SRC[sg['src']]}", "-filter_complex", g,
+                    "-i", f"{P}/raw/{RAW_OF[SRC[sg['src']]] if FLAT else SRC[sg['src']]}", "-filter_complex", g,
                     "-map", "[v]", "-map", "[a]" if hold else "0:a", "-c:v", "libx264", "-preset", "fast", "-crf", "12", "-c:a", "pcm_s16le", out_k], check=True)
     open(out_k + ".json", "w").write(sig)
     print("segment", k, "done", flush=True)
@@ -105,7 +121,7 @@ overlay_in = {}
 for sg in SEGS:
     for ov in sg.get("overlays", []):
         if ov["card"] not in overlay_in:
-            args += ["-loop", "1", "-framerate", str(FPS), "-i", f"{CARDS}/{ov['card']}.png"]
+            args += ["-loop", "1", "-framerate", str(FPS), "-i", f"{CARDS}/{ov['card']}.png"]  # 1920x1080 cards: centred on the taller frame
             overlay_in[ov["card"]] = n; n += 1
 args += ["-loop", "1", "-t", str(END), "-framerate", str(FPS), "-i", f"{CARDS}/end2.png"]; end_in = n; n += 1
 args += ["-stream_loop", "1", "-i", MUSIC]; music_in = n; n += 1
@@ -125,14 +141,14 @@ for k, (sg, i) in enumerate(zip(SEGS, seg_in)):
         f = ov.get("fade", 0.3)
         fc.append(f"[{overlay_in[ov['card']]}:v]format=rgba,trim=duration={d:.3f},setpts=PTS-STARTPTS,"
                   f"fade=in:st={st}:d={f}:alpha=1,fade=out:st={max(st, en - f):.3f}:d={f}:alpha=1[o{k}_{j}]")
-        fc.append(f"[{cur}][o{k}_{j}]overlay=0:0:format=auto,format=yuv420p[v{k}_{j}]")
+        fc.append(f"[{cur}][o{k}_{j}]overlay=0:(H-h)/2:format=auto,format=yuv420p[v{k}_{j}]")
         cur = f"v{k}_{j}"
     vids.append((cur, d))
     mute = ",volume=0" if sg.get("mute") else ""
     fc.append(f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=duration={d:.3f},asetpts=PTS-STARTPTS{mute},apad=whole_dur={d:.3f}[a{k}]")
     auds.append(f"a{k}")
 
-fc.append(f"[{end_in}:v]scale=1920:1080,format=yuv420p,fps={FPS},setsar=1[endv]")
+fc.append(f"[{end_in}:v]scale={OW}:{OH}:force_original_aspect_ratio=decrease,pad={OW}:{OH}:(ow-iw)/2:(oh-ih)/2:color=0x0B0B0F,format=yuv420p,fps={FPS},setsar=1[endv]")
 fc.append(f"anullsrc=r=48000:cl=stereo,atrim=0:{END}[enda]")
 vids.append(("endv", END)); auds.append("enda")
 
