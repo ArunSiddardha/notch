@@ -50,7 +50,7 @@ Real recordings of the app, with sound. Click a demo to watch it with sound on X
 
 **Install in about two minutes:**
 
-1. Download **[Notch.dmg](https://github.com/ArunSiddardha/notch/releases/latest)** and drag Notch into Applications. It is signed and notarised by Apple, so it opens without warnings.
+1. Download **[Notch.dmg](https://github.com/ArunSiddardha/notch/releases/latest/download/Notch.dmg)** and drag Notch into Applications. It is signed and notarised by Apple, so it opens without warnings.
 2. Open it. A short guide in the notch asks for the microphone, screen and clicking permissions, one at a time, and says what still works if you skip one.
 3. **Bring your setup.** Notch finds Claude Code, Hermes, OpenClaw, Codex and Gemini CLI on your Mac and offers their memory, skills and API keys with a switch for each. No Claude Code yet? One click installs it with Anthropic's own installer and signs you in. Answers then use your own Claude plan: no API key needed, no account with us.
 
