@@ -123,7 +123,7 @@ for sg in SEGS:
         if ov["card"] not in overlay_in:
             args += ["-loop", "1", "-framerate", str(FPS), "-i", f"{CARDS}/{ov['card']}.png"]  # 1920x1080 cards: centred on the taller frame
             overlay_in[ov["card"]] = n; n += 1
-args += ["-loop", "1", "-t", str(END), "-framerate", str(FPS), "-i", f"{CARDS}/end2.png"]; end_in = n; n += 1
+args += ["-loop", "1", "-t", str(END), "-framerate", str(FPS), "-i", f"{CARDS}/end2-mac.png" if FLAT else f"{CARDS}/end2.png"]; end_in = n; n += 1
 args += ["-stream_loop", "1", "-i", MUSIC]; music_in = n; n += 1
 sfx_in = {}
 for name, path in SOUNDS.items():

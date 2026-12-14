@@ -6,8 +6,11 @@
 @font-face{font-family:"Jakarta";src:url("fonts/PlusJakartaSans-SemiBold.ttf");font-weight:600}
 @font-face{font-family:"Jakarta";src:url("fonts/PlusJakartaSans-Bold.ttf");font-weight:700}
 *{margin:0;box-sizing:border-box}
-html,body{width:1920px;height:1080px;font-family:"Jakarta",sans-serif;color:#F5F5F7}
-body.full{background:#05060a;background-image:radial-gradient(1100px 560px at 50% -6%,rgba(61,123,255,.22),transparent 70%)}
+html,body{width:1920px;height:1080px;}
+body.tall,html:has(body.tall){height:1248px}
+html,body{font-family:"Jakarta",sans-serif;color:#F5F5F7}
+body.full{background:#05060a}
+body.tall{height:1248px}
 body.clear{background:transparent}
 .notch{position:absolute;left:50%;top:0;transform:translateX(-50%);width:260px;height:46px;background:#000;border-radius:0 0 22px 22px;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 10px 40px rgba(61,123,255,.25)}
 .notch:after{content:"";position:absolute;left:50%;top:16px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#3D7BFF;box-shadow:0 0 14px #3D7BFF}
@@ -55,12 +58,12 @@ const strip=['Plans with you','Works in the background','Finds the bug','Shows y
 if(/^s\d$/.test(k)){const i=+k[1];document.body.className='clear';document.body.innerHTML='<div class="strip">'+strip.map((t,j)=>j+1===i?`<div class="on"><b>${j+1}</b>${t}</div>`:`<div class="${j+1<i?'done':''}"><b style="margin:0">${j+1}</b></div>`).join('')+'</div>'}
 else if(k==='keys'){document.body.className='clear';document.body.innerHTML='<div class="keys"><div><kbd>⌃</kbd><kbd>⌥</kbd> hold and ask out loud<span class="mic"></span></div></div>'}
 else if(k==='kick'){document.body.className='clear';document.body.innerHTML='<div class="kick">Notch <span>·</span> the AI that lives in your Mac’s notch</div>'}
-else if(k==='end2'){document.body.className='full';document.body.innerHTML=`<div class="notch"></div><div class="center">
+else if(k==='end2'){document.body.className='full'+(q.get('h')==='1248'?' tall':'');document.body.innerHTML=`<div class="notch"></div><div class="center">
  <div class="brand"><img src="logo.png"><span>Notch</span></div>
- <h1>Ask it anything.<br>It <em>works with you</em>.</h1>
+ <h1>Ask it anything.<br>It works with you.</h1>
  <div class="ask">Try it, and tell me what breaks.</div>
- <div class="sub">For Mac · by Arun Siddardha, Feynix AI</div>
- <div class="small">Real recording of the app. Thinking time trimmed, nothing else changed. Questions in my voice (AI clone). Music: “Orientation” by Silent Partner (YouTube Audio Library).<br>
+ <div class="sub">For Mac, by Arun Siddardha at Feynix AI</div>
+ <div class="small">Recorded in the app. Thinking time trimmed, nothing else changed. Questions in my voice (AI clone). Music: “Orientation” by Silent Partner (YouTube Audio Library).<br>
  Photo in the demo: “Tram 28; Lisbon” by Christine Zenino, CC BY 2.0 (creativecommons.org/licenses/by/2.0)</div></div>`}
 else if(k==='title'){document.body.className='full';document.body.innerHTML=`<div class="notch"></div><div class="center">
  <div class="brand"><img src="logo.png"><span>Notch</span></div>

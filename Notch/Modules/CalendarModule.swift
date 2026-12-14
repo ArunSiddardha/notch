@@ -97,7 +97,7 @@ final class CalendarModule: NotchModule {
         }
         CalendarTravel.shared.onChange = { [weak self] in self?.objectWillChange.send() }
         CalendarTravel.shared.update(list, places: places)
-        MeetingMoments.schedule(list)          // "starts in 2 min · Join" grows out of the notch
+        MeetingMoments.schedule(list)          // "starts in 2 min, Join" grows out of the notch
     }
 
     // MARK: Queries

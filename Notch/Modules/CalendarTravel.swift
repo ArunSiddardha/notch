@@ -72,7 +72,7 @@ final class CalendarTravel {
 
     // MARK: wording
 
-    /// "ends in 12 min" · "leave in 8 min (24 min drive)" · "leave now" · "in 40 min"
+    /// "ends in 12 min", "leave in 8 min (24 min drive)", "leave now", "in 40 min"
     static func status(_ e: CalEvent) -> String {
         let now = Date()
         if e.start <= now {
@@ -82,7 +82,7 @@ final class CalendarTravel {
         if let leave = shared.leaveAt(e), let t = shared.travel(e) {
             let m = Int((leave.timeIntervalSince(now) / 60).rounded(.down))
             let drive = "\(Int((t / 60).rounded())) min drive"
-            return m <= 0 ? "leave now · \(drive)" : "leave in \(Self.span(m)) · \(drive)"
+            return m <= 0 ? "leave now, \(drive)" : "leave in \(Self.span(m)), \(drive)"
         }
         return CalendarModule.relative(e)
     }

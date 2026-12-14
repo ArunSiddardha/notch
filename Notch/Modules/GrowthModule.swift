@@ -27,7 +27,7 @@ struct GrowthOffer: Codable, Identifiable, Equatable {
     var id = UUID()
     var kind: String            // "skill" | "routine"
     var name: String
-    var detail: String          // skill: what it's for · routine: the brief
+    var detail: String          // skill: what it's for, routine: the brief
     var steps: [String] = []    // skill steps
     var when: String = ""       // routine schedule
     var date = Date()
@@ -448,7 +448,7 @@ private struct GrowthCard: View {
                     VStack(alignment: .leading, spacing: 5) {
                         Text(o.kind == "skill" ? "Learn this as a skill?" : "Make this a routine?")
                             .font(.notch(11, .semibold)).foregroundStyle(NotchStyle.amber)
-                        Text(o.kind == "skill" ? o.name : "\(o.name) · \(o.when)").font(.notch(13, .semibold)).foregroundStyle(.white).lineLimit(1)
+                        Text(o.kind == "skill" ? o.name : "\(o.name), \(o.when)").font(.notch(13, .semibold)).foregroundStyle(.white).lineLimit(1)
                         if !o.detail.isEmpty { Text(o.detail).font(.notch(11.5)).foregroundStyle(.white.opacity(0.7)).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
                         HStack(spacing: 6) {
                             Button { module.keep(o) } label: {
@@ -478,7 +478,7 @@ private struct GrowthCard: View {
                 if !module.skills.isEmpty {
                     HStack(spacing: 6) {
                         Image(systemName: "sparkles").font(.system(size: 10)).foregroundStyle(NotchStyle.mint)
-                        Text(module.skills.map { $0.replacingOccurrences(of: "notch-", with: "").replacingOccurrences(of: "-", with: " ") }.joined(separator: " · "))
+                        Text(module.skills.map { $0.replacingOccurrences(of: "notch-", with: "").replacingOccurrences(of: "-", with: " ") }.joined(separator: ", "))
                             .font(.notch(11.5)).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
                     }
                 }
@@ -492,6 +492,6 @@ private struct GrowthCard: View {
         if let n = LessonsModule.shared?.lessons.count, n > 0 { parts.append("\(n) lesson\(n == 1 ? "" : "s")") }
         parts.append("\(ChatStore.shared.chats.count) chats")
         let week = module.learnedThisWeek
-        return parts.joined(separator: " · ") + (week > 0 ? " · +\(week) this week" : "")
+        return parts.joined(separator: ", ") + (week > 0 ? ", +\(week) this week" : "")
     }
 }

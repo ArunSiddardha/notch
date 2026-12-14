@@ -488,7 +488,7 @@ final class WebGuide {
         for (s, c) in zip(stops, pts) {
             guard let p = await screenPoint(c) else { continue }
             var label = stopName(s).components(separatedBy: ",").first ?? ""
-            if let t = places.times[s.n] { label = "\(t) · \(label)" } else if day == nil, let d = places.days[s.n] { label = "Day \(d) · \(label)" }
+            if let t = places.times[s.n] { label = "\(t) \(label)" } else if day == nil, let d = places.days[s.n] { label = "Day \(d): \(label)" }
             els.append(["type": "circle", "x": p.x - 24, "y": p.y - 24, "width": 48, "height": 48, "title": label])
         }
         draw(els)
@@ -542,7 +542,7 @@ final class WebGuide {
             guard !trip.isEmpty else { return "" }
             let here = CLLocation(latitude: s.coord.latitude, longitude: s.coord.longitude)
             let d = trip.map { here.distance(from: CLLocation(latitude: $0.latitude, longitude: $0.longitude)) }.min() ?? 0
-            return String(format: " · %.1f km from the nearest stop", d / 1000)
+            return String(format: ", %.1f km from the nearest stop", d / 1000)
         }
         return "Google Maps results for \(q):\n" + spots.map { "\($0.n). \($0.name) — \($0.info)\(near($0))" }.joined(separator: "\n")
     }
@@ -571,7 +571,7 @@ final class WebGuide {
             let name = s.name.count > 26 ? String(s.name.prefix(24)) + "…" : s.name
             // Google draws a result's pin head ~18 pt above the place itself: ring the head
             els.append(["type": "circle", "x": p.x - 23, "y": p.y - 41, "width": 46, "height": 46,
-                        "title": why.isEmpty ? name : "\(name) · \(why)"])
+                        "title": why.isEmpty ? name : "\(name), \(why)"])
         }
         draw(els)
         return "Ringed \(els.count) on the map: \(picks.map { $0.0.name }.joined(separator: ", "))."

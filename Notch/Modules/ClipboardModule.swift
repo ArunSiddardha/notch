@@ -330,7 +330,7 @@ private struct ClipboardCard: View {
                     Button { withAnimation(NotchStyle.spring) { reveal = true } } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "eye.slash").font(.system(size: 11, weight: .semibold)).foregroundStyle(NotchStyle.secondary)
-                            Text("\(items.count) copied item\(items.count == 1 ? "" : "s") · hidden").font(.notch(12.5)).foregroundStyle(NotchStyle.secondary)
+                            Text("\(items.count) copied item\(items.count == 1 ? "" : "s"), hidden").font(.notch(12.5)).foregroundStyle(NotchStyle.secondary)
                             Spacer()
                             Text("Show").font(.notch(11.5, .semibold)).foregroundStyle(NotchStyle.mint)
                         }

@@ -87,15 +87,15 @@ private struct JobDoneCard: View {
     var body: some View {
         if let j = model.job {
             VStack(alignment: .leading, spacing: 10) {
-                // header: ✓ title · took 4 min · ×
+                // header: ✓ title, took 4 min, ×
                 HStack(spacing: 9) {
                     Image(systemName: j.state == .done ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                         .symbolRenderingMode(.palette).foregroundStyle(.white, j.state == .done ? mint : amber)
                         .font(.notch(20))
                     VStack(alignment: .leading, spacing: 1) {
                         Text(j.title).font(.notch(13, .semibold)).foregroundStyle(.white).lineLimit(1)
-                        Text((j.state == .done ? "Done · took \(Self.took(j))" : "Didn't finish · \(Self.took(j))")
-                             + (AppSettings.shared.showTokenUse ? j.usage.map { " · \(TokenUsage.k($0.total)) tokens" + ($0.cost > 0 ? String(format: " · ≈$%.2f", $0.cost) : "") } ?? "" : ""))
+                        Text((j.state == .done ? "Done, took \(Self.took(j))" : "Didn't finish, \(Self.took(j))")
+                             + (AppSettings.shared.showTokenUse ? j.usage.map { ", \(TokenUsage.k($0.total)) tokens" + ($0.cost > 0 ? String(format: ", ≈$%.2f", $0.cost) : "") } ?? "" : ""))
                             .font(.notch(11)).foregroundStyle(.white.opacity(0.5))
                     }
                     Spacer()

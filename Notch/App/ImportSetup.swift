@@ -20,7 +20,7 @@ struct AgentSetupSource: Identifiable, Equatable {
         var parts: [String] = []
         if memory { parts.append("memory") }
         if skills > 0 { parts.append("\(skills) skill\(skills == 1 ? "" : "s")") }
-        return parts.isEmpty ? "found" : parts.joined(separator: " · ")
+        return parts.isEmpty ? "found" : parts.joined(separator: ", ")
     }
 }
 
@@ -351,7 +351,7 @@ struct ImportSetupView: View {
                     .frame(width: 26, height: 26).background(Circle().fill(NotchStyle.amber))
                 VStack(alignment: .leading, spacing: 1) {
                     Text("\(k.label) from \(k.source)").font(.notch(13, .medium)).foregroundStyle(.white)
-                    Text("\(k.masked) · for \(k.use)").font(.system(size: 11, design: .monospaced)).foregroundStyle(.white.opacity(0.5))
+                    Text("\(k.masked), for \(k.use)").font(.system(size: 11, design: .monospaced)).foregroundStyle(.white.opacity(0.5))
                 }
             }
             Spacer(minLength: 8)

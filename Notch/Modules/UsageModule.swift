@@ -38,13 +38,13 @@ struct TokenUsage: Codable, Equatable {
     /// $0.0042 → "$0.004", $0.27 → "$0.27": small costs stay visible instead of rounding to $0.00.
     static func money(_ d: Double) -> String { d < 0.01 ? String(format: "$%.3f", d) : String(format: "$%.2f", d) }
     static func k(_ n: Int) -> String { n >= 1_000_000 ? String(format: "%.1fM", Double(n) / 1e6) : n >= 1000 ? String(format: "%.1fk", Double(n) / 1000) : "\(n)" }
-    /// "42k in (93% cached) · 1.6k out · ≈$0.03 · 11 s"
+    /// "42k in (93% cached), 1.6k out, ≈$0.03, 11 s"
     var line: String {
         var s = "\(Self.k(totalIn)) in"
         if totalIn > 0 { s += " (\(Int((cachedShare * 100).rounded()))% cached)" }
-        s += " · \(Self.k(output)) out"
-        if cost > 0 { s += String(format: " · ≈$%.3f", cost) }
-        if seconds > 0 { s += " · \(Int(seconds.rounded())) s" }
+        s += ", \(Self.k(output)) out"
+        if cost > 0 { s += String(format: ", ≈$%.3f", cost) }
+        if seconds > 0 { s += ", \(Int(seconds.rounded())) s" }
         return s
     }
 }
@@ -162,7 +162,7 @@ private struct UsageCard: View {
                 let t = log.totals
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(TokenUsage.k(t.total)).font(NotchStyle.number(24)).foregroundStyle(.white)
-                    Text("tokens · \(log.today.count) task\(log.today.count == 1 ? "" : "s")").font(.notch(12)).foregroundStyle(NotchStyle.secondary)
+                    Text("tokens, \(log.today.count) task\(log.today.count == 1 ? "" : "s")").font(.notch(12)).foregroundStyle(NotchStyle.secondary)
                 }
                 // how much came free from the cache: the bigger the mint part, the cheaper each answer
                 GeometryReader { g in
@@ -172,7 +172,7 @@ private struct UsageCard: View {
                     }
                 }
                 .frame(height: 5)
-                Text("\(Int((t.cachedShare * 100).rounded()))% read from cache · \(TokenUsage.k(t.output)) written" + (t.cost > 0 ? " · ≈" + TokenUsage.money(t.cost) : ""))
+                Text("\(Int((t.cachedShare * 100).rounded()))% read from cache, \(TokenUsage.k(t.output)) written" + (t.cost > 0 ? ", ≈" + TokenUsage.money(t.cost) : ""))
                     .font(.notch(11.5)).foregroundStyle(NotchStyle.secondary)
                 if let a = log.average("answer") {
                     row("Per answer", a)
@@ -185,14 +185,14 @@ private struct UsageCard: View {
                     HStack {
                         Text("Instant (on this Mac)").font(.notch(12.5, .semibold)).foregroundStyle(.white.opacity(0.9))
                         Spacer()
-                        Text("\(instant) ask\(instant == 1 ? "" : "s") · 0 tokens").font(NotchStyle.number(12, .medium)).foregroundStyle(NotchStyle.mint)
+                        Text("\(instant) ask\(instant == 1 ? "" : "s"), 0 tokens").font(NotchStyle.number(12, .medium)).foregroundStyle(NotchStyle.mint)
                     }
                 }
                 if let a = log.average("learning") {
                     row("Learning (background)", a)
                 }
                 if let heavy = log.today.max(by: { $0.usage.total < $1.usage.total }), log.today.count > 1 {
-                    Text("Heaviest: \(heavy.title) · \(TokenUsage.k(heavy.usage.total))")
+                    Text("Heaviest: \(heavy.title), \(TokenUsage.k(heavy.usage.total))")
                         .font(.notch(11.5)).foregroundStyle(NotchStyle.secondary).lineLimit(1)
                 }
             }
@@ -202,7 +202,7 @@ private struct UsageCard: View {
         HStack {
             Text(label).font(.notch(12.5, .semibold)).foregroundStyle(.white.opacity(0.9))
             Spacer()
-            Text("\(TokenUsage.k(u.total)) · \(Int(u.seconds.rounded())) s" + (u.cost > 0 ? String(format: " · ≈$%.3f", u.cost) : ""))
+            Text("\(TokenUsage.k(u.total)), \(Int(u.seconds.rounded())) s" + (u.cost > 0 ? String(format: ", ≈$%.3f", u.cost) : ""))
                 .font(NotchStyle.number(12, .medium)).foregroundStyle(.white.opacity(0.75))
         }
     }

@@ -391,7 +391,7 @@ final class OverlayController {
     /// The buddy flies to where the mark starts, then traces it while the line appears,
     /// as if it's holding the pen.
     private var pendingSuperseded = false
-    /// The app shows live graphic progress in the island ("Building it in 3D · 14 parts").
+    /// The app shows live graphic progress in the island ("Building it in 3D, 14 parts").
     var onLiveProgress: ((Int, Bool) -> Void)?
     /// The answer finished without a graphic: remove any placeholder or live card left from a graphic that never completed.
     func dropUnfinishedGraphic() {
@@ -1415,7 +1415,7 @@ struct CardChrome: View {
         }
         .overlay(alignment: .bottom) {
             if showTip {
-                Text(is3D ? "Drag to turn it · top edge moves it · double-click resets" : "Drag to move · pin to keep · × to close")
+                Text(is3D ? "Drag to turn it, top edge moves it, double-click resets" : "Drag to move, pin to keep, × to close")
                     .font(.notch(12, .semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12).padding(.vertical, 6)

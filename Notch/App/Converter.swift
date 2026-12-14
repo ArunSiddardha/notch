@@ -48,7 +48,7 @@ enum Converter {
         }
         guard ok, FileManager.default.fileExists(atPath: out.path) else { return (nil, "Couldn't convert \(url.lastPathComponent).") }
         let before = size(url), after = size(out)
-        var note = "\(out.lastPathComponent) · \(ByteCountFormatter.string(fromByteCount: after, countStyle: .file))"
+        var note = "\(out.lastPathComponent), \(ByteCountFormatter.string(fromByteCount: after, countStyle: .file))"
         if after < before, before > 0 { note += " (\(Int((1 - Double(after) / Double(before)) * 100))% smaller)" }
         return (out, note)
     }

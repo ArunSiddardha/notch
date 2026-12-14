@@ -34,7 +34,7 @@ enum FileReader {
         let names = urls.map(\.lastPathComponent)
         let head = names.prefix(2).joined(separator: ", ")
         let more = names.count > 2 ? " +\(names.count - 2)" : ""
-        return "\(urls.count) file\(urls.count == 1 ? "" : "s") · \(head)\(more)"
+        return "\(urls.count) file\(urls.count == 1 ? "" : "s"), \(head)\(more)"
     }
 
     // MARK: Per file

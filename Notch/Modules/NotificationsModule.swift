@@ -174,7 +174,7 @@ final class NotificationsModule: NotchModule {
             guard a.hasPrefix("Name:") else { return nil }
             return a
         }
-        return Found(key: key, app: app, title: title, body: subtitle.isEmpty ? body : "\(subtitle) · \(body)", element: e, actions: actions)
+        return Found(key: key, app: app, title: title, body: subtitle.isEmpty ? body : "\(subtitle), \(body)", element: e, actions: actions)
     }
 
     private func post(_ n: Found) {

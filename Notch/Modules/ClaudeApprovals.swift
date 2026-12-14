@@ -2,7 +2,7 @@
 //  ClaudeApprovals.swift
 //  Approve Claude Code from the notch. When any Claude Code session on this Mac wants to run a command or edit a
 //  file, the question slides out under the notch: which project, what exactly (the command, or the file and the
-//  change), and Allow · Always · Deny. The terminal still asks too, and whichever answer comes first wins; if the
+//  change), and Allow, Always, Deny. The terminal still asks too, and whichever answer comes first wins; if the
 //  user answers in the terminal, the card disappears by itself (Claude Code ends the hook, the socket closes).
 //
 //  How: a PermissionRequest hook in ~/.claude/settings.json runs Notch's own binary with --claude-hook (no app
@@ -314,7 +314,7 @@ struct ClaudeAskView: View {
                 Image(systemName: "hand.raised.circle.fill").symbolRenderingMode(.palette).foregroundStyle(.white, amber)
                     .font(.notch(20))   // macOS density
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Claude Code · \(ask.project)").font(.notch(13, .semibold)).foregroundStyle(.white).lineLimit(1)
+                    Text("Claude Code, \(ask.project)").font(.notch(13, .semibold)).foregroundStyle(.white).lineLimit(1)
                     Text(ask.tool == "Bash" ? "wants to run" : "wants to use \(ask.tool)").font(.notch(11)).foregroundStyle(.white.opacity(0.55))
                 }
                 Spacer()

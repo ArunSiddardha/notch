@@ -21,10 +21,10 @@ final class CloudVoice {
 
     /// Warm, friendly default voices (ElevenLabs premade).
     static let voices: [(id: String, name: String)] = [
-        ("EXAVITQu4vr4xnSDxMaL", "Sarah · warm"),
-        ("nPczCjzI2devNBz1zQrb", "Brian · calm"),
-        ("JBFqnCBsd6RMkjVDRZzb", "George · storyteller"),
-        ("21m00Tcm4TlvDq8ikWAM", "Rachel · clear"),
+        ("EXAVITQu4vr4xnSDxMaL", "Sarah, warm"),
+        ("nPczCjzI2devNBz1zQrb", "Brian, calm"),
+        ("JBFqnCBsd6RMkjVDRZzb", "George, storyteller"),
+        ("21m00Tcm4TlvDq8ikWAM", "Rachel, clear"),
     ]
     var voiceID: String {
         get { UserDefaults.standard.string(forKey: "cloudVoiceID") ?? Self.voices[0].id }

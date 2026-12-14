@@ -158,7 +158,7 @@ private struct TripBoardView: View {
         if d > 1 { bits.append("\(d) days") }
         bits.append("\(places.results.count) stop\(places.results.count == 1 ? "" : "s")")
         if places.totalDrive > 0 { bits.append(PlacesModule.driveText(places.totalDrive) + " on the road") }
-        return bits.joined(separator: " · ")
+        return bits.joined(separator: ", ")
     }
 
     private var sidebar: some View {
@@ -216,7 +216,7 @@ private struct TripBoardView: View {
                     if let n = places.notes[p.n] {
                         Text(n).font(.notch(14)).foregroundStyle(.white.opacity(0.82)).fixedSize(horizontal: false, vertical: true)
                     }
-                    let meta = [p.category, p.area].filter { !$0.isEmpty }.joined(separator: " · ")
+                    let meta = [p.category, p.area].filter { !$0.isEmpty }.joined(separator: ", ")
                     if !meta.isEmpty { Text(meta).font(.notch(11)).foregroundStyle(.white.opacity(0.42)).lineLimit(1) }
                 }
                 Spacer(minLength: 0)
@@ -226,7 +226,7 @@ private struct TripBoardView: View {
                     Rectangle().fill(Color.white.opacity(0.15)).frame(width: 2, height: 22).padding(.leading, 69)
                     if let leg = places.legInfo[p.n] {
                         Image(systemName: "car.fill").font(.system(size: 9))
-                        Text("\(PlacesModule.driveText(leg.time)) · \(PlacesModule.distance(leg.meters))")
+                        Text("\(PlacesModule.driveText(leg.time)), \(PlacesModule.distance(leg.meters))")
                     }
                 }
                 .font(.notch(11, .medium)).foregroundStyle(.white.opacity(0.42)).padding(.vertical, 3)
@@ -258,7 +258,7 @@ private struct TripBoardView: View {
                             if let why = places.hotelNotes[h.n] {
                                 Text(why).font(.notch(13)).foregroundStyle(.white.opacity(0.75)).fixedSize(horizontal: false, vertical: true)
                             }
-                            Text([h.area, places.distanceToStops(h) ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                            Text([h.area, places.distanceToStops(h) ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
                                 .font(.notch(11)).foregroundStyle(.white.opacity(0.42)).lineLimit(1)
                         }
                         Spacer(minLength: 0)

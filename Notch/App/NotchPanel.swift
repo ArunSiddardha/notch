@@ -268,7 +268,7 @@ final class NotchController {
             if IslandEvents.shared.current != nil { return .event }      // a notification / live event grows out of the notch
             if ui.glance && ui.peekText == nil { return .glance }
             if ui.peekText != nil { return .peek }
-            if agent.readingMode || agent.speaking { return .thinking }   // "Reading with you" / "Explaining" · Stop
+            if agent.readingMode || agent.speaking { return .thinking }   // "Reading with you" / "Explaining", Stop
             return ModuleCenter.shared.live != nil ? .live : .idle
         }
     }
@@ -1106,7 +1106,7 @@ struct NotchView: View {
                     homeHero.padding(.bottom, cards.isEmpty ? 4 : 10)
                 }
                 if ui.editingHome { HStack {
-                    Text(ui.editingHome ? "Drag to reorder · ⊖ to hide" : homeTitle)
+                    Text(ui.editingHome ? "Drag to reorder, ⊖ to hide" : homeTitle)
                         .font(.notch(12, .medium)).foregroundStyle(.white.opacity(0.6))
                         .contentTransition(.opacity)
                     Spacer()
@@ -1265,7 +1265,7 @@ struct NotchView: View {
         HStack(spacing: 6) {
             Image(systemName: "doc.on.doc").font(.system(size: 11, weight: .semibold))
             Text(agent.attachments.count == 1 ? agent.attachments[0].lastPathComponent
-                 : "\(agent.attachments.count) files · ask anything about them")
+                 : "\(agent.attachments.count) files, ask anything about them")
                 .font(.notch(12, .medium)).lineLimit(1)
             Spacer()
             Button { agent.attachments = [] } label: { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)) }
@@ -1279,7 +1279,7 @@ struct NotchView: View {
     private var markedChip: some View {
         HStack(spacing: 6) {
             Image(systemName: "viewfinder").font(.system(size: 11, weight: .semibold))
-            Text("Marked area · only this part is shared").font(.notch(12, .medium))
+            Text("Marked area, only this part is shared").font(.notch(12, .medium))
             Spacer()
             Button { agent.markedRegion = nil } label: { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)) }
                 .buttonStyle(.plain)
@@ -1380,7 +1380,7 @@ struct NotchView: View {
         case .listening: return "Listening"
         case .thinking: return "Thinking"
         case .acting: return "Working"
-        case .idle: return agent.isSpeaking ? "Speaking · tap to end" : "Live · tap to end"
+        case .idle: return agent.isSpeaking ? "Speaking, tap to end" : "Live, tap to end"
         }
     }
 
@@ -1499,12 +1499,12 @@ struct MessageRow: View {
         if showAvatar { Orb(size: 16, active: false, still: true).padding(.top, 2) }
         else { Color.clear.frame(width: 16, height: 1) }
     }
-    /// "Looked at Safari · picture deleted": every answer that used the screen says which app, quietly.
+    /// "Looked at Safari, picture deleted": every answer that used the screen says which app, quietly.
     @ViewBuilder private var receipt: some View {
         if let app = line.lookedAt {
             HStack(spacing: 5) {
                 Image(systemName: "eye").font(.system(size: 9.5 * k, weight: .semibold))
-                Text("Looked at \(app) · picture deleted").font(.system(size: 11 * k, weight: .medium))
+                Text("Looked at \(app), picture deleted").font(.system(size: 11 * k, weight: .medium))
             }
             .foregroundStyle(.white.opacity(0.42))
             .help("Notch took one picture of \(app) for this answer and deleted it right after.")
@@ -2121,7 +2121,7 @@ struct AskPill: View {
                 } else {
                     if let ex = agent.approval?.expires {
                         TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                            Text("asks again later · \(max(0, Int(ex.timeIntervalSince(ctx.date).rounded())))s")
+                            Text("asks again later, \(max(0, Int(ex.timeIntervalSince(ctx.date).rounded())))s")
                                 .font(.notch(11, .medium)).foregroundStyle(.white.opacity(0.4)).monospacedDigit()
                         }
                     }
@@ -2147,7 +2147,7 @@ struct AskPill: View {
         let steps = (agent.approval?.detail ?? "").split(separator: "\n").map { String($0) }
         guard let first = steps.first else { return "" }
         let clean = first.replacingOccurrences(of: #"^\d+\.\s*"#, with: "", options: .regularExpression)
-        return steps.count > 1 ? "\(clean)  ·  +\(steps.count - 1) more" : clean
+        return steps.count > 1 ? "\(clean), +\(steps.count - 1) more" : clean
     }
 
     private func keyPill(_ text: String, key: String?, primary: Bool) -> some View {
@@ -2189,7 +2189,7 @@ struct VoicePicker: View {
         HStack {
             Picker("Voice", selection: $chosen) {
                 ForEach(voices, id: \.identifier) { v in
-                    Text("\(v.name.replacingOccurrences(of: " (Premium)", with: "")) · \(v.language)\(v.identifier.contains("siri") ? " · Siri" : v.quality == .premium || v.identifier.contains("neural") ? " · natural" : "")")
+                    Text("\(v.name.replacingOccurrences(of: " (Premium)", with: "")), \(v.language)\(v.identifier.contains("siri") ? ", Siri" : v.quality == .premium || v.identifier.contains("neural") ? ", natural" : "")")
                         .tag(v.identifier)
                 }
             }
@@ -2557,7 +2557,7 @@ struct GlanceView: View {
             .sorted { $0.livePriority > $1.livePriority }
     }
     static func when(_ e: CalEvent, now: Date) -> String {
-        if e.start <= now { return "Now · ends \(e.end.formatted(date: .omitted, time: .shortened))" }
+        if e.start <= now { return "Now, ends \(e.end.formatted(date: .omitted, time: .shortened))" }
         let m = Int(e.start.timeIntervalSince(now) / 60)
         return m < 60 ? "In \(m) min" : e.start.formatted(date: .omitted, time: .shortened)
     }
@@ -2846,7 +2846,7 @@ struct GlassControlBackground<S: InsettableShape>: View {
     }
 }
 
-/// Settings › Sounds: Off · Subtle · Full, with a one-line description and a preview on change.
+/// Settings › Sounds: Off, Subtle, Full, with a one-line description and a preview on change.
 struct SoundModePicker: View {
     @State private var mode = Sounds.mode
     var body: some View {

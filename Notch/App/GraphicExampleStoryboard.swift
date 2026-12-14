@@ -18,7 +18,7 @@ enum GraphicExampleStoryboard {
  .arrow{fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-dasharray:3 6}
 </style>
 
-<!-- 1 · fill the form online -->
+<!-- 1, fill the form online -->
 <g id="p1" class="pop" data-part="Fill the form online" filter="url(#rough)">
  <rect class="panel" x="20" y="20" width="220" height="180" rx="14"/>
  <rect x="70" y="52" width="120" height="76" rx="6" fill="var(--blue-f)" stroke="var(--blue)" stroke-width="2.4"/>
@@ -30,7 +30,7 @@ enum GraphicExampleStoryboard {
 </g>
 <g class="pop" id="c1"><rect x="96" y="185" width="68" height="20" rx="10" fill="var(--blue-f)" stroke="var(--blue)"/><text class="chip" x="130" y="199" style="fill:var(--blue)">20 min</text></g>
 
-<!-- 2 · book a slot -->
+<!-- 2, book a slot -->
 <g id="p2" class="pop" data-part="Book a slot" filter="url(#rough)">
  <rect class="panel" x="270" y="20" width="220" height="180" rx="14"/>
  <rect x="320" y="48" width="120" height="94" rx="8" fill="#fff" stroke="var(--purple)" stroke-width="2.4"/>
@@ -45,7 +45,7 @@ enum GraphicExampleStoryboard {
 </g>
 <g class="pop" id="c2"><rect x="340" y="185" width="80" height="20" rx="10" fill="var(--purple-f)" stroke="var(--purple)"/><text class="chip" x="380" y="199" style="fill:var(--purple)">₹1,500 fee</text></g>
 
-<!-- 3 · visit the passport office -->
+<!-- 3, visit the passport office -->
 <g id="p3" class="pop" data-part="Visit the office" filter="url(#rough)">
  <rect class="panel" x="520" y="20" width="220" height="180" rx="14"/>
  <path d="M560 82 L620 56 L680 82 Z" fill="var(--orange-f)" stroke="var(--orange)" stroke-width="2.4" stroke-linejoin="round"/>
@@ -57,7 +57,7 @@ enum GraphicExampleStoryboard {
 </g>
 <g class="pop" id="c3"><rect x="562" y="185" width="136" height="20" rx="10" fill="var(--orange-f)" stroke="var(--orange)"/><text class="chip" x="630" y="199" style="fill:var(--orange)">docs + fingerprints</text></g>
 
-<!-- 4 · police check -->
+<!-- 4, police check -->
 <g id="p4" class="pop" data-part="Police check" filter="url(#rough)">
  <rect class="panel" x="145" y="226" width="220" height="166" rx="14"/>
  <path d="M255 250 L292 262 C 292 300, 278 318, 255 330 C 232 318, 218 300, 218 262 Z" fill="var(--green-f)" stroke="var(--green)" stroke-width="2.4" stroke-linejoin="round"/>
@@ -67,7 +67,7 @@ enum GraphicExampleStoryboard {
 </g>
 <g class="pop" id="c4"><rect x="215" y="376" width="80" height="20" rx="10" fill="var(--green-f)" stroke="var(--green)"/><text class="chip" x="255" y="390" style="fill:var(--green)">at your home</text></g>
 
-<!-- 5 · passport arrives -->
+<!-- 5, passport arrives -->
 <g id="p5" class="pop" data-part="Passport arrives" filter="url(#rough)">
  <rect class="panel" x="395" y="226" width="220" height="166" rx="14"/>
  <rect x="446" y="262" width="118" height="70" rx="6" fill="#fff" stroke="var(--ink)" stroke-width="2.2"/>

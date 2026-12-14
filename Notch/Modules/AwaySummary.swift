@@ -62,7 +62,7 @@ final class AwaySummaryModule: NotchModule {
         guard !lines.isEmpty else { return }
         let mins = Int(Date().timeIntervalSince(since) / 60)
         let away = mins >= 60 ? "\(mins / 60) h \(mins % 60) min" : "\(mins) min"
-        IslandEvents.shared.post(IslandEvent(icon: "clock.arrow.circlepath", app: "Notch", title: "While you were away · \(away)",
+        IslandEvents.shared.post(IslandEvent(icon: "clock.arrow.circlepath", app: "Notch", title: "While you were away, \(away)",
                                              body: lines.map(\.text).joined(separator: "\n"),
                                              actions: [IslandAction(label: "OK", primary: true) {}], priority: .normal,
                                              sticky: false, privateApp: false))
@@ -94,7 +94,7 @@ final class AwaySummaryModule: NotchModule {
             if !got.isEmpty {
                 var counts: [(String, Int)] = []
                 for r in got { if let i = counts.firstIndex(where: { $0.0 == r.app }) { counts[i].1 += 1 } else { counts.append((r.app, 1)) } }
-                out.append(Line(icon: "bell", text: counts.sorted { $0.1 > $1.1 }.prefix(4).map { "\($0.0) \($0.1)" }.joined(separator: " · ")))
+                out.append(Line(icon: "bell", text: counts.sorted { $0.1 > $1.1 }.prefix(4).map { "\($0.0) \($0.1)" }.joined(separator: ", ")))
             }
         }
         // agents

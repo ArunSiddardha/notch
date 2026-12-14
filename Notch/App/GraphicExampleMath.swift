@@ -33,7 +33,7 @@ enum GraphicExampleMath {
   {at:4.8, step:'3', say:'Q × Kᵀ scores how well every word matches every other', show:'.s3'},
   {at:7.6, step:'4', say:'Scale by √dₖ, then softmax: each row becomes weights that add to 1', show:'.s4', run:()=>Kit.setGrid(g, W, 2)},
   {at:10.6, step:'5', say:'Blend the values V by those weights', show:'.s5',
-   run:()=>{document.getElementById('note').innerHTML=`<span class="hl">“sleeps” listens: ${w[2]} itself · ${w[1]} cat · ${w[0]} the</span>`}}
+   run:()=>{document.getElementById('note').innerHTML=`<span class="hl">“sleeps” listens: ${w[2]} itself, ${w[1]} cat, ${w[0]} the</span>`}}
  ], 16);
 </script>
 """#

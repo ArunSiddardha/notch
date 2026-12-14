@@ -219,7 +219,7 @@ final class Agent: ObservableObject {
         Task {
             try? await Task.sleep(nanoseconds: 300_000_000)
             for _ in 0..<line.undoTyping { _ = MacStep.press("cmd+z"); try? await Task.sleep(nanoseconds: 150_000_000) }
-            if let i = lines.firstIndex(where: { $0.id == line.id }) { lines[i].undoTyping = 0; lines[i].text += " · undone" }
+            if let i = lines.firstIndex(where: { $0.id == line.id }) { lines[i].undoTyping = 0; lines[i].text += ", undone" }
         }
     }
 
@@ -300,7 +300,7 @@ final class Agent: ObservableObject {
             let prompt = """
             READ WITH ME mode. The user is reading this page (likely a research paper) and wants to read faster.
             For EACH equation or formula visible (max 5, top to bottom), add one element of type "margin": x,y,width,height =
-            the equation's exact box (from Text on screen / the screenshot), title = its name or number ("Eq. 1 · Attention"),
+            the equation's exact box (from Text on screen / the screenshot), title = its name or number ("Eq. 1: Attention"),
             body = what it does in plain words (max 16 words, noob-friendly, no jargon), items = up to 3 symbol meanings
             like "dₖ = key size". If there are no equations, explain the 1-2 most important technical terms the same way.
             Reply must be empty (silent mode). No other elements, no steps, no visual.
@@ -475,7 +475,7 @@ final class Agent: ObservableObject {
         draftLine = nil
         overlay.onLiveProgress = { [weak self] n, is3D in
             guard let self, self.phase != .idle else { return }
-            self.islandNote = is3D ? "Building it in 3D · \(n) parts" : "Drawing it · \(n) parts"
+            self.islandNote = is3D ? "Building it in 3D, \(n) parts" : "Drawing it, \(n) parts"
         }
         task = Task { await run(request) }
     }
@@ -691,11 +691,11 @@ final class Agent: ObservableObject {
             let seconds = settings.bypassApprovals ? 3 : 1
             overlay.setActing(targetApp?.localizedName ?? "your Mac")
             for n in stride(from: seconds, through: 1, by: -1) {
-                islandNote = "\(what) in \(n)… · esc stops"
+                islandNote = "\(what) in \(n)…, esc stops"
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                 if Task.isCancelled { islandNote = nil; lines.append(ChatLine(role: .status, text: "Stopped before acting")); return ("The user stopped it.", true) }
             }
-            islandNote = "Working in \(targetApp?.localizedName ?? "your Mac") · esc stops"
+            islandNote = "Working in \(targetApp?.localizedName ?? "your Mac"), esc stops"
         }
         // Beside the user, not instead of them: steps act on the target app without bringing it forward
         // (MacStep falls back to activating it only when a control can't be reached directly).
@@ -796,7 +796,7 @@ final class Agent: ObservableObject {
                     try? await Task.sleep(nanoseconds: 1_000_000_000)
                     guard let self, let n = self.islandNote, n.hasPrefix("Thinking") else { continue }
                     let s = Int(Date().timeIntervalSince(thinkStart))
-                    if s >= 3 { self.islandNote = "Thinking · \(s)s" }
+                    if s >= 3 { self.islandNote = "Thinking \(s)s" }
                 }
             }
             defer { ticker.cancel() }
@@ -990,7 +990,7 @@ final class Agent: ObservableObject {
                                                       "title": instruction]]], mapping: mapping)
                 let target = CGRect(origin: mapping.point(x0, y0), size: mapping.size(w, h))
                 if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("GUIDE step", guideStep, instruction, g); fflush(stdout) }
-                islandNote = "Step \(guideStep) · \(instruction)"
+                islandNote = "Step \(guideStep): \(instruction)"
                 phase = .acting
                 let outcome = await guide.waitForStep(index: guideStep, instruction: instruction,
                                                       target: target, display: mapping.displayFrame)

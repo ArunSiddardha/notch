@@ -14,20 +14,18 @@ Voice or text. 2D and 3D explanations. Mac actions only after you say yes. Open 
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT" /></a>
   <img src="https://img.shields.io/badge/macOS-14.2%2B-black?logo=apple" alt="macOS 14.2+" />
   <img src="https://img.shields.io/badge/Swift-5-orange?logo=swift&logoColor=white" alt="Swift" />
-  <img src="https://img.shields.io/badge/runs%20on-your%20Claude%20plan-d97757" alt="Runs on your Claude plan" />
-  <a href="https://github.com/ArunSiddardha/notch/stargazers"><img src="https://img.shields.io/github/stars/ArunSiddardha/notch?style=social" alt="GitHub stars" /></a>
 </p>
 
 <p align="center">
-  <a href="#quickstart">Quickstart</a> ·
-  <a href="USE_CASES.md">Use cases</a> ·
-  <a href="#what-it-does">What it does</a> ·
-  <a href="#see-it-work">Demos</a> ·
-  <a href="#how-it-works">Architecture</a> ·
-  <a href="#notch-vs-heyclicky">vs HeyClicky</a> ·
-  <a href="#it-grows-with-you">Grows with you</a> ·
-  <a href="#one-memory-with-claude-code-and-hermes">Claude Code + Hermes</a> ·
-  <a href="#privacy-you-can-check">Privacy</a> ·
+  <a href="#quickstart">Quickstart</a> &nbsp;|&nbsp;
+  <a href="USE_CASES.md">Use cases</a> &nbsp;|&nbsp;
+  <a href="#what-it-does">What it does</a> &nbsp;|&nbsp;
+  <a href="#see-it-work">Demos</a> &nbsp;|&nbsp;
+  <a href="#how-it-works">Architecture</a> &nbsp;|&nbsp;
+  <a href="#notch-vs-heyclicky">vs HeyClicky</a> &nbsp;|&nbsp;
+  <a href="#it-grows-with-you">Grows with you</a> &nbsp;|&nbsp;
+  <a href="#one-memory-with-claude-code-and-hermes">Claude Code + Hermes</a> &nbsp;|&nbsp;
+  <a href="#privacy-you-can-check">Privacy</a> &nbsp;|&nbsp;
   <a href="#contributing">Contributing</a>
 </p>
 
@@ -38,10 +36,10 @@ Voice or text. 2D and 3D explanations. Mac actions only after you say yes. Open 
 
 ## See it work
 
-Real recordings of the app, with sound. Click a demo to watch it with sound on X, or grab the mp4. The questions are in my voice, made with an AI voice clone.
+Recordings of the app, with sound. Click a demo to watch it with sound on X, or grab the mp4. The questions are in my voice, made with an AI voice clone.
 
 <table>
-<tr><td width="50%" valign="top"><a href="https://x.com/ArunSiddardha/status/2131776619551580501"><img src="assets/demos/kyoto.gif" width="100%" alt="Plan a trip" /></a><br/><b>Plan a trip</b><br/><sub>"Plan two days in Kyoto." It routes the stops on real Google Maps, then builds Kiyomizu-dera's wooden stage in 3D. <a href="assets/demos/kyoto.mp4">mp4</a></sub></td><td width="50%" valign="top"><a href="https://x.com/ArunSiddardha/status/2131776621812347253"><img src="assets/demos/bikes.gif" width="100%" alt="Search for you" /></a><br/><b>Search for you</b><br/><sub>"Find me a bike rental near Gion." It searches Maps, rings the best two and picks one. <a href="assets/demos/bikes.mp4">mp4</a></sub></td></tr>
+<tr><td width="50%" valign="top"><a href="https://x.com/ArunSiddardha/status/2131776619551580501"><img src="assets/demos/kyoto.gif" width="100%" alt="Plan a trip" /></a><br/><b>Plan a trip</b><br/><sub>"Plan two days in Kyoto." It routes the stops on Google Maps, then builds Kiyomizu-dera's wooden stage in 3D. <a href="assets/demos/kyoto.mp4">mp4</a></sub></td><td width="50%" valign="top"><a href="https://x.com/ArunSiddardha/status/2131776621812347253"><img src="assets/demos/bikes.gif" width="100%" alt="Search for you" /></a><br/><b>Search for you</b><br/><sub>"Find me a bike rental near Gion." It searches Maps, rings the best two and picks one. <a href="assets/demos/bikes.mp4">mp4</a></sub></td></tr>
 <tr><td width="50%" valign="top"><a href="https://x.com/ArunSiddardha/status/2131776624630919426"><img src="assets/demos/jet.gif" width="100%" alt="Explain by building" /></a><br/><b>Explain by building</b><br/><sub>"How does a jet engine work?" It builds the engine in 3D, labels it and follows the air through. <a href="assets/demos/jet.mp4">mp4</a></sub></td><td width="50%" valign="top"><a href="https://x.com/ArunSiddardha/status/2131776626614780337"><img src="assets/demos/landing.gif" width="100%" alt="Work in the background" /></a><br/><b>Work in the background</b><br/><sub>"Build a landing page for my bakery." It runs in the background and drops a card from the notch when done. <a href="assets/demos/landing.mp4">mp4</a></sub></td></tr>
 <tr><td width="50%" valign="top"><a href="https://x.com/ArunSiddardha/status/2131776629521465448"><img src="assets/demos/error.gif" width="100%" alt="Read your screen" /></a><br/><b>Read your screen</b><br/><sub>"What does this error mean?" It highlights the exact line and says what is undefined. <a href="assets/demos/error.mp4">mp4</a></sub></td><td width="50%" valign="top"><a href="https://x.com/ArunSiddardha/status/2131776631668977803"><img src="assets/demos/photo.gif" width="100%" alt="Guide you in any app" /></a><br/><b>Guide you in any app</b><br/><sub>"Make this photo warmer and brighter." It points at each slider and says how far to drag it. <a href="assets/demos/photo.mp4">mp4</a></sub></td></tr>
 </table>
@@ -93,27 +91,27 @@ Set your own signing team in `project.yml` (`DEVELOPMENT_TEAM`) first. The one d
 
 Four scenes. For every ask you can use your voice or type.
 
-### 1. You ask for something big. It asks how you want it.
+### You ask for something big, and it asks how you want it
 
 Say "plan a week in Japan" or "build me a landing page". Notch does not guess. It asks one short question with three buttons:
 
-**Plan it with me** · **Run it in the background** · **Quick answer**
+**Plan it with me**, **Run it in the background** or **Quick answer**.
 
 Small asks never get this question. Neither do asks where you already said how.
 
-### 2. Plan it with me
+### Plan it with me
 
 It builds the plan with you, one piece at a time, on your screen. Each turn it adds one stop or one section, says why in a sentence or two, and asks one question with two or three options ("Temples first", "Food and markets"). Your pick shapes the next step. For trips, the map on your screen grows as you agree on each stop. When you say you are done, it offers to make the plan a document or to remind you the day before.
 
 **Trip board:** for trips, Notch opens a big board on your screen: a live map with the route, a timetable for each day, what to do at each stop, and hotels it recommends near your stops. It grows as you plan together, and it asks whether you've booked a stay before it suggests one.
 
-**On the real Google Maps:** next to the board, Notch opens Google Maps in its own clean browser window (none of your accounts). It shows the day's route, rings each stop with its time, and searches the map for you ("good bike rentals near Gion"). Then it rings the best results with their rating, review count and distance from your stops.
+**On Google Maps:** next to the board, Notch opens Google Maps in its own clean browser window (none of your accounts). It shows the day's route, rings each stop with its time, and searches the map for you ("good bike rentals near Gion"). Then it rings the best results with their rating, review count and distance from your stops.
 
 **On any website:** the same web guide works on any site. Notch opens the page, reads it, rings the buttons and fields you need with a note on each, and clicks or types only when you ask. It never pays, buys, books, sends or submits.
 
 **Doing it in your own app:** when the plan is something you do in an app (a page, a doc, a setting), Notch looks at your screen, points at the exact control for the next step, says what to do, and waits for you before the next one.
 
-### 3. Run it in the background
+### Run it in the background
 
 Pick this and a Claude Code agent starts with a full brief from everything you said. You keep working. Several agents can run at once, and the notch shows each one's progress. When one finishes, a **finish card** drops from the notch with the result and an Open button. Agents never send, post, delete, invite or pay: anything that should go out comes back to you as a draft.
 
@@ -122,7 +120,7 @@ Pick this and a Claude Code agent starts with a full brief from everything you s
   <img src="assets/island-done.png" width="560" alt="A background job finished: North Kerala itinerary is ready, Open" />
 </p>
 
-### 4. Talk to it, and it shows you
+### Talk to it, and it shows you
 
 Hold the hotkey and ask out loud. It answers by speaking and by drawing on your screen:
 
@@ -131,11 +129,11 @@ Hold the hotkey and ask out loud. It answers by speaking and by drawing on your 
 - **Shows you where things are.** "Where do I turn on two-factor here?" highlights the control and a buddy cursor points at it. A steps card waits for your click before the next step.
 - **Does it, with your OK.** Opens apps, clicks and types for you. Every action asks first, with a countdown and an undo for typing.
 
-**→ [Every use case with example prompts, and a feature checklist against HeyClicky](USE_CASES.md)**
+**[Every use case with example prompts, and a feature checklist against HeyClicky](USE_CASES.md)**
 
 ### And the rest of the island
 
-Approve Claude Code from the notch (Allow · Always · Deny, with the exact command). Now playing, calendar, timers, reminders, clipboard history, a file shelf, focus, weather, downloads, a teleprompter, notes and more. Each module can be turned on or off.
+Approve Claude Code from the notch (Allow, Always or Deny, with the exact command). Now playing, calendar, timers, reminders, clipboard history, a file shelf, focus, weather, downloads, a teleprompter, notes and more. Each module can be turned on or off.
 
 ## Notch vs HeyClicky
 
@@ -163,7 +161,7 @@ Approve Claude Code from the notch (Allow · Always · Deny, with the exact comm
 
 ## It grows with you
 
-Most assistants forget you when the chat ends. Notch keeps learning, quietly and cheaply. After a conversation goes quiet, one small background pass (Haiku, about two seconds and a fraction of a cent) keeps what will still matter next month:
+Most assistants forget you when the chat ends. Notch keeps learning, cheaply and in the background. A few minutes after a conversation ends, one small background pass (Haiku, about two seconds and a fraction of a cent) keeps what will still matter next month:
 
 | It notices | What Notch does with it |
 |---|---|
@@ -241,7 +239,7 @@ flowchart LR
 
 | Layer | What |
 |---|---|
-| Notch UI | SwiftUI + AppKit panels shaped to the real notch, glance and events |
+| Notch UI | SwiftUI + AppKit panels shaped to the hardware notch, glance and events |
 | Brain | `claude -p` on your plan, or the Messages API with your key; a local router picks Haiku, Sonnet or Opus per request |
 | Eyes | ScreenCaptureKit, on-device OCR and the Accessibility tree, with private apps masked |
 | Hands | Approved clicks, typing and AppleScript through CGEvents and Accessibility |
@@ -254,7 +252,7 @@ The agent's prompt and tools are in `Notch/App/Agent.swift`. Design notes are in
 ## Roadmap
 
 - A Homebrew cask
-- Snap drawings to real UI element frames
+- Snap drawings to the exact frames of UI elements
 - More hand-built 3D parts and explainer templates
 - A plugin API for community modules
 

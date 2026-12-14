@@ -3,7 +3,7 @@
 //  Dev only (NOTCH_USAGE_SOAK=<dir>): which kind of ask keeps memory? Runs real asks through Agent.ask on an
 //  invisible, silent test copy (the screenshot comes from NOTCH_TEST_IMAGE), in rounds by kind, and records
 //  Notch's own phys_footprint before and after each ask and after each round settles:
-//    screen ("What's on my screen?") · words (a short fact) · diagram (2D explanation) · 3D (live 3D model)
+//    screen ("What's on my screen?"), words (a short fact), diagram (2D explanation), 3D (live 3D model)
 //  Then the overlay is cleared and it settles 20 s. Prints a table and writes usage-soak.csv.
 //  PASS when nothing keeps more than 60 MB after the clear. Our own design.
 //

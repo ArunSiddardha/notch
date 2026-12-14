@@ -15,7 +15,7 @@ final class LocalVoice {
 
     /// Kokoro English voices (downloaded on demand; af_heart is bundled with the model).
     static let voices: [(id: String, name: String)] = [
-        ("af_heart", "Heart · warm"), ("af_bella", "Bella · bright"), ("am_michael", "Michael · calm"), ("bm_george", "George · British"),
+        ("af_heart", "Heart, warm"), ("af_bella", "Bella, bright"), ("am_michael", "Michael, calm"), ("bm_george", "George, British"),
     ]
     var voice: String {
         get { UserDefaults.standard.string(forKey: "localVoice") ?? "af_heart" }

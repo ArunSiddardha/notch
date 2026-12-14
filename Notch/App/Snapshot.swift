@@ -49,8 +49,8 @@ extension Snapshot {
             ("3-listening", { notch.ui.glance = false; notch.ui.hovering = false; agent.phase = .listening
                               agent.liveTranscript = "how do I export this as a PDF"; notch.ui.audioLevel = 0.3 }),
             ("4-thinking", { agent.phase = .thinking }),
-            ("4b-looking", { agent.lookingAt = "Chrome"; agent.islandNote = "Building it in 3D · 14 parts" }),
-            ("4c-acting", { agent.lookingAt = nil; agent.islandNote = "Click Sign up · esc stops"; agent.phase = .acting }),
+            ("4b-looking", { agent.lookingAt = "Chrome"; agent.islandNote = "Building it in 3D, 14 parts" }),
+            ("4c-acting", { agent.lookingAt = nil; agent.islandNote = "Click Sign up, esc stops"; agent.phase = .acting }),
             ("4d-speaking", { agent.islandNote = nil; agent.phase = .idle; agent.speaking = true }),
             ("5-peek", { agent.phase = .idle
                          agent.lines.append(ChatLine(role: .assistant, text: "Click the green Code button, then choose Download ZIP at the bottom of the menu. I've highlighted it for you.")) }),
@@ -61,17 +61,17 @@ extension Snapshot {
                     actions: [IslandAction(label: "Reply", primary: true) {}, IslandAction(label: "Later") {}])) }),
             ("7b-event-notch", { IslandEvents.shared.dismiss()
                 IslandEvents.shared.post(IslandEvent(icon: "checkmark", app: "Notch", title: "North Kerala itinerary is ready",
-                    body: "10 days · 7 stops · index.html", actions: [IslandAction(label: "Open", primary: true) {}])) }),
+                    body: "10 days, 7 stops, index.html", actions: [IslandAction(label: "Open", primary: true) {}])) }),
             ("7c-event-away", { IslandEvents.shared.dismiss()
-                IslandEvents.shared.post(IslandEvent(icon: "moon.zzz.fill", app: "While you were away · 1 h 20 min", title: "3 things happened",
-                    body: "Next: Standup in 25 min\nMessages 4 · Mail 2\nAgents: 2 finished, 1 needs you\nDownloaded report.pdf")) }),
+                IslandEvents.shared.post(IslandEvent(icon: "moon.zzz.fill", app: "While you were away, 1 h 20 min", title: "3 things happened",
+                    body: "Next: Standup in 25 min\nMessages 4, Mail 2\nAgents: 2 finished, 1 needs you\nDownloaded report.pdf")) }),
             ("7-home", { IslandEvents.shared.dismiss(); notch.expand(); notch.ui.tab = .home }),
             ("8-chat", {
                 agent.lines = [
                     ChatLine(role: .user, text: "Tell me about Anfield stadium"),
                     ChatLine(role: .assistant, text: "Here's Anfield, Liverpool's home since 1892, built as a 3D model."),
                     ChatLine(role: .assistant, text: "## Anfield at a glance\n1. **Opened 1884**, Liverpool FC's home since **1892**.\n2. Holds **61,276** after the 2024 Anfield Road stand.\n3. The **Kop** is the famous single-tier home end.\n- Pitch: 101 x 68 m\n- Record crowd: 61,905 (1952)", rich: true),
-                    ChatLine(role: .status, text: "Drew a 3D model · 14 parts"),
+                    ChatLine(role: .status, text: "Drew a 3D model, 14 parts"),
                 ]
                 agent.nextSteps = ["Show the Kop in 3D", "Compare with Old Trafford", "How big is the pitch?"]
                 notch.ui.tab = .chat
@@ -121,7 +121,7 @@ extension Snapshot {
                           [("RevRag AI", "Bengaluru, seed stage"), ("Score 98", "Very strong fit"), ("Lead details", "Contacts, signals, notes"), ("Reach out", "Email or call first")],
                           ["rated", "backed by", "then"])),
             ("kerala", make("North Kerala in 10 days, south to north", "Coast, hills, then forts: Kozhikode to Bekal.",
-                            [("Kozhikode", "Days 1-2 · biryani, beach"), ("Wayanad", "Days 3-5 · caves, dam, peak"), ("Kannur", "Days 6-8 · Theyyam, forts"), ("Kasaragod", "Days 9-10 · Bekal Fort")],
+                            [("Kozhikode", "Days 1-2, biryani, beach"), ("Wayanad", "Days 3-5, caves, dam, peak"), ("Kannur", "Days 6-8, Theyyam, forts"), ("Kasaragod", "Days 9-10, Bekal Fort")],
                             ["ghat road 2.5 h", "3 h drive", "train 1.5 h"])),
         ]
         var t = 0.5

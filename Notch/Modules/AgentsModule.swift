@@ -22,7 +22,7 @@ struct AgentJob: Identifiable, Equatable {
     var result = ""
     var output: URL?
     let started = Date()
-    /// What this job may do in the user's apps, e.g. "Gmail · read only, Calendar · edit" (shown on its card).
+    /// What this job may do in the user's apps, e.g. "Gmail, read only, Calendar, edit" (shown on its card).
     var access = ""
     /// Tokens this job used (from Claude Code's result).
     var usage: TokenUsage? = nil
@@ -360,7 +360,7 @@ private struct AgentsCard: View {
             .frame(width: 18)
             VStack(alignment: .leading, spacing: 2) {
                 Text(j.title).font(.notch(13.5, .semibold)).foregroundStyle(.white).lineLimit(1)
-                Text(j.state == .running ? (j.plan.isEmpty ? "" : "\(min(j.planDone + 1, j.plan.count)) of \(j.plan.count) · ") + "\(j.step) · \(Int(Date().timeIntervalSince(j.started) / 60)) min" : j.step)
+                Text(j.state == .running ? (j.plan.isEmpty ? "" : "\(min(j.planDone + 1, j.plan.count)) of \(j.plan.count), ") + "\(j.step), \(Int(Date().timeIntervalSince(j.started) / 60)) min" : j.step)
                     .font(.notch(11.5)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
                 if !j.access.isEmpty {
                     Label(j.access, systemImage: "link").font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.45)).lineLimit(1)
@@ -463,10 +463,10 @@ final class Connectors: ObservableObject {
     }
     /// Server keys Notch knows about (a run that shows any other app is stopped at its first message).
     var knownKeys: Set<String> { Set(servers.map(\.key)) }
-    /// "Gmail · read only, Calendar · edit" for the apps that are on.
+    /// "Gmail, read only, Calendar, edit" for the apps that are on.
     var summary: String {
         servers.filter { level($0.key) != .off && !$0.tools.isEmpty }
-            .map { "\(Self.display($0.name)) · \(level($0.key) == .read ? "read only" : "edit")" }.joined(separator: ", ")
+            .map { "\(Self.display($0.name)), \(level($0.key) == .read ? "read only" : "edit")" }.joined(separator: ", ")
     }
     /// Extra rules for the agent's prompt.
     var agentRules: String {
@@ -645,12 +645,12 @@ extension AgentsModule {
         return found
     }
 
-    /// "Hermes 165 · OpenClaw 28 · Codex 25" for Settings (only sources that exist).
+    /// "Hermes 165, OpenClaw 28, Codex 25" for Settings (only sources that exist).
     nonisolated static var otherAgentSkillSummary: String {
         otherAgentSkillSources.compactMap { src in
             let n = skillFolders(under: src.path).count
             return n > 0 ? "\(src.name) \(n)" : nil
-        }.joined(separator: " · ")
+        }.joined(separator: ", ")
     }
 
     static func linkOtherAgentSkills(into dest: URL) {

@@ -143,7 +143,7 @@ final class DrawCanvas: NSView {
                 (text as NSString).draw(at: CGPoint(x: r.midX - sz.width / 2, y: r.midY - sz.height / 2), withAttributes: a)
             }
         }
-        let hint = "esc when finished · ⌘Z undo" as NSString
+        let hint = "esc when finished, ⌘Z undo" as NSString
         let ha: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 11.5), .foregroundColor: NSColor.white.withAlphaComponent(0.85)]
         let hs = hint.size(withAttributes: ha)
         let hr = CGRect(x: bounds.midX - hs.width / 2 - 10, y: bar.maxY + 8, width: hs.width + 20, height: 22)

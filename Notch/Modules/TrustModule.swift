@@ -122,7 +122,7 @@ private struct TrustCard: View {
                     }
                     row(s.looking == nil ? "eye.slash" : "eye", s.looking.map { "Looking at \($0) now" } ?? "Not looking at your screen",
                         tint: s.looking == nil ? NotchStyle.mint : amber)
-                    row("memorychip", "\(s.memoryMB) MB · \(String(format: "%.1f", s.cpu))% CPU", tint: NotchStyle.mint)
+                    row("memorychip", "\(s.memoryMB) MB, \(String(format: "%.1f", s.cpu))% CPU", tint: NotchStyle.mint)
                     if expanded {
                         row("rectangle.dashed", "Screen: \(s.screenRule)", tint: AppSettings.shared.bypassApprovals ? amber : NotchStyle.mint)
                         row("checkmark.circle", s.allowedApps.isEmpty ? "No app is always allowed" : "Always allowed: \(s.allowedApps.joined(separator: ", "))", tint: NotchStyle.mint)

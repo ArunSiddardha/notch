@@ -1,8 +1,8 @@
 //
 //  LiveActivitiesModule.swift
 //  Small moments that grow out of the notch for a few seconds, like the iPhone's Dynamic Island:
-//    • plugged in      → "Charging · 64%", "full in 1 h 20 min"
-//    • unplugged       → "On battery · 64%", "about 5 h left"
+//    • plugged in      → "Charging, 64%", "full in 1 h 20 min"
+//    • unplugged       → "On battery, 64%", "about 5 h left"
 //    • low battery     → at 20% and again at 10% (once each per discharge), amber
 //    • fully charged   → once, when it reaches 100% on power
 //    • headphones in   → "AirPods Pro connected", with left / right / case battery when the Mac reports it
@@ -74,16 +74,16 @@ final class LiveActivitiesModule: NotchModule {
         guard enabled, let old = last else { return }
         if p.onAC && !old.onAC {
             lowShown = []
-            post(icon: "bolt.fill", title: "Charging · \(p.percent)%", body: p.minutes.map { "Full in \(Self.span($0))" } ?? "", key: "power")
+            post(icon: "bolt.fill", title: "Charging, \(p.percent)%", body: p.minutes.map { "Full in \(Self.span($0))" } ?? "", key: "power")
         } else if !p.onAC && old.onAC {
             fullShown = false
-            post(icon: "battery.75percent", title: "On battery · \(p.percent)%", body: p.minutes.map { "About \(Self.span($0)) left" } ?? "", key: "power")
+            post(icon: "battery.75percent", title: "On battery, \(p.percent)%", body: p.minutes.map { "About \(Self.span($0)) left" } ?? "", key: "power")
         }
         if !p.onAC {
             for level in [20, 10] where p.percent <= level && !lowShown.contains(level) {
                 lowShown.insert(level)
                 post(icon: level == 10 ? "battery.0percent" : "battery.25percent", title: "Battery \(p.percent)%",
-                     body: p.minutes.map { "About \(Self.span($0)) left · plug in soon" } ?? "Plug in soon",
+                     body: p.minutes.map { "About \(Self.span($0)) left, plug in soon" } ?? "Plug in soon",
                      key: "power", tint: NotchStyle.amber, high: true)
                 break
             }
@@ -152,7 +152,7 @@ final class LiveActivitiesModule: NotchModule {
         return n?.takeRetainedValue() as String?
     }
 
-    /// "L 80% · R 75% · Case 40%" from system_profiler's Bluetooth report, for the device with this name.
+    /// "L 80%, R 75%, Case 40%" from system_profiler's Bluetooth report, for the device with this name.
     nonisolated static func bluetoothBattery(named name: String) -> String {
         let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler"); p.arguments = ["SPBluetoothDataType", "-json"]
         let o = Pipe(); p.standardOutput = o; p.standardError = FileHandle.nullDevice
@@ -169,7 +169,7 @@ final class LiveActivitiesModule: NotchModule {
                                ("device_batteryLevelCase", "Case"), ("device_batteryLevelMain", "")] {
                 if let v = d[k] as? String { parts.append(label.isEmpty ? v : "\(label) \(v)") }
             }
-            return parts.joined(separator: " · ")
+            return parts.joined(separator: ", ")
         }
         return ""
     }
@@ -188,10 +188,10 @@ final class LiveActivitiesModule: NotchModule {
     /// Dev: show each moment once, 6 s apart (for review on a test copy).
     private func demo() {
         let steps: [() -> Void] = [
-            { self.post(icon: "bolt.fill", title: "Charging · 64%", body: "Full in 1 h 20 min", key: "power") },
-            { self.post(icon: "battery.25percent", title: "Battery 20%", body: "About 48 min left · plug in soon", key: "power",
+            { self.post(icon: "bolt.fill", title: "Charging, 64%", body: "Full in 1 h 20 min", key: "power") },
+            { self.post(icon: "battery.25percent", title: "Battery 20%", body: "About 48 min left, plug in soon", key: "power",
                         tint: NotchStyle.amber, high: true) },
-            { self.post(icon: "airpodspro", title: "AirPods Pro connected", body: "L 80% · R 75% · Case 40%", key: "audio") },
+            { self.post(icon: "airpodspro", title: "AirPods Pro connected", body: "L 80%, R 75%, Case 40%", key: "audio") },
         ]
         for (i, s) in steps.enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 6 + 2) { s() } }
     }

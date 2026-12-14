@@ -109,7 +109,7 @@ private struct ActionLogCard: View {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(e.steps.joined(separator: ", ")).font(.notch(12.5)).foregroundStyle(.white.opacity(e.undone ? 0.45 : 0.88))
                                     .strikethrough(e.undone).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                                Text(e.undone ? "in \(e.app) · undone" : "in \(e.app)").font(.notch(11)).foregroundStyle(NotchStyle.secondary)
+                                Text(e.undone ? "in \(e.app), undone" : "in \(e.app)").font(.notch(11)).foregroundStyle(NotchStyle.secondary)
                             }
                             Spacer(minLength: 4)
                             if module.canUndo(e) {
@@ -121,7 +121,7 @@ private struct ActionLogCard: View {
                         }
                     }
                     if list.count > 4 {
-                        Text("\(list.count - 4) earlier · ask \"what did you do today?\"").font(.notch(11.5)).foregroundStyle(NotchStyle.secondary)
+                        Text("\(list.count - 4) earlier, ask \"what did you do today?\"").font(.notch(11.5)).foregroundStyle(NotchStyle.secondary)
                     }
                 }
             }

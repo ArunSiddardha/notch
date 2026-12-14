@@ -50,7 +50,7 @@ enum MeetingMoments {
         }) }
         actions.append(IslandAction(label: "Later") {})
         var ev = IslandEvent(icon: e.joinURL != nil ? "video.fill" : "car.fill", app: "Calendar", appBundle: "com.apple.iCal",
-                             title: e.title, body: e.joinURL != nil ? when : "Leave now · \(when)", actions: actions,
+                             title: e.title, body: e.joinURL != nil ? when : "Leave now, \(when)", actions: actions,
                              priority: .high, sticky: true, privateApp: false)
         ev.tint = NotchStyle.amber
         IslandEvents.shared.post(ev)

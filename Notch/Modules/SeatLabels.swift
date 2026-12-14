@@ -2,7 +2,7 @@
 //  SeatLabels.swift
 //  Which Claude account or Team seat ran a background session. Background Claude runs on this Mac come from
 //  the job manager (feynix-jobs), which records each job's seat, folder and start/end time. Notch reads those
-//  columns read-only and labels a matching session "seat2 · overnight-research". It never reads the env column
+//  columns read-only and labels a matching session "seat2, overnight-research". It never reads the env column
 //  (it can hold a login token), never writes, and only opens the file if it exists. Cached for 30 s.
 //  Our own design.
 //
@@ -58,7 +58,7 @@ enum SeatLabels {
         return out
     }
 
-    /// "seat2 · overnight-research" for a background session that a job started, else nil.
+    /// "seat2, overnight-research" for a background session that a job started, else nil.
     /// Matched by folder (when the job recorded one) and by the session starting while the job ran; when several
     /// jobs fit, by the session's opening words appearing in the job's command. Never guesses: if it can't tell
     /// which job, it shows only the seat when they all share one, else nothing.
@@ -83,6 +83,6 @@ enum SeatLabels {
             return seats.count == 1 ? seats.first : nil
         }
         let name = j.name.count > 28 ? String(j.name.prefix(27)) + "…" : j.name
-        return name.isEmpty ? j.account : "\(j.account) · \(name)"
+        return name.isEmpty ? j.account : "\(j.account), \(name)"
     }
 }

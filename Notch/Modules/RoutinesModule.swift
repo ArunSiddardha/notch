@@ -132,7 +132,7 @@ final class RoutinesModule: NotchModule {
         }
     }
 
-    // MARK: schedule grammar: every day|weekday|weekend|<days> at H[:MM][am|pm] · every N hours · every hour
+    // MARK: schedule grammar: every day|weekday|weekend|<days> at H[:MM][am|pm], every N hours, every hour
 
     static func next(after from: Date, for when: String) -> Date? {
         let w = when.lowercased().replacingOccurrences(of: "every ", with: "").trimmingCharacters(in: .whitespaces)
@@ -207,7 +207,7 @@ private struct RoutinesCard: View {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(r.name).font(.notch(13.5, .semibold)).foregroundStyle(.white.opacity(r.paused ? 0.45 : 1)).lineLimit(1)
-                            Text(r.paused ? "Paused · \(r.when)" : "\(r.when) · next \(RoutinesModule.nice(r.nextRun))")
+                            Text(r.paused ? "Paused, \(r.when)" : "\(r.when), next \(RoutinesModule.nice(r.nextRun))")
                                 .font(.notch(11.5)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
                         }
                         Spacer(minLength: 4)

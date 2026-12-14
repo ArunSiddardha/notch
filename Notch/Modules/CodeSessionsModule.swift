@@ -21,7 +21,7 @@ struct CodeSession: Identifiable, Equatable {
     var lastActivity: Date
     var model: String
     var background: Bool         // started by a script (claude -p), not an interactive chat
-    var account: String? = nil   // for background runs: the seat/account and job that ran it ("seat2 · research")
+    var account: String? = nil   // for background runs: the seat/account and job that ran it ("seat2, research")
 }
 
 @MainActor
@@ -68,7 +68,7 @@ final class CodeSessionsModule: NotchModule {
     var commands: [ModuleCommand] {
         [ModuleCommand(name: "code.sessions", help: "How the user's Claude Code sessions are doing (working / needs you / done), by project and title. args: none") { [weak self] _ in
             guard let self, !self.sessions.isEmpty else { return "No Claude Code sessions active in the last 6 hours." }
-            return self.sessions.map { "\($0.project): \($0.title) — \(Self.word($0.state)), \(Self.ago($0.lastActivity))\($0.background ? " (background" + ($0.account.map { " · " + $0 } ?? "") + ")" : "")" }.joined(separator: "\n")
+            return self.sessions.map { "\($0.project): \($0.title) — \(Self.word($0.state)), \(Self.ago($0.lastActivity))\($0.background ? " (background" + ($0.account.map { ", " + $0 } ?? "") + ")" : "")" }.joined(separator: "\n")
         },
         ModuleCommand(name: "code.send", help: "Type a message into one of the user's running Claude Code sessions and press Return (as if the user typed it). Use this, never screen clicks, whenever the user says tell / ask / send / paste something to a Claude Code session. args: \"<session name, title or folder> | <message>\" (leave the name empty when only one session runs)") { [weak self] a in
             guard let self else { return "" }
@@ -107,7 +107,7 @@ final class CodeSessionsModule: NotchModule {
 
     func label(_ l: LiveSession) -> String {
         let t = sessions.first(where: { $0.id == l.sessionId })?.title
-        let s = [l.name.isEmpty ? nil : l.name, t].compactMap { $0 }.joined(separator: " · ")
+        let s = [l.name.isEmpty ? nil : l.name, t].compactMap { $0 }.joined(separator: ", ")
         return s.isEmpty ? "session in \(URL(fileURLWithPath: l.cwd).lastPathComponent)" : s
     }
 
@@ -438,7 +438,7 @@ private struct CodeSessionsCard: View {
     static func seats(_ bg: [CodeSession]) -> String {
         // the seats the job manager has busy right now (read-only); per-session labels only when certain
         var seen = SeatLabels.runningSeats()
-        for s in bg { if let a = s.account?.components(separatedBy: " · ").first, !seen.contains(a) { seen.append(a) } }
+        for s in bg { if let a = s.account?.components(separatedBy: ", ").first, !seen.contains(a) { seen.append(a) } }
         return seen.isEmpty ? "" : " (" + seen.prefix(4).joined(separator: ", ") + ")"
     }
     @ObservedObject var module: CodeSessionsModule
@@ -468,7 +468,7 @@ private struct CodeSessionsCard: View {
                             done.isEmpty ? nil : "\(done.count) done",
                             bg.isEmpty ? nil : "\(bg.count) in background" + Self.seats(bg)].compactMap { $0 }
                 if !foot.isEmpty {
-                    Text(foot.joined(separator: " · ")).font(.notch(11.5)).foregroundStyle(.white.opacity(0.42)).padding(.leading, 8)
+                    Text(foot.joined(separator: ", ")).font(.notch(11.5)).foregroundStyle(.white.opacity(0.42)).padding(.leading, 8)
                 }
             }
         }
@@ -490,7 +490,7 @@ private struct CodeSessionsCard: View {
                 .frame(width: 18)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(s.title).font(.notch(13.5, .semibold)).foregroundStyle(.white).lineLimit(1)
-                    Text(needs ? "\(s.project) · \(CodeSessionsModule.ago(s.lastActivity))" : "\(s.project) · working · \(CodeSessionsModule.ago(s.lastActivity))")
+                    Text(needs ? "\(s.project), \(CodeSessionsModule.ago(s.lastActivity))" : "\(s.project), working, \(CodeSessionsModule.ago(s.lastActivity))")
                         .font(.notch(11.5)).foregroundStyle(NotchStyle.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 4)

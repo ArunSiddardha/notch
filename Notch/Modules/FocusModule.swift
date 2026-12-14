@@ -203,7 +203,7 @@ private struct FocusCard: View {
                     }
                 }
                 if module.minutesToday > 0 {
-                    Text("Today: \(module.minutesToday) min focused · \(module.roundsToday) round\(module.roundsToday == 1 ? "" : "s")")
+                    Text("Today: \(module.minutesToday) min focused, \(module.roundsToday) round\(module.roundsToday == 1 ? "" : "s")")
                         .font(.notch(11.5)).foregroundStyle(NotchStyle.secondary)
                 }
             }

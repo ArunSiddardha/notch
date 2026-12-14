@@ -132,7 +132,7 @@ def claim_html():
 .acc {{ color:{ACCENT}; }}
 """
     l1 = ["Ask", "it", "anything."]
-    l2 = [("It", ""), ("works", "acc"), ("with", "acc"), ("you.", "acc")]
+    l2 = [("It", ""), ("works", ""), ("with", ""), ("you.", "")]
     s1 = " ".join(f'<span id="cl-a{i}">{w}</span>' for i, w in enumerate(l1))
     s2 = " ".join(f'<span id="cl-b{i}" class="{c}">{w}</span>' for i, (w, c) in enumerate(l2))
     js = []
@@ -182,7 +182,7 @@ def end_html():
     <div id="end-name">Notch</div>
     <div id="end-sub">Free and open source, for Mac</div>
     <div id="end-url">github.com/ArunSiddardha/notch</div>
-    <div id="end-fine">Real recordings, thinking time trimmed. Questions in my voice (AI clone). Music: “Orientation”, Silent Partner. Photo: “Tram 28, Lisbon”, Christine Zenino, CC BY 2.0.</div>
+    <div id="end-fine">Recorded in the app, thinking time trimmed. Questions in my voice (AI clone). Music: “Orientation”, Silent Partner. Photo: “Tram 28, Lisbon”, Christine Zenino, CC BY 2.0.</div>
   </div>
   <script>
     const tl = gsap.timeline({{ paused: true }});

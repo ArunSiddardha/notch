@@ -192,7 +192,7 @@ struct OnboardingView: View {
         .onDisappear { model.stopWatching() }
     }
 
-    /// Four short dashes: setup · bring in · show · try. The current one is brand blue.
+    /// Four short dashes: setup, bring in, show, try. The current one is brand blue.
     private var progress: some View {
         HStack(spacing: 6) {
             ForEach(1..<5) { i in

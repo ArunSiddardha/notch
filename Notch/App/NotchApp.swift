@@ -957,7 +957,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             m.elements.append(OverlayElement(kind: .highlighter, rect: CGRect(x: 120, y: 172, width: 360, height: 18), title: "", body: "", items: []))
             if ProcessInfo.processInfo.environment["NOTCH_MARGIN"] == "1" {
                 // reading-companion sample: a paper with the attention equation and its margin note
-                m.elements = [OverlayElement(kind: .margin, rect: CGRect(x: 114, y: 256, width: 512, height: 42), title: "Eq. 1 · Attention",
+                m.elements = [OverlayElement(kind: .margin, rect: CGRect(x: 114, y: 256, width: 512, height: 42), title: "Eq. 1: Attention",
                                              body: "Each word looks at every other word and takes a weighted mix of what they say.",
                                              items: ["Q = what a word is looking for", "K = what each word offers", "√dₖ keeps the scores from blowing up"])]
             }

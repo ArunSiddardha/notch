@@ -120,7 +120,7 @@ final class PlacesModule: NotchModule {
         if let o = origin, nearMe {      // near the user: nearest first
             items.sort { ($0.placemark.location?.distance(from: o) ?? .infinity) < ($1.placemark.location?.distance(from: o) ?? .infinity) }
         }
-        return show(items.prefix(8).map { $0 }, title: what.capitalized + (nearMe ? " nearby" : " · \(whereText)"))
+        return show(items.prefix(8).map { $0 }, title: what.capitalized + (nearMe ? " nearby" : ", \(whereText)"))
     }
 
     /// Places the AI chose by name ("Sight, Town"), located by Apple Maps near their town, best name match first.
@@ -168,7 +168,7 @@ final class PlacesModule: NotchModule {
         let nDays = Set(dayMap.values).count
         let common = { (xs: [String]) in Dictionary(grouping: xs, by: { $0 }).max { $0.value.count < $1.value.count }?.key }
         let city = common(written) ?? common(items.compactMap { $0.placemark.locality })
-        var out = show(items, title: city.map { nDays > 1 ? "\($0) · \(nDays) days" : "\($0) trip" } ?? (nDays > 1 ? "Your trip · \(nDays) days · \(items.count) stops" : items.count > 1 ? "Your route · \(items.count) stops" : (items.first?.name ?? "Your place")),
+        var out = show(items, title: city.map { nDays > 1 ? "\($0), \(nDays) days" : "\($0) trip" } ?? (nDays > 1 ? "Your trip, \(nDays) days, \(items.count) stops" : items.count > 1 ? "Your route, \(items.count) stops" : (items.first?.name ?? "Your place")),
                        route: true, days: dayMap)
         if !missing.isEmpty { out += "\nNot found on the map: " + missing.joined(separator: "; ") }
         if isPlan { Task { @MainActor in try? await Task.sleep(nanoseconds: 1_500_000_000); await WebGuide.shared.refreshTrip() } }
@@ -530,7 +530,7 @@ private struct PlacesCard: View {
                                 .frame(width: 18, height: 18).background(Circle().fill(Color(nsColor: PlacesModule.dayColor(d))))
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(p.name).font(.notch(13, .semibold)).foregroundStyle(.white).lineLimit(1)
-                                Text([p.category, p.area].filter { !$0.isEmpty }.joined(separator: " · "))
+                                Text([p.category, p.area].filter { !$0.isEmpty }.joined(separator: ", "))
                                     .font(.notch(11)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
                             }
                             Spacer(minLength: 0)
@@ -542,13 +542,13 @@ private struct PlacesCard: View {
                         HStack(spacing: 6) {
                             Rectangle().fill(Color.white.opacity(0.18)).frame(width: 1.5, height: 14).padding(.leading, 8.25)
                             Image(systemName: "car.fill").font(.system(size: 8.5))
-                            Text("\(PlacesModule.driveText(leg.time)) · \(PlacesModule.distance(leg.meters))")
+                            Text("\(PlacesModule.driveText(leg.time)), \(PlacesModule.distance(leg.meters))")
                         }
                         .font(.notch(10.5, .medium)).foregroundStyle(.white.opacity(0.45))
                     }
                 }
                 if module.visible.count > 6 {
-                    Text(module.dayNumbers.count > 1 && module.dayFilter == nil ? "+\(module.visible.count - 6) more stops · pick a day above"
+                    Text(module.dayNumbers.count > 1 && module.dayFilter == nil ? "+\(module.visible.count - 6) more stops, pick a day above"
                          : "+\(module.visible.count - 6) more stops on the map")
                         .font(.notch(11, .medium)).foregroundStyle(.white.opacity(0.45))
                 }
