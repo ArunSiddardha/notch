@@ -555,6 +555,8 @@ final class Agent: ObservableObject {
     private(set) var taskRunning = false
     /// What the user said while Notch was working, for the next round ("make it big", "no, the other one").
     private var steering: [String] = []
+    /// Everything the user said mid-task so far, repeated to every later round so it isn't forgotten.
+    private var steeredSoFar: [String] = []
     /// Extra rounds granted by steering, so a long back-and-forth isn't cut off at maxRounds.
     private var steerRounds = 0
     static func isStopWord(_ low: String) -> Bool {
@@ -585,6 +587,21 @@ final class Agent: ObservableObject {
     }
 
     /// After open_app / open_url: carry on as soon as the app is in front (at most 1.2 s), not after a fixed wait.
+    /// cmd+n, cmd+t, cmd+shift+n…: shortcuts that open a window or tab.
+    static func opensWindow(_ combo: String) -> Bool {
+        let c = combo.lowercased().replacingOccurrences(of: " ", with: "")
+        return ["cmd+n", "cmd+t", "cmd+shift+n", "command+n", "command+t", "cmd+option+n"].contains(c)
+    }
+    /// Wait until the target app's focused window changes (the new one is up), at most ~1 s.
+    static func waitForNewWindow() async {
+        let before = frontWindowSignature()
+        let start = Date()
+        try? await Task.sleep(nanoseconds: 120_000_000)
+        while Date().timeIntervalSince(start) < 1.0 {
+            if frontWindowSignature() != before { try? await Task.sleep(nanoseconds: 120_000_000); return }
+            try? await Task.sleep(nanoseconds: 60_000_000)
+        }
+    }
     static func waitForFront(appNamed name: String?) async {
         let start = Date()
         try? await Task.sleep(nanoseconds: 250_000_000)
@@ -742,6 +759,7 @@ final class Agent: ObservableObject {
             return ("The user declined. Do not retry; ask what they want instead.", true)
         }
         let touchesInput = steps.contains { [.type_text, .press_keys, .click, .drag].contains($0.kind) }
+        MacStep.keysInOrder = steps.contains { $0.kind == .press_keys } && steps.contains { $0.kind == .type_text }
         let opensFirst = [.open_app, .open_url, .run_applescript].contains(steps[0].kind)   // the batch moves the window itself
         if touchesInput, !opensFirst, ProcessInfo.processInfo.environment["NOTCH_TEST_IMAGE"] == nil,
            let then = shotWindow, then != Self.frontWindowSignature() {
@@ -789,6 +807,8 @@ final class Agent: ObservableObject {
             }
             if step.kind == .open_app || step.kind == .open_url {
                 await Self.waitForFront(appNamed: step.kind == .open_app ? step.value : nil)
+            } else if step.kind == .press_keys, Self.opensWindow(step.value) {
+                await Self.waitForNewWindow()       // typing before the new window is ready loses the first words
             } else {
                 try? await Task.sleep(nanoseconds: 90_000_000)
             }
@@ -821,7 +841,7 @@ final class Agent: ObservableObject {
         }
         UsageLog.shared.begin(request)
         taskRunning = true
-        steering = []; steerRounds = 0; lastRunFinished = false
+        steering = []; steeredSoFar = []; steerRounds = 0; lastRunFinished = false
         defer { taskRunning = false; steering = []; preapproved = false; overlay.endPlan(finished: lastRunFinished) }
         let benchStart = Date()
         if useSubscription {
@@ -906,9 +926,13 @@ final class Agent: ObservableObject {
             blocks += SeenImages.take()          // a camera photo a command just took
             if !steering.isEmpty {
                 let said = steering.map { "\"\($0)\"" }.joined(separator: ", then ")
+                steeredSoFar += steering
                 steering = []
                 steerRounds = min(steerRounds + 3, 12)
-                blocks.append(["type": "text", "text": "While you were working, the user just said: \(said). Follow it now: it changes or adds to the task (it may refer to what is on screen). If it's a new request, do that instead. Reply in a few words."])
+                blocks.append(["type": "text", "text": "While you were working, the user just said: \(said). Follow it now: it changes or adds to the task (it may refer to what is on screen, including anything you already did, which you should fix to match). If it's a new request, do that instead. Reply in a few words."])
+            } else if !steeredSoFar.isEmpty {
+                let said = steeredSoFar.map { "\"\($0)\"" }.joined(separator: ", then ")
+                blocks.append(["type": "text", "text": "Mid-task the user changed the request: \(said). That overrides the original request where they differ; the task isn't done until the screen matches it."])
             }
             if !progress.isEmpty {
                 blocks.append(["type": "text", "text": "Steps already done for this request (round \(round + 1)):\n"
@@ -1140,9 +1164,19 @@ final class Agent: ObservableObject {
                 if !steering.isEmpty { continue }        // the user said more while this round was thinking
                 return
             }
+            // The user spoke while this round was thinking: its steps follow the old request, so don't run them.
+            if !steering.isEmpty { continue }
             let (report, failed) = await runSteps(answer.steps, explanation: answer.explanation, mapping: mapping)
             if failed && report.contains("declined") && steering.isEmpty { return }
             progress.append(report)
+            if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("ROUND done=\(answer.done) failed=\(failed) steps=\(answer.steps.count)") }
+            // The batch finished the whole job (the model said done with it) and every step went through:
+            // stop here instead of spending a round looking at the result.
+            if answer.done && !failed && steering.isEmpty && guideStep == 0 && !Task.isCancelled {
+                lastRunFinished = true
+                islandNote = nil
+                return
+            }
             // Always look again after acting: the user usually wants to see or hear what happened
             // ("open Terminal and tell me what's going on"). The next round says so or finishes.
             islandNote = "Looking at the result…"
@@ -1721,7 +1755,12 @@ final class Agent: ObservableObject {
     SPEED: work like a fast person. Put every step you can already see into ONE batch (open the app, cmd+n, type all
     the text, select and format it) rather than one step per round. Prefer keyboard shortcuts, AppleScript and URLs
     over clicking. While acting, reply in at most 6 words naming the concrete thing ("Moving the crit to tomorrow."),
-    never "I'm opening X and doing Y for you".
+    never "I'm opening X and doing Y for you". Never press a toggle whose state you can't see (TextEdit's cmd+shift+t
+    flips rich/plain text; new documents are already rich text, so it isn't needed for bold).
+    If your batch completes the whole task and nothing needs checking or reporting back, set done true in the SAME
+    answer as the steps: Notch then stops right after them, without a look-again round. Leave done false when the
+    result is uncertain (a click on something you can't be sure of, a page that has to load) or the user wants to
+    hear what happened.
     After each batch you get a fresh screenshot; continue until the task is done, then stop.
     Finish the job yourself. If the screenshot shows the wrong app, window or tab (the user moved, a dialog popped up,
     another Chrome window came forward), get back to the target yourself: Chrome tabs → press_keys cmd+shift+a and

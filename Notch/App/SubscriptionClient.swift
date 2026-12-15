@@ -80,7 +80,7 @@ enum SubscriptionClient {
                 "steps": ["type": "array", "items": Agent.stepSchema,
                           "description": "Actions to take now, in order. Empty unless the user asked you to do something."],
                 "explanation": ["type": "string", "description": "One plain sentence for the Allow prompt."],
-                "done": ["type": "boolean", "description": "True only when nothing is left to do, look at or say. If the user also asked to see, read, check or explain something (e.g. 'open Terminal and tell me what's happening'), set false: you'll get a fresh screenshot after the steps and answer then."],
+                "done": ["type": "boolean", "description": "True when nothing is left to do, look at or say. WITH steps: true when those steps alone complete the task the user asked for (open, type, format, send a draft...): Notch runs them and stops, saving a whole check round, so set it whenever the outcome is predictable. If the user also asked to see, read, check or explain something (e.g. 'open Terminal and tell me what's happening'), set false: you'll get a fresh screenshot after the steps and answer then."],
                 "guide": [
                     "type": "object",
                     "description": "Walkthrough mode only: the ONE next step for the user to do themselves on the current screen.",

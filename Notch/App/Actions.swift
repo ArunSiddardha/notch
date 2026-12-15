@@ -54,6 +54,9 @@ struct MacStep {
 
     /// The app the steps act on (set by the agent); input goes to it without bringing it forward.
     @MainActor static var target: NSRunningApplication?
+    /// The batch mixes shortcuts with typing (cmd+b, type, cmd+b): send the text as key events too, in the same
+    /// queue as the shortcuts, so the app sees them in order (text inserted through Accessibility can overtake them).
+    nonisolated(unsafe) static var keysInOrder = false
     private static var targetPID: pid_t? { MainActor.assumeIsolated { target?.processIdentifier } }
 
     /// Fallback only: bring the target app forward so real mouse/keyboard input reaches it.
@@ -64,6 +67,20 @@ struct MacStep {
     }
 
     static var canControlInput: Bool { AXIsProcessTrusted() }
+
+    /// The running app with this name (as `open -a` takes it), waiting up to ~3 s for it to launch.
+    @MainActor static func runningApp(named name: String) async -> NSRunningApplication? {
+        let want = name.lowercased().replacingOccurrences(of: ".app", with: "").trimmingCharacters(in: .whitespaces)
+        for _ in 0..<30 {
+            if let a = NSWorkspace.shared.runningApplications.first(where: {
+                ($0.localizedName?.lowercased() == want) ||
+                ($0.bundleURL?.deletingPathExtension().lastPathComponent.lowercased() == want) ||
+                ($0.bundleIdentifier?.lowercased() == want)
+            }) { return a }
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+        return nil
+    }
 
     @MainActor
     func perform(mapping: ScreenMapping?) async -> (String, Bool) {
@@ -78,7 +95,7 @@ struct MacStep {
             if ["http", "https"].contains(sch),
                let chrome = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.Chrome") {
                 let cfg = NSWorkspace.OpenConfiguration(); cfg.activates = true
-                _ = try? await NSWorkspace.shared.open([u], withApplicationAt: chrome, configuration: cfg)
+                if let app = try? await NSWorkspace.shared.open([u], withApplicationAt: chrome, configuration: cfg) { Self.target = app }
                 return ("Opened \(value) in Chrome.", false)
             }
             guard NSWorkspace.shared.open(u) else { return ("macOS couldn't open \(value).", true) }
@@ -88,7 +105,10 @@ struct MacStep {
             p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
             p.arguments = ["-a", value]
             do { try p.run(); p.waitUntilExit() } catch { return ("Failed: \(error.localizedDescription)", true) }
-            return p.terminationStatus == 0 ? ("Opened \(value).", false) : ("No app named \(value).", true)
+            guard p.terminationStatus == 0 else { return ("No app named \(value).", true) }
+            // From now on keys and clicks go to the app just opened, not to whatever was in front before.
+            if let app = await Self.runningApp(named: value) { Self.target = app; app.activate() }
+            return ("Opened \(value).", false)
         case .run_applescript:
             var err: NSDictionary?
             let out = NSAppleScript(source: value)?.executeAndReturnError(&err)
@@ -96,7 +116,7 @@ struct MacStep {
             return ("Ran. Result: \(out?.stringValue ?? "none")", false)
         case .type_text:
             guard Self.canControlInput else { return (Self.axMessage, true) }
-            if Self.axInsert(value) { return ("Typed (into the field directly; your keyboard wasn't used).", false) }
+            if !Self.keysInOrder, Self.axInsert(value) { return ("Typed (into the field directly; your keyboard wasn't used).", false) }
             await Self.bringForward()
             Self.type(value)
             return ("Typed.", false)
@@ -174,7 +194,7 @@ struct MacStep {
             for down in [true, false] {
                 let e = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: down)
                 e?.keyboardSetUnicodeString(stringLength: chunk.count, unicodeString: &chunk)
-                e?.post(tap: .cghidEventTap)
+                if let pid = targetPID { e?.postToPid(pid) } else { e?.post(tap: .cghidEventTap) }
             }
             usleep(12_000)
             i += 16
@@ -330,6 +350,9 @@ struct MacStep {
         let f = across ? (to.x - pos.x) / size.width : 1 - (to.y - pos.y) / size.height     // vertical sliders grow upwards
         let v = lo + max(0, min(1, f)) * (hi - lo)
         guard AXUIElementSetAttributeValue(el, kAXValueAttribute as CFString, NSNumber(value: v)) == .success else { return nil }
+        // Some apps (Chrome) accept the write and ignore it: only count it if the value really moved.
+        usleep(120_000)
+        guard let now = (attr(el, kAXValueAttribute) as? NSNumber)?.doubleValue, abs(now - v) <= (hi - lo) * 0.02 else { return nil }
         return describe(el)
     }
 

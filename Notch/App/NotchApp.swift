@@ -155,6 +155,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.agent.ask(request)
         }
         ModuleCenter.shared.register(triggers)
+        if ProcessInfo.processInfo.environment["NOTCH_AXCHECK"] != nil {
+            // Dev: which permissions this copy has, then quit.
+            print("AXCHECK accessibility=\(AXIsProcessTrusted()) input=\(MacStep.canControlInput) listen=\(CGPreflightListenEventAccess()) screen=\(CGPreflightScreenCaptureAccess()) path=\(Bundle.main.bundlePath)")
+            fflush(stdout); NSApp.terminate(nil)
+        }
         if let f = ProcessInfo.processInfo.environment["NOTCH_SNAP_FILE"] {
             // Dev: what Apple's sound classifier hears in a file, then quit.
             for l in SoundListener.classify(file: URL(fileURLWithPath: f)) { print("SOUND \(l)") }
