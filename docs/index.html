@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notch: a voice agent in your MacBook's notch</title>
+<meta name="description" content="Notch is a free, open-source voice agent for Mac. It sees your screen, explains things in 2D and 3D, and clicks and types after you say yes. Runs on your own Claude login.">
+<meta property="og:title" content="Notch: a voice agent in your MacBook's notch">
+<meta property="og:description" content="Free and open source. Sees your screen, explains in 3D, does the clicks after you say yes.">
+<meta property="og:image" content="https://arunsiddardha.github.io/notch/media/kyoto.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="media/logo.png">
+<style>
+  :root { --bg:#0b0b0c; --fg:#ededed; --dim:#9a9a9f; --line:#232326; --blue:#3b82f6; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--fg); font:17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
+  nav { display:flex; align-items:center; justify-content:space-between; padding:20px 0; }
+  nav .brand { display:flex; align-items:center; gap:10px; font-weight:600; text-decoration:none; }
+  nav .brand img { width:28px; height:28px; border-radius:7px; }
+  nav .links a { color:var(--dim); text-decoration:none; margin-left:22px; font-size:15px; }
+  nav .links a:hover { color:var(--fg); }
+
+  header { text-align:center; padding:64px 0 40px; }
+  .pill { width:190px; height:34px; background:#000; border:1px solid #1c1c1f; border-radius:0 0 18px 18px; margin:0 auto 40px; }
+  h1 { font-size:clamp(36px, 6vw, 60px); line-height:1.08; letter-spacing:-0.02em; font-weight:700; max-width:820px; margin:0 auto; }
+  header p { color:var(--dim); font-size:19px; max-width:640px; margin:20px auto 0; }
+  .cta { margin-top:34px; display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+  .btn { display:inline-block; padding:13px 22px; border-radius:10px; font-weight:600; text-decoration:none; font-size:16px; }
+  .btn.primary { background:var(--fg); color:#000; }
+  .btn.primary:hover { background:#fff; }
+  .btn.ghost { border:1px solid #333; color:var(--fg); }
+  .btn.ghost:hover { border-color:#555; }
+  .small { color:var(--dim); font-size:14px; margin-top:14px; }
+
+  .hero-video { margin:30px auto 0; max-width:1000px; border-radius:14px; overflow:hidden; border:1px solid var(--line); background:#000; }
+  .hero-video video { display:block; width:100%; height:auto; }
+
+  section { padding:80px 0 0; }
+  h2 { font-size:30px; letter-spacing:-0.01em; margin-bottom:10px; }
+  .lead { color:var(--dim); max-width:640px; margin-bottom:36px; }
+
+  .row { display:grid; grid-template-columns:1fr 1.5fr; gap:40px; align-items:center; padding:30px 0; border-top:1px solid var(--line); }
+  .row:nth-of-type(even) { grid-template-columns:1.5fr 1fr; }
+  .row:nth-of-type(even) .text { order:2; }
+  .row h3 { font-size:22px; margin-bottom:8px; }
+  .row p { color:var(--dim); }
+  .row .ask { color:var(--fg); font-style:normal; margin-bottom:10px; display:block; }
+  .row video { width:100%; border-radius:10px; border:1px solid var(--line); background:#000; display:block; }
+
+  .tablewrap { overflow-x:auto; }
+  table { width:100%; min-width:560px; border-collapse:collapse; font-size:16px; }
+  th, td { text-align:left; padding:12px 10px; border-bottom:1px solid var(--line); }
+  th { color:var(--dim); font-weight:500; font-size:14px; }
+  td.n { font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .note { color:var(--dim); font-size:14px; margin-top:12px; }
+
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:48px; }
+  .two ul { list-style:none; }
+  .two li { padding:10px 0; border-bottom:1px solid var(--line); color:var(--dim); }
+  .two li b { color:var(--fg); font-weight:600; }
+
+  ol.steps { padding-left:22px; color:var(--dim); }
+  ol.steps li { padding:8px 0; }
+  ol.steps b { color:var(--fg); }
+  code { background:#17171a; border:1px solid var(--line); padding:2px 6px; border-radius:5px; font-size:14px; color:var(--fg); }
+
+  footer { margin-top:100px; padding:34px 0 50px; border-top:1px solid var(--line); color:var(--dim); font-size:14px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+  footer a { color:var(--dim); }
+
+  @media (max-width:760px) {
+    nav .links a:not(.gh) { display:none; }
+    .row, .row:nth-of-type(even) { grid-template-columns:1fr; gap:16px; }
+    .row:nth-of-type(even) .text { order:0; }
+    .two { grid-template-columns:1fr; gap:24px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="./"><img src="media/logo.png" alt="">Notch</a>
+    <div class="links">
+      <a href="#demos">Demos</a>
+      <a href="#speed">Speed</a>
+      <a href="#safety">Safety</a>
+      <a href="#install">Install</a>
+      <a class="gh" href="https://github.com/ArunSiddardha/notch">GitHub</a>
+    </div>
+  </nav>
+
+  <header>
+    <div class="pill" aria-hidden="true"></div>
+    <h1>Talk to your Mac. It sees your screen and helps.</h1>
+    <p>Notch lives in the MacBook notch. Hold two keys and ask. It explains things with drawings and 3D models, opens maps and apps, and does the clicks and typing after you say yes.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/ArunSiddardha/notch/releases/latest/download/Notch.dmg">Download for Mac</a>
+      <a class="btn ghost" href="https://github.com/ArunSiddardha/notch">View the code</a>
+    </div>
+    <p class="small">Free and open source (MIT). macOS 14.2 or later, Apple silicon. Runs on your own Claude login or API key.</p>
+    <div class="hero-video">
+      <video src="media/kyoto.mp4" poster="media/kyoto.jpg" controls playsinline preload="metadata"></video>
+    </div>
+  </header>
+
+  <section id="demos">
+    <h2>What it does</h2>
+    <p class="lead">Every clip is a recording of the app, with the questions asked out loud.</p>
+
+    <div class="row">
+      <div class="text">
+        <span class="ask">"Plan two days in Kyoto."</span>
+        <h3>Trips on a real map</h3>
+        <p>It opens Google Maps, routes the stops for each day, and builds the Kiyomizu-dera stage in 3D when you ask what it looks like.</p>
+      </div>
+      <video src="media/kyoto.mp4" poster="media/kyoto.jpg" muted loop playsinline preload="none" controls></video>
+    </div>
+
+    <div class="row">
+      <div class="text">
+        <span class="ask">"How does a jet engine work?"</span>
+        <h3>Explains in 3D</h3>
+        <p>Instead of a wall of text it builds the engine piece by piece, labels the parts and follows the air from the fan to the nozzle.</p>
+      </div>
+      <video src="media/jet.mp4" poster="media/jet.jpg" muted loop playsinline preload="none" controls></video>
+    </div>
+
+    <div class="row">
+      <div class="text">
+        <span class="ask">"Build a landing page for my bakery."</span>
+        <h3>Bigger jobs in the background</h3>
+        <p>You keep working. A card drops out of the notch when it's done, and "open it" shows the page.</p>
+      </div>
+      <video src="media/landing.mp4" poster="media/landing.jpg" muted loop playsinline preload="none" controls></video>
+    </div>
+
+    <div class="row">
+      <div class="text">
+        <span class="ask">"What does this error mean?"</span>
+        <h3>Points at the exact line</h3>
+        <p>It reads the screen, highlights the line that crashes and says what's undefined.</p>
+      </div>
+      <video src="media/error.mp4" poster="media/error.jpg" muted loop playsinline preload="none" controls></video>
+    </div>
+
+    <div class="row">
+      <div class="text">
+        <span class="ask">"Make this photo warmer and a bit brighter."</span>
+        <h3>Guides you through any app</h3>
+        <p>It points at Warmth, then Exposure, and says how far to drag each. It can also drag them for you.</p>
+      </div>
+      <video src="media/photo.mp4" poster="media/photo.jpg" muted loop playsinline preload="none" controls></video>
+    </div>
+
+    <div class="row">
+      <div class="text">
+        <span class="ask">"Find a bike rental near Gion."</span>
+        <h3>Looks things up for you</h3>
+        <p>It searches Google Maps, rings the best two shops and tells you which one it would pick.</p>
+      </div>
+      <video src="media/bikes.mp4" poster="media/bikes.jpg" muted loop playsinline preload="none" controls></video>
+    </div>
+  </section>
+
+  <section id="speed">
+    <h2>Fast</h2>
+    <p class="lead">Measured on a Mac Studio, 15 December 2026, version 0.1.8.</p>
+    <div class="tablewrap"><table>
+      <tr><th>What you ask</th><th>How Notch does it</th><th>Time</th></tr>
+      <tr><td>"click 7", "press plus", "tap Share"</td><td>Presses the control by name from the app's own list. No screenshot, no AI call.</td><td class="n">60 to 75 ms</td></tr>
+      <tr><td>"scroll down", "next tab", "bold that", "undo"</td><td>Runs on the Mac, no AI call.</td><td class="n">about 15 ms</td></tr>
+      <tr><td>"open TextEdit, write a shopping list, bold the title"</td><td>Each step runs the moment Claude writes it.</td><td class="n">about 5 s on screen</td></tr>
+      <tr><td>A question about your screen</td><td>The screenshot is taken while you're still talking.</td><td class="n">reply starts in about 2 s</td></tr>
+    </table></div>
+    <p class="note">Quick clicks and screen commands use no tokens at all. A normal question is about 21k tokens, almost all cached, which works out to roughly $0.009 on API pricing.</p>
+  </section>
+
+  <section id="safety">
+    <h2>You stay in charge</h2>
+    <div class="two">
+      <ul>
+        <li><b>Asks first for anything risky.</b> Sending, paying, buying, deleting, submitting or posting always waits for your yes.</li>
+        <li><b>Safe steps just run.</b> Typing, scrolling and opening apps go straight through, and typing can be undone.</li>
+        <li><b>Stop any time.</b> Press Esc, or start talking over it.</li>
+      </ul>
+      <ul>
+        <li><b>No server of ours.</b> It talks to Claude with your own login or API key. Nothing goes through Feynix.</li>
+        <li><b>Background jobs can't act on your behalf.</b> Anything that would go out comes back to you as a draft.</li>
+        <li><b>Read the code.</b> It's all on GitHub under the MIT licence.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>Install</h2>
+    <ol class="steps">
+      <li><b>Download</b> <a href="https://github.com/ArunSiddardha/notch/releases/latest/download/Notch.dmg">Notch.dmg</a> and drag Notch to Applications. Open it from Applications, not from the disk image.</li>
+      <li><b>Sign in to Claude.</b> Notch uses Claude Code's login if you have it (<code>claude</code> in Terminal), or an Anthropic API key you paste in Settings.</li>
+      <li><b>Allow the permissions it asks for:</b> Microphone, Screen Recording, Accessibility and Input Monitoring. Each one is explained when it's asked.</li>
+      <li><b>Hold Control and Option and talk.</b> Let go when you're done.</li>
+    </ol>
+    <div class="cta" style="justify-content:flex-start">
+      <a class="btn primary" href="https://github.com/ArunSiddardha/notch/releases/latest/download/Notch.dmg">Download for Mac</a>
+      <a class="btn ghost" href="https://github.com/ArunSiddardha/notch/issues">Tell us what breaks</a>
+    </div>
+  </section>
+
+  <footer>
+    <span>Notch, by Arun Siddardha at <a href="https://feynixai.com">Feynix AI</a>, Hyderabad. MIT licence.</span>
+    <span><a href="https://github.com/ArunSiddardha/notch">GitHub</a> &nbsp; <a href="https://x.com/ArunSiddardha">X</a></span>
+  </footer>
+</div>
+<script>
+  // play the demo clips only while they're on screen, so the page stays light
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    const v = e.target;
+    if (e.isIntersecting) { if (v.preload === 'none') v.preload = 'auto'; v.play().catch(() => {}); } else v.pause();
+  }), { threshold: 0.5 });
+  document.querySelectorAll('.row video').forEach(v => io.observe(v));
+</script>
+</body>
+</html>
