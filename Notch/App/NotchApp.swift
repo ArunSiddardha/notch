@@ -692,6 +692,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 13) { NSApp.terminate(nil) }
         }
         if let q = ProcessInfo.processInfo.environment["NOTCH_ASK"], !q.isEmpty {
+            if ProcessInfo.processInfo.environment["NOTCH_ASK_LIVE"] == "1" { agent.liveChat = true }   // test the conversation-mode rules
             if let q2 = ProcessInfo.processInfo.environment["NOTCH_ASK2"], !q2.isEmpty {
                 let delay = Double(ProcessInfo.processInfo.environment["NOTCH_ASK2_DELAY"] ?? "60") ?? 60
                 DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.agent.ask(q2) }
@@ -1563,6 +1564,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var demoVoice: AVAudioPlayer?
     private var lastHeard = ""
     private var lastHeardAt = Date()
+    /// The live-mode mic is open (tracked here, because the agent's phase changes while a task runs).
+    private var liveMicOn = false
     private var liveTimer: Timer?
     private var listenWatchdog: DispatchWorkItem?
 
@@ -1571,12 +1574,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         dictation.stopPersistentDictationFromMicrophoneButton()
         dictation.stopPushToTalkFromKeyboardShortcut()
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
-            guard let self, self.agent.phase == .listening else { return }
+            guard let self, self.agent.phase == .listening || self.liveMicOn else { return }
             self.cancelListening()
         }
     }
 
     private func cancelListening() {
+        liveMicOn = false
         listenWatchdog?.cancel()
         dictation.cancelCurrentDictation(preserveDraftText: false)
         agent.phase = .idle
@@ -1586,13 +1590,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func listenWithMic() {
         agent.liveTranscript = ""
-        agent.phase = .listening
+        liveMicOn = true
+        if !agent.taskRunning { agent.phase = .listening }
         listenStartedAt = Date()
         lastHeard = ""; lastHeardAt = Date()
         // Never listen forever: 60 s cap.
         listenWatchdog?.cancel()
         let w = DispatchWorkItem { [weak self] in
-            guard let self, self.agent.phase == .listening else { return }
+            guard let self, self.liveMicOn || self.agent.phase == .listening else { return }
             self.agent.liveTranscript.isEmpty ? self.cancelListening() : self.stopListeningAndSend()
         }
         listenWatchdog = w
@@ -1615,18 +1620,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// The user finished saying something.
     private func heard(_ text: String) {
+        liveMicOn = false
         print("LIVE heard final: \(text)")
         listenWatchdog?.cancel()
         agent.liveTranscript = ""
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { agent.phase = .idle; return }
-        if agent.liveChat {
+        if agent.liveChat && !agent.taskRunning {      // mid-task, "stop" stops the task (ask handles it), not the chat
             let w = t.lowercased().trimmingCharacters(in: .punctuationCharacters)
             if ["stop", "bye", "goodbye", "bye bye", "that's all", "thats all", "end chat", "stop live", "thank you bye"].contains(w) {
                 endLive(); return
             }
         }
-        agent.phase = .thinking
+        if !agent.taskRunning { agent.phase = .thinking }
         agent.ask(t)
     }
 
@@ -1657,19 +1663,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func liveTick() {
         guard agent.liveChat else { return }
-        if agent.phase == .listening {
+        if liveMicOn {
+            // Notch started talking while the mic was open and nobody had spoken yet: close the mic so it
+            // doesn't hear its own voice; it reopens when the voice stops.
+            if agent.isSpeaking && agent.liveTranscript.trimmingCharacters(in: .whitespaces).isEmpty {
+                liveMicOn = false
+                dictation.cancelCurrentDictation(preserveDraftText: false)
+                if agent.phase == .listening { agent.phase = .idle }
+                idleSince = Date(); return
+            }
             let heardNow = agent.liveTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
             if heardNow != lastHeard { lastHeard = heardNow; lastHeardAt = Date() }
             // A 1.2 s pause after speaking = end of the turn.
             if !heardNow.isEmpty && Date().timeIntervalSince(lastHeardAt) > 1.2 { stopListeningAndSend() }
             // Nobody talking for 40 s: end live chat quietly.
-            else if heardNow.isEmpty && Date().timeIntervalSince(listenStartedAt) > 40 { endLive() }
+            else if heardNow.isEmpty && !agent.taskRunning && Date().timeIntervalSince(listenStartedAt) > 40 { endLive() }
             return
         }
-        if agent.phase != .idle { idleSince = Date(); return }
+        // While a task runs (acting, or thinking about the next step) keep listening, so the user can steer or stop it.
+        if agent.phase != .idle && !agent.taskRunning { idleSince = Date(); return }
         // Answer finished (and finished speaking), nothing waiting on the user: listen again.
         if agent.isSpeaking { idleSince = Date(); return }
-        guard agent.approval == nil, agent.consent == nil, !dictation.isDictationInProgress,
+        guard agent.consent == nil, !dictation.isDictationInProgress,
               Date().timeIntervalSince(idleSince) > 0.5 else { return }
         listenWithMic()
     }

@@ -85,6 +85,11 @@ final class Agent: ObservableObject {
     private var scrollMonitor: Any?
     /// Live voice chat: replies are always spoken, then Notch listens again.
     @Published var liveChat = false
+    /// Conversation mode: the mic stays open, so some of what's heard is people talking to each other.
+    static let livePrompt = """
+
+    CONVERSATION MODE: the microphone is always on and other people may be in the room. Act only on words clearly meant for you: a request or instruction ("show me", "open", "make it bigger", "can you"), a direct question, your name, or a change to the task you're doing. Statements, opinions, plans and remarks between people ("the numbers looked better", "let's get lunch") are NOT for you even if you could comment on them: return reply "" and nothing else (no steps, no drawing, no answer). When unsure, stay silent. When they are talking about the thing you're drawing or building, you may keep adding to it. Keep spoken replies very short (a few words) so you don't talk over people.
+    """
     var isSpeaking: Bool { narrator.isSpeaking }
     func stopSpeaking() { narrator.stop() }
     @Published var approval: PendingApproval?
@@ -1109,6 +1114,7 @@ final class Agent: ObservableObject {
             actedLastRound = false
             let sys = (useTier == .quick ? Self.subscriptionQuickPrompt : Self.subscriptionPrompt) + Self.commandPrompt + Memory.context()
                 + Self.commandDetail(for: request + " " + steering.joined(separator: " "))
+                + (liveChat ? Self.livePrompt : "")
                 + (useTier == .quick ? "" : Self.references(for: request + " " + (lines.last(where: { $0.role == .assistant })?.text ?? "")))
             if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("PROMPT \(useTier.rawValue): \(sys.count) chars (~\(sys.count / 4) tokens)") }
             if let f = ProcessInfo.processInfo.environment["NOTCH_PRINT_PROMPT"] { try? sys.write(toFile: f, atomically: true, encoding: .utf8) }
@@ -1119,7 +1125,7 @@ final class Agent: ObservableObject {
             if round == 0 { openerSpoken = false }
             mainThinking = false
             if round == 0, useTier != .quick, request.split(separator: " ").count >= 7, !request.hasPrefix("Zoom into"),
-               !Self.isActionRequest(request),
+               !Self.isActionRequest(request), !liveChat,       // conversation mode: no filler, it may not be meant for us
                ProcessInfo.processInfo.environment["NOTCH_DRY_QS"] == nil {
                 openerTask = Task { @MainActor [weak self] in
                     guard let a = try? await SubscriptionClient.ask(model: "haiku", system: Self.openerPrompt,
