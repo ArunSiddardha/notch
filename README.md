@@ -138,8 +138,6 @@ Hold the hotkey and ask out loud. It answers by speaking and by drawing on your 
 - **Snap to act.** "Every time I snap my fingers, hit send." Apple's on-device sound detection listens only while a trigger is set; nothing is recorded.
 - **Shows its plan.** For a bigger job a short checklist sits in the corner and ticks off as Notch works.
 
-The last five arrive in the next release (v0.1.7). To try them now, build from source.
-
 **[Every use case with example prompts, and a feature checklist against HeyClicky](USE_CASES.md)**
 
 ### And the rest of the island
