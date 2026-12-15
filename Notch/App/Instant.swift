@@ -85,6 +85,9 @@ enum Instant {
         if t.wholeMatch(of: #/(?:stop|end) (?:the )?focus(?: session| mode)?/#) != nil { return Hit(command: "focus.stop", args: "") { $0 } }
         if t.wholeMatch(of: #/(?:take|start) a (?:short )?break/#) != nil { return Hit(command: "focus.break", args: "5") { $0 } }
 
+        // Acting on the app in front, with no screenshot and no Claude call (like typing a shortcut yourself).
+        if let step = screenStep(t) { return step }
+
         // open an installed app by its exact name: "open safari", "launch final cut pro"
         if let m = t.firstMatch(of: #/^(?:open|launch|start) (?:the )?([a-z0-9 .\-]{2,40}?)(?: app)?$/#), let url = appURL(String(m.output.1)) {
             let name = FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
@@ -98,8 +101,57 @@ enum Instant {
         return nil
     }
 
+    // MARK: acting on the front app
+
+    private static var lastStep: (args: String, reply: String, at: Date)?
+
+    /// "scroll down", "next tab", "zoom in", "go back", "bold that", "undo", and "a bit more" to repeat the last one.
+    private static func screenStep(_ t: String) -> Hit? {
+        func keys(_ combo: String, _ reply: String) -> Hit { Hit(command: "mac.step", args: "press_keys|" + combo) { _ in reply } }
+        if t.wholeMatch(of: #/(?:a )?(?:(?:little|bit|tiny bit) )?more|(?:a )?(?:little|bit) more|again|keep going|more please|once more|one more/#) != nil,
+           let l = lastStep, Date().timeIntervalSince(l.at) < 15 {
+            return Hit(command: "mac.step", args: l.args) { _ in l.reply }
+        }
+        if let m = t.wholeMatch(of: #/(?:scroll|page|go) (down|up)(?: (?:a (?:bit|little)|a page|one page|the page))?/#) {
+            let d = String(m.output.1)
+            return Hit(command: "mac.step", args: "scroll|" + d) { _ in d == "up" ? "Up." : "Down." }
+        }
+        if t.wholeMatch(of: #/(?:go to (?:the )?)?next tab|(?:switch|move) to the next tab/#) != nil { return keys("ctrl+tab", "Next tab.") }
+        if t.wholeMatch(of: #/(?:go to (?:the )?)?(?:previous|last) tab|(?:switch|move) to the previous tab|tab back/#) != nil { return keys("ctrl+shift+tab", "Previous tab.") }
+        if t.wholeMatch(of: #/(?:open )?(?:a )?new tab/#) != nil { return keys("cmd+t", "New tab.") }
+        if t.wholeMatch(of: #/reopen (?:the )?(?:last )?(?:closed )?tab/#) != nil { return keys("cmd+shift+t", "Reopened it.") }
+        if t.wholeMatch(of: #/(?:go )?back(?: a page)?|previous page/#) != nil { return keys("cmd+[", "Back.") }
+        if t.wholeMatch(of: #/(?:go )?forward(?: a page)?|next page/#) != nil { return keys("cmd+]", "Forward.") }
+        if t.wholeMatch(of: #/(?:refresh|reload)(?: (?:the|this) page)?/#) != nil { return keys("cmd+r", "Reloaded.") }
+        if t.wholeMatch(of: #/zoom in|make (?:it|this|the text) bigger|bigger text/#) != nil { return keys("cmd+=", "Zoomed in.") }
+        if t.wholeMatch(of: #/zoom out|make (?:it|this|the text) smaller|smaller text/#) != nil { return keys("cmd+-", "Zoomed out.") }
+        if t.wholeMatch(of: #/(?:reset (?:the )?zoom|actual size)/#) != nil { return keys("cmd+0", "Back to normal size.") }
+        if let m = t.wholeMatch(of: #/(?:make )?(?:(?:the|this|that|it|the selection|the selected text) )?(bold|italic|italics|underlined?)(?: (?:the selection|this|that|it|the selected text))?/#) {
+            let w = String(m.output.1)
+            return w.hasPrefix("bold") ? keys("cmd+b", "Bold.") : w.hasPrefix("italic") ? keys("cmd+i", "Italic.") : keys("cmd+u", "Underlined.")
+        }
+        if t.wholeMatch(of: #/undo(?: that| it| this)?/#) != nil { return keys("cmd+z", "Undone.") }
+        if t.wholeMatch(of: #/redo(?: that| it| this)?/#) != nil { return keys("cmd+shift+z", "Redone.") }
+        if t.wholeMatch(of: #/select all|select everything/#) != nil { return keys("cmd+a", "Selected.") }
+        if t.wholeMatch(of: #/copy(?: that| this| it| the selection)?/#) != nil { return keys("cmd+c", "Copied.") }
+        if t.wholeMatch(of: #/paste(?: it| that| here)?/#) != nil { return keys("cmd+v", "Pasted.") }
+        return nil
+    }
+
     /// Runs a hit; returns the short reply to show and speak.
     static func run(_ h: Hit) async -> String {
+        if h.command == "mac.step" {
+            let parts = h.args.split(separator: "|", maxSplits: 1).map(String.init)
+            guard parts.count == 2, let step = MacStep(["kind": parts[0], "value": parts[1]]) else { return "I couldn't do that." }
+            guard MacStep.canControlInput else { return "Notch isn't allowed to click and type yet. Turn it on in Privacy & Security, Accessibility." }
+            if let front = PersonalContext.visibleApp(), front.bundleIdentifier != Bundle.main.bundleIdentifier { MacStep.target = front }
+            MacStep.keysInOrder = false
+            let (msg, failed) = await step.perform(mapping: nil)
+            if failed { return msg }
+            let reply = h.reply("")
+            lastStep = (h.args, reply, Date())
+            return reply
+        }
         if h.command == "app.open" {
             let ok = await withCheckedContinuation { c in
                 NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: h.args), configuration: NSWorkspace.OpenConfiguration()) { _, e in c.resume(returning: e == nil) }

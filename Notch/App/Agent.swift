@@ -348,6 +348,24 @@ final class Agent: ObservableObject {
     func prewarm() {
         // (Prompt-cache prewarming was measured on 2 Dec: cold vs warm differs by only ~0.2 s, so it isn't worth the usage.)
         if voiceOn && Narrator.engine == "builtin" { LocalVoice.shared.warmUp() }
+        // Look at the screen while the user is still talking (only when no "may I look?" question is needed),
+        // so the first round doesn't wait for the screenshot and screen text after they let go.
+        preShot?.cancel(); preShot = nil
+        if !needsLookConsent {
+            preShotWindow = Self.frontWindowSignature(); preShotAt = Date()
+            preShot = Task { @MainActor [weak self] in
+                guard let self else { return ([], nil) }
+                return await self.captureScreen()
+            }
+        }
+    }
+    private var preShot: Task<([JSON], ScreenMapping?), Never>?
+    private var preShotWindow = ""
+    private var preShotAt = Date.distantPast
+    private var needsLookConsent: Bool {
+        guard markedRegion == nil, !Self.testAutoApprove, settings.askBeforeLooking, !settings.bypassApprovals,
+              let id = targetApp?.bundleIdentifier else { return false }
+        return !Privacy.alwaysAllowed.contains(id) && !Privacy.sessionAllowed.contains(id) && !Privacy.isPrivate(targetApp)
     }
 
     /// The user clicked a box in a diagram: zoom into that part, drawn and explained step by step in the
@@ -482,6 +500,7 @@ final class Agent: ObservableObject {
                 self.lines.append(ChatLine(role: .assistant, text: reply))
                 if self.voiceOn { self.narrator.speak(reply) }
                 UsageLog.shared.recordInstant(title: request, seconds: Date().timeIntervalSince(started))
+                if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("INSTANT \(request) -> \(reply) in \(Int(Date().timeIntervalSince(started) * 1000)) ms") }
             }
             return
         }
@@ -983,7 +1002,14 @@ final class Agent: ObservableObject {
                 islandNote = "Looking at your screen…"
                 lookingAt = DemoStage.appName ?? targetApp?.localizedName ?? "your screen"
                 let tc = Date()
-                (screen, mapping) = await captureScreen()
+                if round == 0, let pre = preShot, Date().timeIntervalSince(preShotAt) < 30,
+                   preShotWindow == Self.frontWindowSignature() {
+                    (screen, mapping) = await pre.value            // taken while the user was talking
+                    if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("TIMING used the screenshot taken while listening") }
+                } else {
+                    (screen, mapping) = await captureScreen()
+                }
+                preShot = nil
                 if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" {
                     let chars = screen.compactMap { $0["text"] as? String }.map(\.count).reduce(0, +)
                     print("TIMING capture+ocr \(String(format: "%.2f", Date().timeIntervalSince(tc)))s, text chars \(chars)")
