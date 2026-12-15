@@ -25,6 +25,8 @@ enum Instant {
         t = t.trimmingCharacters(in: CharacterSet(charactersIn: ".!?"))
         for p in ["hey notch, ", "hey notch ", "notch, ", "notch ", "please ", "can you ", "could you "] where t.hasPrefix(p) { t = String(t.dropFirst(p.count)) }
         if t.hasSuffix(" please") { t = String(t.dropLast(7)) }
+        // "left, down, left, up", "press enter three times", "space": arrow and key sequences pressed on the Mac at once
+        if let seq = keySequence(t) { return Hit(command: "mac.keys", args: seq.joined(separator: ",")) { _ in "" } }
         guard t.count <= 60, !t.contains(" and "), !t.contains(" then ") else { return nil }   // two things at once: Claude
 
         // timers: "set a timer for 10 minutes", "10 minute timer for tea", "timer 90 seconds"
@@ -143,7 +145,39 @@ enum Instant {
     }
 
     /// Runs a hit; returns the short reply to show and speak.
+    /// Every word is a key name (with optional "press", "arrow", "and", "then", "N times"); nil if anything else is said.
+    static func keySequence(_ t: String) -> [String]? {
+        let names: [String: String] = ["left": "left", "right": "right", "up": "up", "down": "down", "enter": "return",
+            "return": "return", "space": "space", "spacebar": "space", "tab": "tab", "escape": "escape", "esc": "escape",
+            "backspace": "delete", "delete": "delete"]
+        let counts: [String: Int] = ["once": 1, "twice": 2, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+            "eight": 8, "nine": 9, "ten": 10]
+        let skip: Set<String> = ["press", "hit", "tap", "arrow", "key", "keys", "and", "then", "the", "go", "move", "times", "time"]
+        let words = t.components(separatedBy: CharacterSet.letters.union(.decimalDigits).inverted).filter { !$0.isEmpty }
+        guard !words.isEmpty, words.count <= 60 else { return nil }
+        var out: [String] = []
+        for w in words {
+            if let k = names[w] { out.append(k); continue }
+            if let n = counts[w] ?? Int(w), let last = out.last, (1...20).contains(n) { out += Array(repeating: last, count: n - 1); continue }
+            if skip.contains(w) { continue }
+            return nil
+        }
+        // a single "up"/"down" word alone is too easy to mishear; scrolling handles "go up/down"
+        guard !out.isEmpty, out.count >= 2 || words.contains(where: { ["press", "hit", "tap"].contains($0) }) || ["return", "space", "escape", "tab"].contains(out[0]) else { return nil }
+        return out
+    }
+
     static func run(_ h: Hit) async -> String {
+        if h.command == "mac.keys" {
+            guard MacStep.canControlInput else { return "Notch isn't allowed to click and type yet. Turn it on in Privacy & Security, Accessibility." }
+            let front = PersonalContext.visibleApp()
+            let pid = (front?.bundleIdentifier != Bundle.main.bundleIdentifier) ? front?.processIdentifier : nil
+            for k in h.args.split(separator: ",") {
+                _ = MacStep.press(String(k), toPID: pid)
+                try? await Task.sleep(nanoseconds: 45_000_000)
+            }
+            return ""
+        }
         if h.command == "mac.step" {
             let parts = h.args.split(separator: "|", maxSplits: 1).map(String.init)
             guard parts.count == 2, let step = MacStep(["kind": parts[0], "value": parts[1]]) else { return "I couldn't do that." }

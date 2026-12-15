@@ -512,8 +512,10 @@ final class Agent: ObservableObject {
             Task { @MainActor [weak self] in
                 let reply = await Instant.run(hit)
                 guard let self else { return }
-                self.lines.append(ChatLine(role: .assistant, text: reply))
-                if self.voiceOn { self.narrator.speak(reply) }
+                if !reply.isEmpty {
+                    self.lines.append(ChatLine(role: .assistant, text: reply))
+                    if self.voiceOn { self.narrator.speak(reply) }
+                }
                 UsageLog.shared.recordInstant(title: request, seconds: Date().timeIntervalSince(started))
                 if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("INSTANT \(request) -> \(reply) in \(Int(Date().timeIntervalSince(started) * 1000)) ms") }
             }
