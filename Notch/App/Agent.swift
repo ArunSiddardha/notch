@@ -1757,6 +1757,8 @@ final class Agent: ObservableObject {
     over clicking. While acting, reply in at most 6 words naming the concrete thing ("Moving the crit to tomorrow."),
     never "I'm opening X and doing Y for you". Never press a toggle whose state you can't see (TextEdit's cmd+shift+t
     flips rich/plain text; new documents are already rich text, so it isn't needed for bold).
+    A job with 3 or more distinct parts ("three things: ...", open + write + record + send) starts with
+    app_command plan.show in the first batch, and each later batch ends with plan.check N for the parts it finished.
     If your batch completes the whole task and nothing needs checking or reporting back, set done true in the SAME
     answer as the steps: Notch then stops right after them, without a look-again round. Leave done false when the
     result is uncertain (a click on something you can't be sure of, a page that has to load) or the user wants to
