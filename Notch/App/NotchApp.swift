@@ -621,7 +621,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         print("USAGE: \(UsageLog.shared.current.line)"); UsageLog.shared.begin("")
                         print("ANSWER:\n\(a.answer)")
                         for e in els { print(" - \(e["type"] as? String ?? "?") \((e["look"] as? String).map { "[\($0)] " } ?? "")\(((e["say"] as? String) ?? (e["title"] as? String) ?? "").prefix(110))") }
-                        if !a.steps.isEmpty { print(" steps: \(a.steps.map { "\($0["kind"] ?? "") \($0["value"] ?? "")" })") }
+                        if !a.steps.isEmpty { print(" steps: \(a.steps.map { "\($0["kind"] ?? "") \($0["value"] ?? "") @\($0["x"] ?? "-"),\($0["y"] ?? "-")→\($0["x2"] ?? "-"),\($0["y2"] ?? "-")" })") }
                         if let pl = a.ui["places"] as? [String], !pl.isEmpty { print(" places: \(pl.joined(separator: " | "))") }
                         else if Agent.wantsMap(request: qs, reply: a.reply + " " + a.answer),
                                 let b = try? await SubscriptionClient.ask(model: "haiku", system: "From the travel answer below, list only the places to pin, in visiting order, as 'Place, Town' in the places field. Reply with one short sentence.",

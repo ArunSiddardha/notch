@@ -704,7 +704,7 @@ final class Agent: ObservableObject {
             lines.append(ChatLine(role: .status, text: "Skipped"))
             return ("The user declined. Do not retry; ask what they want instead.", true)
         }
-        let touchesInput = steps.contains { [.type_text, .press_keys, .click].contains($0.kind) }
+        let touchesInput = steps.contains { [.type_text, .press_keys, .click, .drag].contains($0.kind) }
         let opensFirst = [.open_app, .open_url, .run_applescript].contains(steps[0].kind)   // the batch moves the window itself
         if touchesInput, !opensFirst, ProcessInfo.processInfo.environment["NOTCH_TEST_IMAGE"] == nil,
            let then = shotWindow, then != Self.frontWindowSignature() {
@@ -715,7 +715,7 @@ final class Agent: ObservableObject {
         onBeforeSteps?()
         overlay.clear()
         // A short countdown before touching the user's apps, so they can see what's coming and stop it.
-        let touches = steps.contains { [.type_text, .press_keys, .click].contains($0.kind) }
+        let touches = steps.contains { [.type_text, .press_keys, .click, .drag].contains($0.kind) }
         if (touches || onlyScrolling) && !MacStep.canControlInput {
             // Ask at the moment of need, then carry on by itself once it's switched on.
             let granted = await ensureAccessibility()
@@ -725,7 +725,7 @@ final class Agent: ObservableObject {
             }
         }
         if touches {
-            let what = steps.first(where: { [.type_text, .press_keys, .click].contains($0.kind) })?.summary ?? "Acting"
+            let what = steps.first(where: { [.type_text, .press_keys, .click, .drag].contains($0.kind) })?.summary ?? "Acting"
             let seconds = (settings.bypassApprovals || Self.testAutoApprove || preapproved) ? 1 : 0   // a press of Allow already was the "go"
             overlay.setActing(targetApp?.localizedName ?? "your Mac")
             for n in stride(from: seconds, through: 1, by: -1) {
@@ -740,7 +740,7 @@ final class Agent: ObservableObject {
         MacStep.target = targetApp
         for step in steps {
             if Task.isCancelled { break }
-            if step.kind == .click, let m = mapping {
+            if step.kind == .click || step.kind == .drag, let m = mapping {
                 // The buddy cursor flies to the target first, so the user sees what is clicked.
                 await overlay.flyBuddy(to: m.point(step.x, step.y), label: step.value, hold: false)
             }
@@ -1659,6 +1659,8 @@ final class Agent: ObservableObject {
     - type_text (value = text, typed into the focused field)
     - press_keys (value like "cmd+l", "return", "tab", "cmd+t", "escape")
     - click (x, y = screenshot pixels of the exact centre of the target; value = what it is, e.g. "Search box")
+    - drag (x, y = where to press, x2, y2 = where to let go; value = what, e.g. "Exposure slider to +0.4"): sliders,
+      moving or resizing things, selecting a range. For a slider press on its knob and let go where the value should be.
     Recipes: Chrome/Safari search or URL → press_keys cmd+l, type_text the query or URL, press_keys return.
     Typing into a field → click the field first, then type_text.
     Claude Code sessions in the terminal (the user's "Claude Code session", "the notch session", "the other session"):
@@ -1791,10 +1793,11 @@ final class Agent: ObservableObject {
     static let stepSchema: JSON = [
         "type": "object",
         "properties": [
-            "kind": ["type": "string", "enum": ["open_url", "open_app", "run_applescript", "type_text", "press_keys", "click", "scroll", "read_page", "app_command"]],
+            "kind": ["type": "string", "enum": ["open_url", "open_app", "run_applescript", "type_text", "press_keys", "click", "drag", "scroll", "read_page", "app_command"]],
             "value": ["type": "string", "description": "For app_command: the command name."],
             "args": ["type": "string", "description": "For app_command only."],
             "x": ["type": "number"], "y": ["type": "number"],
+            "x2": ["type": "number", "description": "drag only: where it ends"], "y2": ["type": "number", "description": "drag only: where it ends"],
         ],
         "required": ["kind"],
     ]

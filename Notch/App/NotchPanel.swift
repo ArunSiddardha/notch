@@ -605,7 +605,10 @@ final class NotchController {
         guard outsideClickMonitor == nil else { return }
         outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, self.agent.phase == .idle, !self.ignoreOutsideClicks, !self.ui.showOnboarding else { return }
+                // Close on any click elsewhere, also while Notch is thinking, acting or still drawing: the work carries
+                // on and shows in the closed notch. Only an open Allow/Deny question (collapse() keeps it) and the
+                // talk keys being held keep it open.
+                guard let self, self.agent.phase != .listening, !self.ignoreOutsideClicks, !self.ui.showOnboarding else { return }
                 self.collapse()
             }
         }

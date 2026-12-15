@@ -13,11 +13,13 @@ import ApplicationServices
 import WebKit
 
 struct MacStep {
-    enum Kind: String { case open_url, open_app, run_applescript, type_text, press_keys, click, scroll, read_page }
+    enum Kind: String { case open_url, open_app, run_applescript, type_text, press_keys, click, drag, scroll, read_page }
     let kind: Kind
     let value: String
     let x: Double
     let y: Double
+    let x2: Double          // drag: where it ends
+    let y2: Double
 
     init?(_ j: JSON) {
         guard let k = Kind(rawValue: j["kind"] as? String ?? "") else { return nil }
@@ -25,8 +27,11 @@ struct MacStep {
         value = j["value"] as? String ?? ""
         x = (j["x"] as? NSNumber)?.doubleValue ?? -1
         y = (j["y"] as? NSNumber)?.doubleValue ?? -1
+        x2 = (j["x2"] as? NSNumber)?.doubleValue ?? -1
+        y2 = (j["y2"] as? NSNumber)?.doubleValue ?? -1
         switch k {
         case .click: if x < 0 || y < 0 { return nil }
+        case .drag: if x < 0 || y < 0 || x2 < 0 || y2 < 0 { return nil }
         case .scroll: break                       // value "down"/"up" optional; x,y optional
         default: if value.isEmpty { return nil }
         }
@@ -41,6 +46,7 @@ struct MacStep {
         case .type_text: return "Type “\(value.count > 60 ? String(value.prefix(60)) + "…" : value)”"
         case .press_keys: return "Press \(value)"
         case .click: return value.isEmpty ? "Click" : "Click \(value)"
+        case .drag: return value.isEmpty ? "Drag" : "Drag \(value)"
         case .scroll: return value.lowercased().contains("up") ? "Scroll up" : "Scroll down"
         case .read_page: return "Read \(value.count > 60 ? String(value.prefix(60)) + "…" : value)"
         }
@@ -106,6 +112,15 @@ struct MacStep {
             await Self.bringForward()
             Self.click(at: p)
             return ("Clicked (with the mouse; that control can't be pressed directly).", false)
+        case .drag:
+            guard Self.canControlInput else { return (Self.axMessage, true) }
+            guard let mapping else { return ("No screen to drag on.", true) }
+            let a = Self.globalPoint(x, y, mapping), b = Self.globalPoint(x2, y2, mapping)
+            // A slider is set straight through Accessibility (the user's mouse stays put); anything else is dragged.
+            if let what = Self.axSlide(from: a, to: b) { return ("Set \(what) (without moving your mouse).", false) }
+            await Self.bringForward()
+            Self.drag(from: a, to: b)
+            return ("Dragged.", false)
         case .read_page:
             return await Self.readPage(value)
         case .scroll:
@@ -289,6 +304,51 @@ struct MacStep {
         let mainHeight = NSScreen.screens.first?.frame.height ?? m.displayFrame.height
         return CGPoint(x: m.displayFrame.minX + p.x,
                        y: (mainHeight - m.displayFrame.maxY) + p.y)
+    }
+
+    /// A slider under `from`: set it to the value at `to` (by position along the slider), like a drag would.
+    static func axSlide(from: CGPoint, to: CGPoint) -> String? {
+        guard let pid = targetPID else { return nil }
+        let app = AXUIElementCreateApplication(pid)
+        var hit: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(app, Float(from.x), Float(from.y), &hit) == .success, var el = hit else { return nil }
+        for _ in 0..<3 {
+            if (attr(el, kAXRoleAttribute) as? String) == "AXSlider" { break }
+            var parent: AnyObject?
+            guard AXUIElementCopyAttributeValue(el, kAXParentAttribute as CFString, &parent) == .success, let par = parent else { return nil }
+            el = par as! AXUIElement
+        }
+        guard (attr(el, kAXRoleAttribute) as? String) == "AXSlider",
+              let lo = (attr(el, kAXMinValueAttribute) as? NSNumber)?.doubleValue,
+              let hi = (attr(el, kAXMaxValueAttribute) as? NSNumber)?.doubleValue, hi > lo,
+              let posV = attr(el, kAXPositionAttribute), let sizeV = attr(el, kAXSizeAttribute) else { return nil }
+        var pos = CGPoint.zero, size = CGSize.zero
+        AXValueGetValue(posV as! AXValue, .cgPoint, &pos)
+        AXValueGetValue(sizeV as! AXValue, .cgSize, &size)
+        guard size.width > 0, size.height > 0 else { return nil }
+        let across = size.width >= size.height
+        let f = across ? (to.x - pos.x) / size.width : 1 - (to.y - pos.y) / size.height     // vertical sliders grow upwards
+        let v = lo + max(0, min(1, f)) * (hi - lo)
+        guard AXUIElementSetAttributeValue(el, kAXValueAttribute as CFString, NSNumber(value: v)) == .success else { return nil }
+        return describe(el)
+    }
+
+    /// Press at `from`, move smoothly to `to`, let go (sliders, moving objects, selecting a range).
+    static func drag(from a: CGPoint, to b: CGPoint) {
+        CGEvent(mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: a, mouseButton: .left)?.post(tap: .cghidEventTap)
+        usleep(50_000)
+        CGEvent(mouseEventSource: source, mouseType: .leftMouseDown, mouseCursorPosition: a, mouseButton: .left)?.post(tap: .cghidEventTap)
+        usleep(60_000)
+        let n = 14
+        for i in 1...n {
+            let t = Double(i) / Double(n)
+            let e = t < 0.5 ? 2 * t * t : 1 - pow(-2 * t + 2, 2) / 2          // ease in and out, like a hand
+            let p = CGPoint(x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e)
+            CGEvent(mouseEventSource: source, mouseType: .leftMouseDragged, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
+            usleep(16_000)
+        }
+        usleep(40_000)
+        CGEvent(mouseEventSource: source, mouseType: .leftMouseUp, mouseCursorPosition: b, mouseButton: .left)?.post(tap: .cghidEventTap)
     }
 
     static func click(at p: CGPoint) {
