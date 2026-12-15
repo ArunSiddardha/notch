@@ -63,9 +63,13 @@ Recordings of the app, with sound. Click a demo to watch it with sound on X, or 
 
 | Permission | What it is for |
 |---|---|
-| Microphone | Push-to-talk and dictation |
-| Screen Recording | Seeing your screen to answer and point |
-| Accessibility | Clicking and typing for you, after you say yes |
+| Microphone | Push-to-talk, dictation and snap triggers |
+| Screen Recording | Seeing your screen to answer and point, screenshots and short recordings |
+| Accessibility | Clicking, typing and dragging for you, after you say yes |
+| Input Monitoring | Noticing the <kbd>Control</kbd> + <kbd>Option</kbd> shortcut from any app |
+| Camera | Only when you ask it to look at something you hold up |
+
+If the shortcut does nothing, open Notch from Applications (not from the disk image) and switch Notch on under System Settings > Privacy & Security > Input Monitoring. Notch also shows a Fix button for this.
 
 The guide tells you what still works if you skip one.
 
@@ -127,7 +131,14 @@ Hold the hotkey and ask out loud. It answers by speaking and by drawing on your 
 - **Explains by drawing.** "How does a jet engine work?" builds a labelled 3D model and talks you through it. Loops, timelines and comparisons are written live in a handwritten style. Every explanation is saved and can be replayed with the same drawing and voice.
 - **Finds the bug on screen.** "What does this error mean?" reads the exact line, underlines it and tells you the fix.
 - **Shows you where things are.** "Where do I turn on two-factor here?" highlights the control and a buddy cursor points at it. A steps card waits for your click before the next step.
-- **Does it, with your OK.** Opens apps, clicks and types for you. Every action asks first, with a countdown and an undo for typing.
+- **Does it, with your OK.** Opens apps, clicks, types and drags sliders for you, planning the whole job in one go so it moves at a person's pace, not one click per round. Every action asks first, and typing can be undone.
+- **Takes direction while it works.** Talk while it's busy ("no, the blue one", "make it bigger") and it changes course without starting over. Say "stop" and it stops.
+- **Screenshots and short recordings.** "Record 3 seconds of this and attach it to an email to Priya" records the window, puts the file on the clipboard and pastes it into the message.
+- **Looks through the camera when you ask.** Hold up a recipe and say "make a shopping list from this".
+- **Snap to act.** "Every time I snap my fingers, hit send." Apple's on-device sound detection listens only while a trigger is set; nothing is recorded.
+- **Shows its plan.** For a bigger job a short checklist sits in the corner and ticks off as Notch works.
+
+The last five arrive in the next release (v0.1.7). To try them now, build from source.
 
 **[Every use case with example prompts, and a feature checklist against HeyClicky](USE_CASES.md)**
 
@@ -252,6 +263,7 @@ The agent's prompt and tools are in `Notch/App/Agent.swift`. Design notes are in
 ## Roadmap
 
 - A Homebrew cask
+- Share a saved 3D explanation as a web page anyone can open
 - Snap drawings to the exact frames of UI elements
 - More hand-built 3D parts and explainer templates
 - A plugin API for community modules

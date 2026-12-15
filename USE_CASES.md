@@ -19,7 +19,12 @@ Hold **Control+Option** and say it, or click the notch and type. Everything belo
 |---|---|
 | "Where do I turn on two-factor here?" | It highlights the exact control and the buddy cursor points at it |
 | "Walk me through exporting this as PDF" | A guided walkthrough: one step at a time, it waits for your click, then shows the next. "Do it for me" finishes it, after you approve |
-| "Fill this form with my details" | It types for you after you say yes, with a countdown and an undo |
+| "Fill this form with my details" | It types for you after you say yes, with an undo |
+| "Make this photo warmer and a bit brighter" | It drags the Warmth and Exposure sliders for you, after you say yes |
+| "Record 3 seconds of this and attach it to an email to Priya" | It records the window, puts the file on the clipboard and pastes it into a new email |
+| "Make a shopping list from this recipe" (holding it up) | It takes one photo with the camera, reads it and writes the list in Notes |
+| "Every time I snap my fingers, hit send" | Each snap sends the email you're writing, until you say "stop listening for snaps" |
+| "No, the other one" (while it works) | It changes course mid-task instead of starting over |
 | "What's on my screen?" | A quick spoken summary, private apps cut out first |
 | Press **Control+Option+D**, circle something, ask | It answers about exactly what you circled |
 
