@@ -4,6 +4,9 @@ options:
   deploymentTarget:
     macOS: "14.2"
 packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.11.0
   FluidAudio:
     url: https://github.com/FluidInference/FluidAudio
     exactVersion: 0.18.5
@@ -20,13 +23,15 @@ targets:
     dependencies:
       - package: FluidAudio
         product: FluidAudio
+      - package: Sparkle
+        product: Sparkle
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.feynixai.notch
         PRODUCT_NAME: Notch
         SWIFT_VERSION: "5.0"
-        MARKETING_VERSION: "0.1.8"
-        CURRENT_PROJECT_VERSION: "9"
+        MARKETING_VERSION: "0.1.9"
+        CURRENT_PROJECT_VERSION: "10"
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: J3JQ6D6LG4
         ENABLE_HARDENED_RUNTIME: YES

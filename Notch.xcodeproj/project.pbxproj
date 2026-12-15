@@ -39,6 +39,7 @@
 		25B4AADB00ABA5498EEF15E9 /* three.min.js in Resources */ = {isa = PBXBuildFile; fileRef = BF76B0FBD6A173FF7650852C /* three.min.js */; };
 		27F60029AAEA9D936A97B104 /* AgentsModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A3D903FCD9A26836CDC4D9D /* AgentsModule.swift */; };
 		2873277499820F213FA288C4 /* SystemModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 822275CDAE52B0B6578CC883 /* SystemModule.swift */; };
+		2C9810F3C999792F37BFA72C /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 8F229AAE44BE4118208A075C /* Sparkle */; };
 		2D6DF88621B2096B49B15542 /* ChatStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1126C2B82E9B21B4B217F42A /* ChatStore.swift */; };
 		2E86828DF3AEA0F077F61D72 /* TriggersModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = C07829DACAFFBE7B4F0BF447 /* TriggersModule.swift */; };
 		2EB560CB49DDCF5CFEB1A044 /* RoutinesModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8303482635B8070BC414E2F /* RoutinesModule.swift */; };
@@ -140,6 +141,7 @@
 		E02F6251373B082CD23121D5 /* AssemblyAIStreamingTranscriptionProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = C703157DEF3683C56227D15C /* AssemblyAIStreamingTranscriptionProvider.swift */; };
 		E79E58CD36C3829A703FA8E4 /* kit3d.js in Resources */ = {isa = PBXBuildFile; fileRef = D39F5694070195DEE360A696 /* kit3d.js */; };
 		E932625B7397F2456683A371 /* DemoStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03BF42E7ADEBA92B9433B567 /* DemoStage.swift */; };
+		EB9FAFDA8A940AC24ECA410C /* Updater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ADF738BBF1590F13181E976 /* Updater.swift */; };
 		F04105E619FB6AE161574CA7 /* DrawMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E05A031CB1D0045AD4ED18 /* DrawMode.swift */; };
 		F47C4E67EB6328EA5E67866C /* Lyrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8956823E5278D7810EE4B7B3 /* Lyrics.swift */; };
 		F586736A043D0CF5FCEC5633 /* FileReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F57CBCBAA5AE03657D23B3 /* FileReader.swift */; };
@@ -170,6 +172,7 @@
 		1A3D903FCD9A26836CDC4D9D /* AgentsModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentsModule.swift; sourceTree = "<group>"; };
 		1AA925936C215E7A880B234B /* ShelfModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShelfModule.swift; sourceTree = "<group>"; };
 		1AD2A7BEB6D4D02F021C20FA /* NotchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchApp.swift; sourceTree = "<group>"; };
+		1ADF738BBF1590F13181E976 /* Updater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updater.swift; sourceTree = "<group>"; };
 		1CA84F564FF2A0EE0F8F4CA9 /* DevExploreTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevExploreTest.swift; sourceTree = "<group>"; };
 		1E78ADDE68B0442879F13647 /* BuddyAudioConversionSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuddyAudioConversionSupport.swift; sourceTree = "<group>"; };
 		2438195E62F9664D8C7C9BD6 /* UsageModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageModule.swift; sourceTree = "<group>"; };
@@ -302,6 +305,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7D5C91F22526A4C108217F06 /* FluidAudio in Frameworks */,
+				2C9810F3C999792F37BFA72C /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -439,6 +443,7 @@
 				DAC06DFA64DF1EF2BF2F50E2 /* TerminalAccess.swift */,
 				BCBFBA32F486BC78D31012BB /* TripBoard.swift */,
 				F47D532772ABE691C7EFA211 /* Uninstall.swift */,
+				1ADF738BBF1590F13181E976 /* Updater.swift */,
 				923CA94EFF9C49E9DB8830E0 /* UsageHistoryView.swift */,
 				5B7C9E3FA20AD8122E9D5171 /* UsageSoak.swift */,
 				97276AB2F3449ECAA5BDBD7D /* WebGuide.swift */,
@@ -547,6 +552,7 @@
 			name = Notch;
 			packageProductDependencies = (
 				E801C0D1ABDC4E314614C699 /* FluidAudio */,
+				8F229AAE44BE4118208A075C /* Sparkle */,
 			);
 			productName = Notch;
 			productReference = 6F1407BD23453DE2A470B1EF /* Notch.app */;
@@ -578,6 +584,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				0E3335009B834289A0D24F16 /* XCRemoteSwiftPackageReference "FluidAudio" */,
+				7393D05A28A2C847A9D2EA0D /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 1CF480926D168F7EEBDC7F27 /* Products */;
@@ -738,6 +745,7 @@
 				DE58FC914D04C0D0954A6783 /* TripBoard.swift in Sources */,
 				01B17A960F34F9A68A81807F /* TrustModule.swift in Sources */,
 				BB9BF72719CA19B8E94A82E8 /* Uninstall.swift in Sources */,
+				EB9FAFDA8A940AC24ECA410C /* Updater.swift in Sources */,
 				7EFE1EB6C4DF0F4D9AF6DF9D /* UsageHistoryView.swift in Sources */,
 				7C1ADCE150C061FD07EDE097 /* UsageModule.swift in Sources */,
 				59925E0709C8EB9EB1A67349 /* UsageSoak.swift in Sources */,
@@ -876,7 +884,7 @@
 				CODE_SIGN_ENTITLEMENTS = Notch/Notch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_TEAM = J3JQ6D6LG4;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -885,7 +893,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.1.8;
+				MARKETING_VERSION = 0.1.9;
 				PRODUCT_BUNDLE_IDENTIFIER = com.feynixai.notch;
 				PRODUCT_NAME = Notch;
 				SDKROOT = macosx;
@@ -900,7 +908,7 @@
 				CODE_SIGN_ENTITLEMENTS = Notch/Notch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_TEAM = J3JQ6D6LG4;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -909,7 +917,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.1.8;
+				MARKETING_VERSION = 0.1.9;
 				PRODUCT_BUNDLE_IDENTIFIER = com.feynixai.notch;
 				PRODUCT_NAME = Notch;
 				SDKROOT = macosx;
@@ -949,9 +957,22 @@
 				version = 0.18.5;
 			};
 		};
+		7393D05A28A2C847A9D2EA0D /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = exactVersion;
+				version = 2.11.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		8F229AAE44BE4118208A075C /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7393D05A28A2C847A9D2EA0D /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
 		E801C0D1ABDC4E314614C699 /* FluidAudio */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 0E3335009B834289A0D24F16 /* XCRemoteSwiftPackageReference "FluidAudio" */;

@@ -42,6 +42,18 @@
 	<string>Notch takes one picture of your screen when you ask it something, then deletes it.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Notch turns your voice into text on your Mac.</string>
+	<key>SUAllowsAutomaticUpdates</key>
+	<true/>
+	<key>SUAutomaticallyUpdate</key>
+	<true/>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://arunsiddardha.github.io/notch/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>UfxcdTxkNPdZYW53EYrOuemnja3tNtXJwX2slR4K32U=</string>
+	<key>SUScheduledCheckInterval</key>
+	<integer>21600</integer>
 	<key>VoiceTranscriptionProvider</key>
 	<string>apple</string>
 </dict>

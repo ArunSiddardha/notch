@@ -97,6 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { setvbuf(stdout, nil, _IONBF, 0) }
         if Self.leaveDiskImage() { return }
+        Updater.shared.start()      // automatic updates (Sparkle); off for dev/test runs
         // Notch's hand-drawn type for diagrams and notes (Virgil, SIL OFL 1.1, licence in Resources).
         if let u = Bundle.main.url(forResource: "Virgil-Regular", withExtension: "woff2") {
             CTFontManagerRegisterFontsForURL(u as CFURL, .process, nil)

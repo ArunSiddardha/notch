@@ -1914,6 +1914,7 @@ struct SettingsView: View {
                     }
                 }
                 Spacer()
+                Button("Check for updates") { Updater.shared.checkNow() }
                 Button("Remove Notch…") { Task { await NotchUninstaller.run() } }
                 Button("Quit Notch") { NSApp.terminate(nil) }
             }
