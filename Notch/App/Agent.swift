@@ -50,6 +50,8 @@ final class Agent: ObservableObject {
     }
     /// Short text the closed island shows while working (e.g. the current walkthrough step).
     @Published var islandNote: String?
+    /// The current task's short name ("Play 2048"), shown in the notch while Notch acts; cleared on a new question.
+    @Published var jobName: String?
     /// Follow-ups offered under the last answer (tap or say one).
     @Published var nextSteps: [String] = []
     private var pillsIgnored = 0
@@ -525,6 +527,7 @@ final class Agent: ObservableObject {
         if let a = approval { approval = nil; a.continuation.resume(returning: false) }
         if let c = consent { consent = nil; c.continuation.resume(returning: .deny) }
         narrator.stop()
+        jobName = nil
         overlay.newQuestion()      // (a background redraw keeps going; a new graphic replaces it)      // explanations stay so follow-ups can refer to them
         // We are a non-activating accessory app, so the user's app stays frontmost.
         let front = PersonalContext.visibleApp()
@@ -828,7 +831,7 @@ final class Agent: ObservableObject {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                 if Task.isCancelled { islandNote = nil; lines.append(ChatLine(role: .status, text: "Stopped before acting")); return ("The user stopped it.", true) }
             }
-            islandNote = "Working in \(targetApp?.localizedName ?? "your Mac"), esc stops"
+            islandNote = jobName.map { "\($0), esc stops" } ?? "Working in \(targetApp?.localizedName ?? "your Mac"), esc stops"
         }
         // Beside the user, not instead of them: steps act on the target app without bringing it forward
         // (MacStep falls back to activating it only when a control can't be reached directly).
@@ -919,7 +922,7 @@ final class Agent: ObservableObject {
             MacStep.target = targetApp
             MacStep.keysInOrder = true          // later steps aren't known yet: keep keys and typing in one queue
             overlay.setActing(targetApp?.localizedName ?? "your Mac")
-            islandNote = "Working in \(targetApp?.localizedName ?? "your Mac"), esc stops"
+            islandNote = jobName.map { "\($0), esc stops" } ?? "Working in \(targetApp?.localizedName ?? "your Mac"), esc stops"
         }
         while !streamQueue.isEmpty {
             if task?.isCancelled ?? false || !steering.isEmpty { streamStopped = true; break }
@@ -1178,6 +1181,12 @@ final class Agent: ObservableObject {
                             let t = String(st.dropFirst(7))
                             if let i = answerLine, i < self.lines.count { self.lines[i].text = t }
                             else { var l = ChatLine(role: .assistant, text: t); l.rich = true; self.lines.append(l); answerLine = self.lines.count - 1 }
+                            return
+                        }
+                        if st.hasPrefix("job:") {
+                            let j = String(st.dropFirst(4)).trimmingCharacters(in: .whitespaces)
+                            if !j.isEmpty, j.count <= 40 { self.jobName = j }
+                            if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("JOB \(j)") }
                             return
                         }
                         if st.hasPrefix("reply:"), streamedReply == nil {

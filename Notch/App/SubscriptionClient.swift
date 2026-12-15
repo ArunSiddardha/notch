@@ -57,6 +57,7 @@ enum SubscriptionClient {
             "type": "object",
             "properties": [
                 "reply": ["type": "string", "description": "One to three short spoken sentences."],
+                "job": ["type": "string", "description": "Only when you will act on the Mac (steps): the task's name in 2-4 words, Title case, no punctuation, e.g. 'Play 2048', 'Draft email to Andrew', 'Clock illustration'. Shown in the notch while you work. Omit otherwise."],
                 "answer": ["type": "string", "description": "WRITE THIS FIELD LAST, after elements (the drawing must start first). The full WRITTEN answer shown in the chat as a card, for any explanation, how-to, steps, facts, comparison or research (omit only for pure commands and small talk). Markdown: optional '## ' heading lines, numbered steps '1. ', bullets '- ', **bold** key terms, links. Specific and complete like a great expert friend: real names, numbers, dates, fees, documents, where to go, what to click, why it works, the catch most people miss. 60-260 words. Not a repeat of the reply."],
                 "visual": ["type": "object", "description": "ONLY when a picture teaches what words and on-screen marks can't (how a system/process works, a cycle, a timeline, A vs B, numbers). Leave it OUT for what's-on-my-screen questions (mark the screen instead), small questions, facts, talk-only follow-ups, and anything already drawn in this chat. Fields: kind (diagram = DEFAULT for how something works / connects / flows: a hand-written sketch, boxes = stages in flow order, each stage with its say, edges optional (from/to = stage labels); loop for cycles, steps for how-to/sequences, compare for A vs B, timeline for time, bars for numbers: seats, votes, prices, shares — stages with label + value + display), title (the idea), stages (3-6: label 2-4 words, detail 3-7 words, color blue/purple/salmon/green), sides (compare: two {name, points}), center (loop middle), takeaway, look (paper/board/ink), x, y, width, height (empty area beside the subject, ~560x420, screenshot pixels).",
                            "properties": ["kind": ["type": "string", "enum": ["diagram", "loop", "steps", "compare", "timeline", "bars"]],
@@ -105,7 +106,7 @@ enum SubscriptionClient {
     /// fields in schema order and we stream them: the reply can show before the drawings are finished.
     static var orderedSchemaText: String {
         let props = schema["properties"] as? JSON ?? [:]
-        let order = ["reply", "visual", "elements", "places", "answer", "steps", "explanation", "done", "guide", "remember", "next"]
+        let order = ["reply", "job", "visual", "elements", "places", "answer", "steps", "explanation", "done", "guide", "remember", "next"]
         func enc(_ v: Any) -> String {
             (try? JSONSerialization.data(withJSONObject: v, options: [.fragmentsAllowed])).flatMap { String(data: $0, encoding: .utf8) } ?? "null"
         }
@@ -175,6 +176,7 @@ enum SubscriptionClient {
                     var pending = Data()
                     var json = ""                 // the structured answer as it streams in
                     var replySent = false
+                    var jobSent = false
                     var visualSent = false
                     var stepsSent = 0; var elementsSent = 0
                     var pendingGraphicSent = false
@@ -223,6 +225,7 @@ enum SubscriptionClient {
                             if replyDraftLen == pr.count && pr.count <= 8 { mark("reply first words") }
                             stage("reply:" + pr)
                         }
+                        if !jobSent, let j = PartialJSON.completeString(forKey: "job", in: json), !j.isEmpty { jobSent = true; stage("job:" + j) }
                         // the written answer while it's being written (every ~60 characters), so a long answer never lands all at once
                         if !answerSent, PartialJSON.completeString(forKey: "answer", in: json) == nil,
                            let pa = PartialJSON.partialString(forKey: "answer", in: json), pa.count - answerDraftLen >= 60 {
