@@ -78,6 +78,9 @@ final class OverlayModel: ObservableObject {
     @Published var caption: String?
     /// Notch is clicking/typing in this app right now (a soft glow round the screen says so).
     @Published var actingIn: String?
+    /// The plan of a longer task, ticked off as Notch works (plan.show / plan.check).
+    @Published var plan: [String] = []
+    @Published var planDone = 0
     @Published var captionWord = NSRange(location: 0, length: 0)
     /// Which stage of each explainer the voice has reached (explainer id → stage index).
     @Published var explainerBeats: [UUID: Int] = [:]
@@ -397,6 +400,27 @@ final class OverlayController {
     func dropUnfinishedGraphic() {
         model.elements.removeAll { $0.kind == .graphic && ($0.html.contains("data-notch-pending") || $0.html.contains("data-notch-live")) }
     }
+    /// Show the plan of a longer task, top right; items tick off as Notch works.
+    func showPlan(_ items: [String]) {
+        planClear?.cancel()
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { model.plan = items; model.planDone = 0 }
+    }
+    func checkPlan(through n: Int) {
+        guard !model.plan.isEmpty else { return }
+        withAnimation(.easeOut(duration: 0.25)) { model.planDone = max(model.planDone, min(n, model.plan.count)) }
+    }
+    /// The task ended: tick what's left if it finished, then fade the list out.
+    func endPlan(finished: Bool) {
+        guard !model.plan.isEmpty else { return }
+        if finished { checkPlan(through: model.plan.count) }
+        planClear?.cancel()
+        let w = DispatchWorkItem { [weak self] in
+            withAnimation(.easeInOut(duration: 0.4)) { self?.model.plan = []; self?.model.planDone = 0 }
+        }
+        planClear = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4, execute: w)
+    }
+    private var planClear: DispatchWorkItem?
     /// Show or hide the "Notch is working" glow (nil = hand back).
     func setActing(_ app: String?) {
         guard model.actingIn != app else { return }
@@ -845,6 +869,13 @@ struct OverlayView: View {
             if model.actingIn != nil {
                 if ProcessInfo.processInfo.environment["NOTCH_GLOW_BENCH"] == "old" { ActingGlowOld().allowsHitTesting(false) }
                 else { ActingGlow().transition(.opacity).allowsHitTesting(false) }
+            }
+            if !model.plan.isEmpty {
+                PlanList(items: model.plan, done: model.planDone)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .padding(.top, 44).padding(.trailing, 20)
+                    .transition(.opacity.combined(with: .offset(y: -6)))
+                    .allowsHitTesting(false)
             }
             if let c = model.caption, AppSettings.shared.captions {
                 CaptionBar(text: c, word: model.captionWord)
@@ -1569,6 +1600,38 @@ struct ActingGlow: View {
                 .drawingGroup()
         }
         .ignoresSafeArea()
+    }
+}
+
+/// The plan of a longer task: done items get a tick, the current one is bright, the rest wait.
+struct PlanList: View {
+    let items: [String]
+    let done: Int
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            ForEach(Array(items.enumerated()), id: \.offset) { i, t in
+                HStack(alignment: .firstTextBaseline, spacing: 9) {
+                    ZStack {
+                        Circle().strokeBorder(.white.opacity(i < done ? 0 : 0.35), lineWidth: 1.2)
+                        if i < done {
+                            Circle().fill(NotchStyle.brand)
+                            Image(systemName: "checkmark").font(.system(size: 8, weight: .heavy)).foregroundStyle(.white)
+                        }
+                    }
+                    .frame(width: 15, height: 15)
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
+                    Text(t)
+                        .font(.system(size: 13, weight: i == done ? .semibold : .regular))
+                        .foregroundStyle(.white.opacity(i < done ? 0.5 : (i == done ? 1 : 0.7)))
+                        .strikethrough(i < done, color: .white.opacity(0.35))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 14)
+        .frame(width: 280, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.black.opacity(0.82)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.08)))
     }
 }
 

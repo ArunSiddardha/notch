@@ -144,6 +144,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Doing things WITH the user on the real web and on Google Maps (its own clean Chrome window).
         ModuleCenter.shared.register(WebGuideModule())
+        ModuleCenter.shared.register(CaptureModule())
+        let plan = PlanModule(); plan.overlay = overlay
+        ModuleCenter.shared.register(plan)
+        let triggers = TriggersModule()
+        triggers.onFire = { [weak self] request in
+            guard let self else { return }
+            // the user's own trigger: its steps run without asking, but never borrow that for a task already running
+            if !self.agent.taskRunning { self.agent.preapproved = true }
+            self.agent.ask(request)
+        }
+        ModuleCenter.shared.register(triggers)
+        if let f = ProcessInfo.processInfo.environment["NOTCH_SNAP_FILE"] {
+            // Dev: what Apple's sound classifier hears in a file, then quit.
+            for l in SoundListener.classify(file: URL(fileURLWithPath: f)) { print("SOUND \(l)") }
+            fflush(stdout); NSApp.terminate(nil)
+        }
         WebGuide.shared.overlay = overlay
         WebGuide.shared.places = ModuleCenter.shared.modules.first { $0.id == "places" } as? PlacesModule
         Instant.warm()

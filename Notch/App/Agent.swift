@@ -433,6 +433,26 @@ final class Agent: ObservableObject {
         let request = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !request.isEmpty else { return }
         narrator.muted = false      // a new question gets a voice again
+        if taskRunning {
+            let low = request.lowercased()
+            if Self.isStopWord(low) { lines.append(ChatLine(role: .user, text: request)); stop(); return }
+            if let a = approval {
+                // talking while the Allow card is up: "yes" allows it; anything else declines it and steers
+                lines.append(ChatLine(role: .user, text: request))
+                if Self.isYes(low) { resolveApproval(true); return }
+                steering.append(request)
+                approval = nil
+                a.continuation.resume(returning: false)
+                lines.append(ChatLine(role: .status, text: "Changing course"))
+                return
+            }
+            // Steer, don't restart: the next round of the running task gets it, like telling a person mid-way.
+            steering.append(request)
+            lines.append(ChatLine(role: .user, text: request))
+            lines.append(ChatLine(role: .status, text: "Got it, changing course"))
+            if phase == .listening { phase = .thinking }
+            return
+        }
         if !continuing { topicStarted = Date() }
         continuing = false
         receipt = nil
@@ -529,6 +549,23 @@ final class Agent: ObservableObject {
     /// The front window (owner pid, window number, title) at the moment of the last screenshot. Steps check it
     /// before clicking or typing: acting on an old picture of a screen that has since changed goes to the wrong place.
     private var shotWindow: String?
+    /// The last task ended with done = true (its on-screen plan then ticks fully before fading).
+    private var lastRunFinished = false
+    /// A task is running (thinking/acting rounds), so what the user says now steers it instead of starting over.
+    private(set) var taskRunning = false
+    /// What the user said while Notch was working, for the next round ("make it big", "no, the other one").
+    private var steering: [String] = []
+    /// Extra rounds granted by steering, so a long back-and-forth isn't cut off at maxRounds.
+    private var steerRounds = 0
+    static func isStopWord(_ low: String) -> Bool {
+        let t = low.trimmingCharacters(in: CharacterSet(charactersIn: " .!,"))
+        return ["stop", "cancel", "never mind", "nevermind", "forget it", "that's enough", "stop it", "stop that", "wait stop"].contains(t)
+    }
+    static func isYes(_ low: String) -> Bool {
+        let t = low.trimmingCharacters(in: CharacterSet(charactersIn: " .!,"))
+        return ["yes", "yeah", "yep", "go", "go ahead", "do it", "ok", "okay", "sure", "send it", "allow", "yes please", "yes do it"].contains(t)
+    }
+
     /// The last round ran steps (so the next one only checks the result and carries on).
     private var actedLastRound = false
     /// This run was started by the user's own trigger (a finger snap they set up): its steps don't ask again.
@@ -716,7 +753,7 @@ final class Agent: ObservableObject {
         overlay.clear()
         // A short countdown before touching the user's apps, so they can see what's coming and stop it.
         let touches = steps.contains { [.type_text, .press_keys, .click, .drag].contains($0.kind) }
-        if (touches || onlyScrolling) && !MacStep.canControlInput {
+        if (touches || steps.contains { $0.kind == .scroll }) && !MacStep.canControlInput {   // opening a link or app needs no permission
             // Ask at the moment of need, then carry on by itself once it's switched on.
             let granted = await ensureAccessibility()
             if !granted {
@@ -783,6 +820,9 @@ final class Agent: ObservableObject {
             attachments = []
         }
         UsageLog.shared.begin(request)
+        taskRunning = true
+        steering = []; steerRounds = 0; lastRunFinished = false
+        defer { taskRunning = false; steering = []; preapproved = false; overlay.endPlan(finished: lastRunFinished) }
         let benchStart = Date()
         if useSubscription {
             await runSubscription(request)
@@ -815,9 +855,9 @@ final class Agent: ObservableObject {
         defer { guide.finish(); islandNote = nil }
         pagesRead = 0
         var visualThisRequest = false
-        for round in 0..<15 {
+        for round in 0..<24 {
             // Reading a long page may take up to ~10 rounds; other tasks stop at maxRounds.
-            if round >= Self.maxRounds && guideStep == 0 && pagesRead == 0 { return }
+            if round >= Self.maxRounds + steerRounds && guideStep == 0 && pagesRead == 0 { return }
             if pagesRead > 12 { return }
             if Task.isCancelled { return }
             var (screen, mapping) = ([JSON](), ScreenMapping?.none)
@@ -863,6 +903,13 @@ final class Agent: ObservableObject {
                 blocks.append(["type": "text", "text": ctx])
             }
             blocks.append(["type": "text", "text": "User request: \(request)"])
+            blocks += SeenImages.take()          // a camera photo a command just took
+            if !steering.isEmpty {
+                let said = steering.map { "\"\($0)\"" }.joined(separator: ", then ")
+                steering = []
+                steerRounds = min(steerRounds + 3, 12)
+                blocks.append(["type": "text", "text": "While you were working, the user just said: \(said). Follow it now: it changes or adds to the task (it may refer to what is on screen). If it's a new request, do that instead. Reply in a few words."])
+            }
             if !progress.isEmpty {
                 blocks.append(["type": "text", "text": "Steps already done for this request (round \(round + 1)):\n"
                                + progress.joined(separator: "\n")
@@ -1079,6 +1126,7 @@ final class Agent: ObservableObject {
                 try? await Task.sleep(nanoseconds: 800_000_000)   // let the app react
                 continue
             }
+            lastRunFinished = answer.done || (answer.steps.isEmpty && !Task.isCancelled)
             // the answer is final (nothing left to do): offer the follow-ups
             if answer.steps.isEmpty && guideStep == 0 && !Task.isCancelled {
                 let resting = pillsRestUntil.map { Date() < $0 } ?? false
@@ -1088,9 +1136,12 @@ final class Agent: ObservableObject {
                 if (settings.speakReplies || liveChat) && !answer.reply.isEmpty { say(answer.reply) }
                 return
             }
-            guard !answer.steps.isEmpty else { return }
+            guard !answer.steps.isEmpty else {
+                if !steering.isEmpty { continue }        // the user said more while this round was thinking
+                return
+            }
             let (report, failed) = await runSteps(answer.steps, explanation: answer.explanation, mapping: mapping)
-            if failed && report.contains("declined") { return }
+            if failed && report.contains("declined") && steering.isEmpty { return }
             progress.append(report)
             // Always look again after acting: the user usually wants to see or hear what happened
             // ("open Terminal and tell me what's going on"). The next round says so or finishes.
