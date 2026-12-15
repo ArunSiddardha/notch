@@ -163,8 +163,12 @@ final class ModuleCenter: ObservableObject {
             ModuleCommand(name: "home.reset", help: "Reset Home to the default cards and order") { [weak self] _ in
                 self?.hidden = []; self?.order = []; return "Home is back to the default."
             },
-            ModuleCommand(name: "settings.set", help: "Change a setting. args one of: 'bypass on/off' (act without asking), 'speak on/off', 'buddy always/auto', 'ask before looking on/off', 'memory on/off', 'model opus/sonnet/haiku'") { a in
+            ModuleCommand(name: "settings.set", help: "Change a setting. args one of: 'trusted on/off' (safe actions without the Allow card), 'bypass on/off' (act and look without asking), 'speak on/off', 'buddy always/auto', 'ask before looking on/off', 'memory on/off', 'model opus/sonnet/haiku'") { a in
                 let s = AppSettings.shared, w = a.lowercased(), on = !w.contains("off") && !w.contains("auto")
+                if w.contains("trust") {
+                    s.trustedActions = on
+                    return on ? "Trusted mode on: I'll just do safe things like typing, scrolling and opening apps, and still ask before sending, paying or deleting." : "Trusted mode off: I'll ask before every action."
+                }
                 if w.contains("bypass") || w.contains("without asking") || w.contains("don't ask") {
                     s.bypassApprovals = on
                     return on ? "Bypass mode on: I'll act without asking, except for sending, paying or deleting. Press Esc to stop me." : "Bypass mode off: I'll ask before I act."
@@ -197,6 +201,27 @@ final class ModuleCenter: ObservableObject {
     /// For the AI prompt.
     var commandHelp: String {
         allCommands.map { "- \($0.name): \($0.help)" }.joined(separator: "\n")
+    }
+    /// One short line per command (the first clause of its help), sent with every question.
+    var commandHelpCompact: String {
+        allCommands.map { c -> String in
+            var h = c.help
+            for sep in [". ", "; ", " (", ": "] { if let r = h.range(of: sep), h.distance(from: h.startIndex, to: r.lowerBound) >= 18 { h = String(h[..<r.lowerBound]) } }
+            if h.count > 70 { h = String(h.prefix(70)) + "…" }
+            return "- \(c.name): \(h)"
+        }.joined(separator: "\n")
+    }
+    /// Full help, args included, only for the commands this question seems to be about.
+    func commandHelpFull(matching text: String) -> String {
+        let low = text.lowercased()
+        let words = Set(low.split(whereSeparator: { !$0.isLetter }).map(String.init).filter { $0.count >= 5 })
+        let hits = allCommands.filter { c in
+            let parts = c.name.lowercased().split(whereSeparator: { $0 == "." || $0 == "_" }).map(String.init).filter { $0.count >= 3 }
+            if parts.contains(where: { low.contains($0) }) { return true }
+            let h = c.help.lowercased()
+            return words.contains { h.contains($0) }
+        }
+        return hits.prefix(14).map { "- \($0.name): \($0.help)" }.joined(separator: "\n")
     }
 }
 

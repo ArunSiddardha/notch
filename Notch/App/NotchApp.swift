@@ -155,6 +155,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.agent.ask(request)
         }
         ModuleCenter.shared.register(triggers)
+        if ProcessInfo.processInfo.environment["NOTCH_PROMPTSIZE"] != nil {
+            // Dev: how many characters each part of a round's instructions takes (sizes only, never the text).
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+                let parts: [(String, String)] = [("P1", Agent.promptP1), ("P2", Agent.promptP2), ("P3", Agent.promptP3), ("P5", Agent.promptP5),
+                    ("P6", Agent.promptP6), ("P7", Agent.promptP7), ("privacy", Privacy.promptRules), ("tail", Agent.subscriptionTail),
+                    ("commands", Agent.commandPrompt), ("memory", Memory.context()), ("schema", SubscriptionClient.orderedSchemaText),
+                    ("refs(empty q)", Agent.references(for: "what is this"))]
+                for (n, t) in parts { print("PROMPTSIZE \(n) \(t.count) chars ~\(t.count / 4) tok") }
+                NSApp.terminate(nil)
+            }
+        }
         if ProcessInfo.processInfo.environment["NOTCH_AXCHECK"] != nil {
             // Dev: which permissions this copy has, then quit.
             print("AXCHECK accessibility=\(AXIsProcessTrusted()) input=\(MacStep.canControlInput) listen=\(CGPreflightListenEventAccess()) screen=\(CGPreflightScreenCaptureAccess()) path=\(Bundle.main.bundlePath)")

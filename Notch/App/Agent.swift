@@ -758,6 +758,8 @@ final class Agent: ObservableObject {
         } else if settings.bypassApprovals && !isRisky {
             lines.append(ChatLine(role: .status, text: "Doing it (bypass mode): \(explanation.isEmpty ? "\(steps.count) step(s)" : explanation)"))
             ok = true
+        } else if settings.trustedActions && !isRisky && steps.allSatisfy(Self.isTrustedStep) {
+            ok = true
         } else if let d = declined[Self.actionKey(explanation.isEmpty ? "Do this?" : explanation)], Date().timeIntervalSince(d) < 1800 {
             lines.append(ChatLine(role: .status, text: "Not asking again: you said not now a moment ago"))
             return ("The user declined this same action a few minutes ago. Do not ask again; offer to guide them step by step instead.", true)
@@ -801,7 +803,8 @@ final class Agent: ObservableObject {
         }
         if touches {
             let what = steps.first(where: { [.type_text, .press_keys, .click, .drag].contains($0.kind) })?.summary ?? "Acting"
-            let seconds = skip > 0 ? 0 : ((settings.bypassApprovals || Self.testAutoApprove || preapproved) ? 1 : 0)   // a press of Allow already was the "go"
+            let trusted = settings.trustedActions && !isRisky && steps.allSatisfy(Self.isTrustedStep)
+            let seconds = (skip > 0 || trusted) ? 0 : ((settings.bypassApprovals || Self.testAutoApprove || preapproved) ? 1 : 0)   // a press of Allow already was the "go"
             overlay.setActing(targetApp?.localizedName ?? "your Mac")
             for n in stride(from: seconds, through: 1, by: -1) {
                 islandNote = "\(what) in \(n)…, esc stops"
@@ -858,6 +861,17 @@ final class Agent: ObservableObject {
     private var streamWorker: Task<Void, Never>?
     private var streamMapping: ScreenMapping?
 
+    /// Safe, undoable steps that trusted mode runs without the Allow card. Scripts and quit/close/delete keys always ask.
+    static func isTrustedStep(_ s: MacStep) -> Bool {
+        switch s.kind {
+        case .open_app, .open_url, .type_text, .scroll, .read_page, .click, .drag: return true
+        case .press_keys:
+            let k = s.value.lowercased().replacingOccurrences(of: " ", with: "")
+            return !["cmd+q", "cmd+w", "cmd+option+w", "cmd+delete", "cmd+backspace", "cmd+shift+delete", "cmd+option+esc", "cmd+return", "cmd+enter"].contains(k)
+        default: return false
+        }
+    }
+
     private func streamBegin(mapping: ScreenMapping?) {
         streamQueue = []; streamDone = []; streamReport = []; streamFailed = false
         streamStopped = false; streamWorker = nil; streamMapping = mapping
@@ -867,6 +881,7 @@ final class Agent: ObservableObject {
         guard !streamStopped else { return }
         guard steering.isEmpty, !(task?.isCancelled ?? false), let step = MacStep(j),
               ![.run_applescript, .read_page].contains(step.kind) else { streamStopped = true; return }
+        if !(settings.bypassApprovals || Self.testAutoApprove || preapproved) && !Self.isTrustedStep(step) { streamStopped = true; return }
         let risky = ["send", "pay", "buy", "purchase", "order", "delete", "remove", "submit", "post", "transfer", "checkout", "rm "]
         if risky.contains(where: { step.summary.lowercased().contains($0) }) { streamStopped = true; return }
         if streamDone.isEmpty && streamQueue.isEmpty {
@@ -1073,6 +1088,7 @@ final class Agent: ObservableObject {
             }
             actedLastRound = false
             let sys = (useTier == .quick ? Self.subscriptionQuickPrompt : Self.subscriptionPrompt) + Self.commandPrompt + Memory.context()
+                + Self.commandDetail(for: request + " " + steering.joined(separator: " "))
                 + (useTier == .quick ? "" : Self.references(for: request + " " + (lines.last(where: { $0.role == .assistant })?.text ?? "")))
             if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("PROMPT \(useTier.rawValue): \(sys.count) chars (~\(sys.count / 4) tokens)") }
             if let f = ProcessInfo.processInfo.environment["NOTCH_PRINT_PROMPT"] { try? sys.write(toFile: f, atomically: true, encoding: .utf8) }
@@ -1101,7 +1117,7 @@ final class Agent: ObservableObject {
                     if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("OPENER \(r)") }
                 }
             }
-            let streamActs = (settings.bypassApprovals || Self.testAutoApprove || preapproved) && steering.isEmpty
+            let streamActs = (settings.bypassApprovals || settings.trustedActions || Self.testAutoApprove || preapproved) && steering.isEmpty
                 && guideStep == 0 && MacStep.canControlInput && ProcessInfo.processInfo.environment["NOTCH_NO_STREAM"] == nil
             if streamActs { streamBegin(mapping: mapping) } else { streamStopped = true }
             var stepSink: (@MainActor (JSON) -> Void)? = nil
@@ -1984,8 +2000,13 @@ final class Agent: ObservableObject {
     }
 
     static var commandPrompt: String {
-        let help = ModuleCenter.shared.commandHelp
-        return help.isEmpty ? "" : "\n\nNotch's own features (use a step with kind app_command, value = command name, args = arguments; these run at once, no approval):\n" + help + "\nFor timers, reminders, time tracking and similar, use these instead of other apps.\n"
+        let help = ModuleCenter.shared.commandHelpCompact
+        return help.isEmpty ? "" : "\n\nNotch's own features (use a step with kind app_command, value = command name, args = arguments; these run at once, no approval). One line each; full details for the ones this question needs are at the end:\n" + help + "\nFor timers, reminders, time tracking and similar, use these instead of other apps.\n"
+    }
+    /// Full help for the commands a question mentions; goes LAST so the cached part of the prompt stays the same.
+    static func commandDetail(for request: String) -> String {
+        let full = ModuleCenter.shared.commandHelpFull(matching: request)
+        return full.isEmpty ? "" : "\n\nDetails of the Notch features this question may need:\n" + full + "\n"
     }
 
     static let subscriptionPrompt = systemPrompt + subscriptionTail

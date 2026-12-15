@@ -104,6 +104,12 @@ final class AppSettings: ObservableObject {
     @Published var bypassApprovals: Bool {
         didSet { UserDefaults.standard.set(bypassApprovals, forKey: "bypassApprovals") }
     }
+    /// Trusted mode (on by default): safe, undoable actions (open apps, type, shortcuts, scroll, click, drag) run
+    /// without the Allow card, like a person beside you would just do them. Anything that sends, pays, deletes,
+    /// submits, posts or quits still asks, and scripts always ask.
+    @Published var trustedActions: Bool {
+        didSet { UserDefaults.standard.set(trustedActions, forKey: "trustedActions") }
+    }
     @Published var askBeforeLooking: Bool {
         didSet { UserDefaults.standard.set(askBeforeLooking, forKey: "askBeforeLooking") }
     }
@@ -132,6 +138,7 @@ final class AppSettings: ObservableObject {
         captions = UserDefaults.standard.object(forKey: "captions") as? Bool ?? true
         askBeforeLooking = UserDefaults.standard.object(forKey: "askBeforeLooking") as? Bool ?? true
         bypassApprovals = UserDefaults.standard.bool(forKey: "bypassApprovals")
+        trustedActions = UserDefaults.standard.object(forKey: "trustedActions") as? Bool ?? true
         useSharedMemory = UserDefaults.standard.object(forKey: "useSharedMemory") as? Bool ?? true
         speakReplies = UserDefaults.standard.object(forKey: "speakReplies") as? Bool ?? true
     }
