@@ -490,7 +490,22 @@ final class Agent: ObservableObject {
         }
         if readingMode && (low.contains("stop reading") || low == "stop") { stopReading(); return }
         // Simple asks (timer, volume, music, focus, open an app, run a Shortcut): done on the Mac, no Claude call.
-        if let hit = Instant.match(request) {
+        var instantHit = Instant.match(request)
+        if let h = instantHit, h.command == "quick.click" {
+            // Pressed by name from the app's own control list (a few ms); no clear match goes to Claude below.
+            let started = Date()
+            if let reply = QuickClick.tryClick(h.args) {
+                narrator.stop()
+                lines.append(ChatLine(role: .user, text: request))
+                lines.append(ChatLine(role: .assistant, text: reply))
+                if voiceOn { narrator.speak(reply) }
+                UsageLog.shared.recordInstant(title: request, seconds: Date().timeIntervalSince(started))
+                if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("INSTANT \(request) -> \(reply) in \(Int(Date().timeIntervalSince(started) * 1000)) ms") }
+                return
+            }
+            instantHit = nil
+        }
+        if let hit = instantHit {
             narrator.stop()
             lines.append(ChatLine(role: .user, text: request))
             let started = Date()

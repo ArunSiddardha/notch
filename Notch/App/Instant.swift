@@ -112,6 +112,10 @@ enum Instant {
            let l = lastStep, Date().timeIntervalSince(l.at) < 15 {
             return Hit(command: "mac.step", args: l.args) { _ in l.reply }
         }
+        // "click share", "press the export button", "tap library": tried on the front app's control list first
+        if let m = t.wholeMatch(of: #/(?:click|press|tap|hit|push)(?: on)? (.{1,40})/#) {
+            return Hit(command: "quick.click", args: String(m.output.1)) { $0 }
+        }
         if let m = t.wholeMatch(of: #/(?:scroll|page|go) (down|up)(?: (?:a (?:bit|little)|a page|one page|the page))?/#) {
             let d = String(m.output.1)
             return Hit(command: "mac.step", args: "scroll|" + d) { _ in d == "up" ? "Up." : "Down." }

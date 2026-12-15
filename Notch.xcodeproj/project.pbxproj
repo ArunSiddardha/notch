@@ -136,6 +136,7 @@
 		DB520F3BA31DFB04A890909E /* Skills in Resources */ = {isa = PBXBuildFile; fileRef = 18CEEB71B131C7111CC0FA26 /* Skills */; };
 		DDBB249D2607DDD74A26DBBA /* PlusJakartaSans-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8B30018A77E4861F31E90323 /* PlusJakartaSans-SemiBold.ttf */; };
 		DE58FC914D04C0D0954A6783 /* TripBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCBFBA32F486BC78D31012BB /* TripBoard.swift */; };
+		DF1A328C0965A280E0D229F9 /* QuickClick.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5553944BA16EFC830ECFC5 /* QuickClick.swift */; };
 		E02F6251373B082CD23121D5 /* AssemblyAIStreamingTranscriptionProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = C703157DEF3683C56227D15C /* AssemblyAIStreamingTranscriptionProvider.swift */; };
 		E79E58CD36C3829A703FA8E4 /* kit3d.js in Resources */ = {isa = PBXBuildFile; fileRef = D39F5694070195DEE360A696 /* kit3d.js */; };
 		E932625B7397F2456683A371 /* DemoStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03BF42E7ADEBA92B9433B567 /* DemoStage.swift */; };
@@ -211,6 +212,7 @@
 		7B6448EE011D8A393AB442F9 /* DictationModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationModule.swift; sourceTree = "<group>"; };
 		7C551C16EB2E7709AF6219EC /* CalendarTravel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarTravel.swift; sourceTree = "<group>"; };
 		7DE07E4EA922F2F291EED8FC /* Agent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Agent.swift; sourceTree = "<group>"; };
+		7E5553944BA16EFC830ECFC5 /* QuickClick.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickClick.swift; sourceTree = "<group>"; };
 		7F7D73AFB1536DF801DAB3ED /* RecapModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapModule.swift; sourceTree = "<group>"; };
 		80A9AF7A982F82F3E4C0F9A5 /* Virgil-LICENSE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "Virgil-LICENSE.md"; sourceTree = "<group>"; };
 		820D0739B47A1A7F52169C97 /* Memory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Memory.swift; sourceTree = "<group>"; };
@@ -427,6 +429,7 @@
 				5026CF59728E4B1400BE8431 /* PersonalContext.swift */,
 				D6785C433DBCA3EBC2C32B4C /* PlayerExtras.swift */,
 				8DDF4F9CA6C0BE933324CB64 /* Privacy.swift */,
+				7E5553944BA16EFC830ECFC5 /* QuickClick.swift */,
 				C78837C5CC663ACC24343516 /* ScreenText.swift */,
 				AA3451A47FAC0A3EA084024A /* Settings.swift */,
 				88F384686540C976EBF190FC /* Snapshot.swift */,
@@ -712,6 +715,7 @@
 				3F503FBCA0C4F9E442276A3A /* PlacesModule.swift in Sources */,
 				05EA98D31B878316E4106E97 /* PlayerExtras.swift in Sources */,
 				C2066B6F6F3F247AD25EB7BC /* Privacy.swift in Sources */,
+				DF1A328C0965A280E0D229F9 /* QuickClick.swift in Sources */,
 				ADA8EAFD7E39C9546380139D /* RecapModule.swift in Sources */,
 				78ABD34225C13B1471804649 /* RemindersModule.swift in Sources */,
 				FE355D0FF896A0F4FD0D8509 /* ReviewModule.swift in Sources */,
