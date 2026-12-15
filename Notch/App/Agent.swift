@@ -699,7 +699,7 @@ final class Agent: ObservableObject {
     // MARK: - Steps
 
     /// Ask once for a batch of steps, then run them in the user's app.
-    private func runSteps(_ raw: [JSON], explanation: String, mapping: ScreenMapping?) async -> (String, Bool) {
+    private func runSteps(_ raw: [JSON], explanation: String, mapping: ScreenMapping?, skip: Int = 0) async -> (String, Bool) {
         // Notch's own features (timers, reminders, tracking) run straight away: they are local and safe.
         var report: [String] = []
         for j in raw where j["kind"] as? String == "app_command" {
@@ -708,8 +708,9 @@ final class Agent: ObservableObject {
             report.append("\(name): \(out)")
             lines.append(ChatLine(role: .status, text: out))
         }
-        let steps = raw.compactMap(MacStep.init)
+        let steps = Array(raw.compactMap(MacStep.init).dropFirst(skip))
         guard !steps.isEmpty else {
+            if skip > 0 { return (report.joined(separator: "\n"), false) }     // all of it already ran while the plan streamed
             return report.isEmpty ? ("No valid steps.", true) : (report.joined(separator: "\n"), false)
         }
         phase = .acting
@@ -761,7 +762,7 @@ final class Agent: ObservableObject {
         let touchesInput = steps.contains { [.type_text, .press_keys, .click, .drag].contains($0.kind) }
         MacStep.keysInOrder = steps.contains { $0.kind == .press_keys } && steps.contains { $0.kind == .type_text }
         let opensFirst = [.open_app, .open_url, .run_applescript].contains(steps[0].kind)   // the batch moves the window itself
-        if touchesInput, !opensFirst, ProcessInfo.processInfo.environment["NOTCH_TEST_IMAGE"] == nil,
+        if skip == 0, touchesInput, !opensFirst, ProcessInfo.processInfo.environment["NOTCH_TEST_IMAGE"] == nil,
            let then = shotWindow, then != Self.frontWindowSignature() {
             // the user switched window or tab (or a dialog came up) while deciding: never click from an old picture
             lines.append(ChatLine(role: .status, text: "The screen changed, looking again before acting"))
@@ -781,7 +782,7 @@ final class Agent: ObservableObject {
         }
         if touches {
             let what = steps.first(where: { [.type_text, .press_keys, .click, .drag].contains($0.kind) })?.summary ?? "Acting"
-            let seconds = (settings.bypassApprovals || Self.testAutoApprove || preapproved) ? 1 : 0   // a press of Allow already was the "go"
+            let seconds = skip > 0 ? 0 : ((settings.bypassApprovals || Self.testAutoApprove || preapproved) ? 1 : 0)   // a press of Allow already was the "go"
             overlay.setActing(targetApp?.localizedName ?? "your Mac")
             for n in stride(from: seconds, through: 1, by: -1) {
                 islandNote = "\(what) in \(n)…, esc stops"
@@ -823,6 +824,97 @@ final class Agent: ObservableObject {
         lines.append(doneLine)
         phase = .thinking
         return (report.joined(separator: "\n"), false)
+    }
+
+    // MARK: - Acting while the plan streams
+
+    // Like Skydive's command stream: when no Allow card is needed (bypass mode, a trigger, tests), each step runs
+    // the moment Claude finishes writing it, instead of after the whole plan. Risky or unusual steps stop the
+    // stream; runSteps then handles the rest the normal way (with the Allow card if needed).
+    private var streamQueue: [MacStep] = []
+    private var streamDone: [MacStep] = []
+    private var streamReport: [String] = []
+    private var streamFailed = false
+    private var streamStopped = true
+    private var streamWorker: Task<Void, Never>?
+    private var streamMapping: ScreenMapping?
+
+    private func streamBegin(mapping: ScreenMapping?) {
+        streamQueue = []; streamDone = []; streamReport = []; streamFailed = false
+        streamStopped = false; streamWorker = nil; streamMapping = mapping
+    }
+
+    private func streamAdd(_ j: JSON) {
+        guard !streamStopped else { return }
+        guard steering.isEmpty, !(task?.isCancelled ?? false), let step = MacStep(j),
+              ![.run_applescript, .read_page].contains(step.kind) else { streamStopped = true; return }
+        let risky = ["send", "pay", "buy", "purchase", "order", "delete", "remove", "submit", "post", "transfer", "checkout", "rm "]
+        if risky.contains(where: { step.summary.lowercased().contains($0) }) { streamStopped = true; return }
+        if streamDone.isEmpty && streamQueue.isEmpty {
+            // never click from an old picture: if the window changed since the screenshot, leave it to runSteps' check
+            let touchesFirst = [.type_text, .press_keys, .click, .drag].contains(step.kind)
+            if touchesFirst, ProcessInfo.processInfo.environment["NOTCH_TEST_IMAGE"] == nil,
+               let then = shotWindow, then != Self.frontWindowSignature() { streamStopped = true; return }
+        }
+        streamQueue.append(step)
+        if streamWorker == nil { streamWorker = Task { @MainActor [weak self] in await self?.streamDrain() } }
+    }
+
+    private func streamDrain() async {
+        if streamDone.isEmpty {
+            onBeforeSteps?()
+            overlay.clear()
+            phase = .acting
+            MacStep.target = targetApp
+            MacStep.keysInOrder = true          // later steps aren't known yet: keep keys and typing in one queue
+            overlay.setActing(targetApp?.localizedName ?? "your Mac")
+            islandNote = "Working in \(targetApp?.localizedName ?? "your Mac"), esc stops"
+        }
+        while !streamQueue.isEmpty {
+            if task?.isCancelled ?? false || !steering.isEmpty { streamStopped = true; break }
+            let step = streamQueue.removeFirst()
+            if step.kind == .click || step.kind == .drag, let m = streamMapping {
+                await overlay.flyBuddy(to: m.point(step.x, step.y), label: step.value, hold: false)
+            }
+            let (msg, failed) = await step.perform(mapping: streamMapping)
+            streamReport.append("\(step.summary): \(msg)")
+            if failed {
+                streamFailed = true; streamStopped = true
+                lines.append(ChatLine(role: .error, text: msg))
+                break
+            }
+            streamDone.append(step)
+            if step.kind == .open_app || step.kind == .open_url {
+                await Self.waitForFront(appNamed: step.kind == .open_app ? step.value : nil)
+            } else if step.kind == .press_keys, Self.opensWindow(step.value) {
+                await Self.waitForNewWindow()
+            } else {
+                try? await Task.sleep(nanoseconds: 90_000_000)
+            }
+        }
+        streamWorker = nil
+    }
+
+    /// The plan is fully written: let queued steps finish, then report what already ran.
+    private func streamFinish() async -> (done: Int, report: String, failed: Bool) {
+        await Task.yield()                      // steps handed over just before the answer closed
+        while let w = streamWorker { await w.value }
+        streamStopped = true
+        guard !streamDone.isEmpty || streamFailed else { return (0, "", false) }
+        overlay.buddyReturn()
+        islandNote = nil
+        overlay.setActing(nil)
+        if !streamDone.isEmpty {
+            let touched = streamDone.contains { [.type_text, .press_keys, .click, .drag].contains($0.kind) }
+            var doneLine = ChatLine(role: .status, text: "Done: " + streamDone.map(\.summary).joined(separator: ", ") + (touched ? ". You're back in control." : ""))
+            doneLine.undoTyping = streamDone.filter { $0.kind == .type_text }.count
+            doneLine.undoApp = targetApp
+            ActionLogModule.shared?.add(steps: streamDone.map(\.summary), app: targetApp, typed: doneLine.undoTyping)
+            lines.append(doneLine)
+        }
+        phase = .thinking
+        if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("STREAMED \(streamDone.count) step(s) while writing, failed=\(streamFailed)") }
+        return (streamDone.count, streamReport.joined(separator: "\n"), streamFailed)
     }
 
     // MARK: - Loop
@@ -983,6 +1075,11 @@ final class Agent: ObservableObject {
                     if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("OPENER \(r)") }
                 }
             }
+            let streamActs = (settings.bypassApprovals || Self.testAutoApprove || preapproved) && steering.isEmpty
+                && guideStep == 0 && MacStep.canControlInput && ProcessInfo.processInfo.environment["NOTCH_NO_STREAM"] == nil
+            if streamActs { streamBegin(mapping: mapping) } else { streamStopped = true }
+            var stepSink: (@MainActor (JSON) -> Void)? = nil
+            if streamActs { stepSink = { [weak self] j in self?.streamAdd(j) } }
             do {
                 answer = try await SubscriptionClient.ask(
                     model: useModel,
@@ -1042,16 +1139,24 @@ final class Agent: ObservableObject {
                         LiveGraphic.shared.adoptAnswerHeading(text)
                         if let i = answerLine, i < self.lines.count { self.lines[i].text = text }
                         else { var l = ChatLine(role: .assistant, text: text); l.rich = true; self.lines.append(l) }
-                    })
+                    },
+                    onStep: stepSink)
                 openerTask?.cancel()
             } catch {
+                streamStopped = true; streamWorker?.cancel()
                 openerTask?.cancel()
                 lookingAt = nil
                 if Task.isCancelled { return }
                 lines.append(ChatLine(role: .error, text: error.localizedDescription))
                 return
             }
-            if Task.isCancelled { return }
+            if Task.isCancelled { streamStopped = true; streamWorker?.cancel(); return }
+            var streamedCount = 0, streamedFailed = false
+            if streamActs {
+                let r = await streamFinish()
+                streamedCount = r.done; streamedFailed = r.failed
+                if !r.report.isEmpty { progress.append(r.report) }
+            }
             if !answer.remember.isEmpty {
                 Memory.remember(answer.remember)
                 lines.append(ChatLine(role: .status, text: "Remembered: \(answer.remember)"))
@@ -1166,7 +1271,9 @@ final class Agent: ObservableObject {
             }
             // The user spoke while this round was thinking: its steps follow the old request, so don't run them.
             if !steering.isEmpty { continue }
-            let (report, failed) = await runSteps(answer.steps, explanation: answer.explanation, mapping: mapping)
+            let (report, failed): (String, Bool)
+            if streamedFailed { (report, failed) = ("", true) }
+            else { (report, failed) = await runSteps(answer.steps, explanation: answer.explanation, mapping: mapping, skip: streamedCount) }
             if failed && report.contains("declined") && steering.isEmpty { return }
             progress.append(report)
             if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("ROUND done=\(answer.done) failed=\(failed) steps=\(answer.steps.count)") }

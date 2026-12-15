@@ -139,7 +139,8 @@ enum SubscriptionClient {
     @MainActor static func ask(model: String, system: String, content: [JSON], effort: String? = nil,
                                onPartial: (@MainActor (_ reply: String?, _ elements: [JSON]) -> Void)? = nil,
                                onStage: (@MainActor (_ stage: String) -> Void)? = nil,
-                               onAnswer: (@MainActor (_ answer: String) -> Void)? = nil) async throws -> SubscriptionAnswer {
+                               onAnswer: (@MainActor (_ answer: String) -> Void)? = nil,
+                               onStep: (@MainActor (_ step: JSON) -> Void)? = nil) async throws -> SubscriptionAnswer {
         guard let cli = cliPath else {
             throw AnthropicError(message: "Claude Code isn't installed or signed in on this Mac.")
         }
@@ -175,7 +176,7 @@ enum SubscriptionClient {
                     var json = ""                 // the structured answer as it streams in
                     var replySent = false
                     var visualSent = false
-                    var elementsSent = 0
+                    var stepsSent = 0; var elementsSent = 0
                     var pendingGraphicSent = false
                     var replyDraftLen = 0                     // reply streamed so far
                     var answerDraftLen = 0                    // written answer streamed so far
@@ -267,6 +268,16 @@ enum SubscriptionClient {
                                 liveSent = h.count
                                 let safe = GraphicTemplate.guardReservedIDs(h)
                                 DispatchQueue.main.async { MainActor.assumeIsolated { LiveGraphic.shared.update(safe, done: false) } }
+                            }
+                        }
+                        // Steps stream too: each one is handed over the moment it is complete, so Notch can act while the rest is written.
+                        if onStep != nil {
+                            let sObjs = PartialJSON.completeObjects(inArrayKey: "steps", in: json)
+                            if sObjs.count > stepsSent {
+                                let fresh = sObjs[stepsSent...].compactMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? JSON }
+                                if stepsSent == 0 { mark("first step") }
+                                stepsSent = sObjs.count
+                                DispatchQueue.main.async { MainActor.assumeIsolated { for f in fresh { onStep?(f) } } }
                             }
                         }
                         if replySent && json.contains("\"elements\"") && newEls.isEmpty && reply == nil { stage("drawing") }
