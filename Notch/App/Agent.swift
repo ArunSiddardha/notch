@@ -384,10 +384,12 @@ final class Agent: ObservableObject {
     /// Something finished in the background (an agent job): say it and keep it in the chat.
     func announce(_ text: String) {
         lines.append(ChatLine(role: .assistant, text: text))
+        narrator.muted = false      // news from a background job is new, not the answer that was cut off
         if voiceOn { narrator.speak(text) }
     }
 
     func interrupt() {
+        narrator.muted = true       // the answer still streaming in must not start talking again
         narrator.stop()
         overlay.stopPlayback()
         speaking = false
@@ -430,6 +432,7 @@ final class Agent: ObservableObject {
     func ask(_ text: String) {
         let request = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !request.isEmpty else { return }
+        narrator.muted = false      // a new question gets a voice again
         if !continuing { topicStarted = Date() }
         continuing = false
         receipt = nil

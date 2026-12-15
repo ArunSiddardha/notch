@@ -42,6 +42,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// A developer test copy (any NOTCH_* switch except logging): it must never hear the user's keys or answer them,
     /// or the user gets two Notches talking and drawing at once.
+    /// Opened straight from the downloaded disk image: macOS ties the ⌃⌥ shortcut and other permissions to the
+    /// installed copy, so they silently fail here. Open the installed copy, or offer to install, and quit this one.
+    /// Returns true when this copy is quitting.
+    static func leaveDiskImage() -> Bool {
+        let here = Bundle.main.bundleURL
+        guard here.path.hasPrefix("/Volumes/"), !devRun else { return false }
+        let installed = URL(fileURLWithPath: "/Applications/Notch.app")
+        let fm = FileManager.default
+        let alert = NSAlert()
+        alert.messageText = "Move Notch to Applications?"
+        alert.informativeText = "Notch is running from the download, so the ⌃⌥ shortcut and permissions won't work. "
+            + (fm.fileExists(atPath: installed.path) ? "Replace the copy in Applications with this one and open it?" : "Copy it to Applications and open it from there?")
+        alert.addButton(withTitle: "Move to Applications")
+        alert.addButton(withTitle: "Not now")
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return false }
+        do {
+            if fm.fileExists(atPath: installed.path) {
+                // Quit a copy that's already running, then swap in this version.
+                for app in NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+                    where app.bundleURL?.path == installed.path { app.terminate() }
+                Thread.sleep(forTimeInterval: 1)
+                _ = try fm.replaceItemAt(installed, withItemAt: try copyAside(here, fm))
+            } else {
+                try fm.copyItem(at: here, to: installed)
+            }
+        } catch {
+            let e = NSAlert(); e.messageText = "Couldn't copy Notch"
+            e.informativeText = "Drag Notch into the Applications folder yourself, then open it from there. (\(error.localizedDescription))"
+            e.runModal(); return false
+        }
+        let cfg = NSWorkspace.OpenConfiguration(); cfg.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: installed, configuration: cfg) { _, _ in
+            DispatchQueue.main.async { NSApp.terminate(nil) }
+        }
+        return true
+    }
+    private static func copyAside(_ src: URL, _ fm: FileManager) throws -> URL {
+        let tmp = fm.temporaryDirectory.appendingPathComponent("Notch-\(UUID().uuidString).app")
+        try fm.copyItem(at: src, to: tmp)
+        return tmp
+    }
+
     static let devRun = ProcessInfo.processInfo.environment.keys.contains { $0.hasPrefix("NOTCH_") && $0 != "NOTCH_LOG" }
     /// Recording a demo (NOTCH_DEMO_MODE=1): a test copy that is visible and speaks, but still never touches the
     /// user's chats, memory or lessons (those stay guarded by devRun).
@@ -53,6 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { setvbuf(stdout, nil, _IONBF, 0) }
+        if Self.leaveDiskImage() { return }
         // Notch's hand-drawn type for diagrams and notes (Virgil, SIL OFL 1.1, licence in Resources).
         if let u = Bundle.main.url(forResource: "Virgil-Regular", withExtension: "woff2") {
             CTFontManagerRegisterFontsForURL(u as CFURL, .process, nil)

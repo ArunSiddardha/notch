@@ -36,6 +36,9 @@ final class Narrator: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelega
     }
 
     var isSpeaking: Bool { current != nil || !queue.isEmpty || synth.isSpeaking }
+    /// Set when the user cuts Notch off: the rest of that answer (still streaming in) stays silent,
+    /// so a barge-in sticks. The next question clears it.
+    var muted = false
 
     func stop() {
         queue.forEach { $0.clip?.cancel() }
@@ -55,6 +58,7 @@ final class Narrator: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelega
         // code marks are for the eye: a voice reads `x` as "backtick x", so drop them before speaking
         let text = raw.replacingOccurrences(of: "`", with: "")
         let line = Line(text)
+        if muted { return line }
         // A developer test copy is silent: it must never talk over the user's real Notch.
         if AppDelegate.hidden && ProcessInfo.processInfo.environment["NOTCH_VOICE_TEST"] == nil { return line }
         line.clip = Task { await Self.render(text) }        // render now, play in turn
@@ -67,6 +71,7 @@ final class Narrator: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelega
     @discardableResult
     func speakAndWaitForStart(_ text: String) async -> Line {
         let l = speak(text)
+        if muted { return l }
         if AppDelegate.hidden && ProcessInfo.processInfo.environment["NOTCH_VOICE_TEST"] == nil { return l }
         if current === l && (player?.isPlaying == true || synth.isSpeaking) { return l }
         await withCheckedContinuation { c in startWaiters[ObjectIdentifier(l)] = c }
@@ -74,7 +79,7 @@ final class Narrator: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelega
     }
 
     func waitForFinish(_ l: Line) async {
-        guard current === l || queue.contains(where: { $0 === l }) else { return }
+        guard !muted, current === l || queue.contains(where: { $0 === l }) else { return }
         await withCheckedContinuation { c in finishWaiters[ObjectIdentifier(l)] = c }
     }
 
