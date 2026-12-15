@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Notch</title>
+    <link>https://arunsiddardha.github.io/notch/appcast.xml</link>
+    <description>Notch updates</description>
+    <language>en</language>
+    <item>
+      <title>Notch 0.1.9</title>
+      <pubDate>Tue, 15 Dec 2026 12:54:46 GMT</pubDate>
+      <sparkle:version>10</sparkle:version>
+      <sparkle:shortVersionString>0.1.9</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/ArunSiddardha/notch/releases/tag/v0.1.9</sparkle:releaseNotesLink>
+      <description><![CDATA[<ul><li>Automatic updates from now on</li><li>Conversation mode: steer or stop Notch by talking while it works</li><li>Key sequences like &#x27;left, down, left, up&#x27; run instantly</li><li>The notch shows the task&#x27;s name while working</li></ul>]]></description>
+      <enclosure url="https://github.com/ArunSiddardha/notch/releases/download/v0.1.9/Notch.dmg" length="23276311" type="application/octet-stream" sparkle:edSignature="U/67ROW7Pe6RrY4k9/BOBmoT6Xc5yYpT/16EiWLzEZ1loPMYTxk93/hAA1wPLiZ5coeL42n+BOmlK+cJQv61DA=="/>
+    </item>
+  </channel>
+</rss>
