@@ -995,6 +995,7 @@ final class Agent: ObservableObject {
         steering = []; steeredSoFar = []; steerRounds = 0; lastRunFinished = false
         defer { taskRunning = false; steering = []; preapproved = false; overlay.endPlan(finished: lastRunFinished) }
         let benchStart = Date()
+        Self.t0 = benchStart
         if useSubscription {
             await runSubscription(request)
         } else {
@@ -1013,6 +1014,12 @@ final class Agent: ObservableObject {
     }
 
     /// Subscription route: one structured `claude -p` call per round.
+    /// Dev timing: seconds since the request started, printed with NOTCH_LOG=1.
+    static var t0 = Date()
+    static func tmark(_ what: String) {
+        if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print(String(format: "T+%.2f %@", Date().timeIntervalSince(t0), what)) }
+    }
+
     private func runSubscription(_ request: String) async {
         let earlier = lines.dropLast().suffix(6).compactMap { l -> String? in
             switch l.role {
@@ -1056,6 +1063,7 @@ final class Agent: ObservableObject {
                 }
                 blocks = screen
             }
+            Self.tmark("round \(round) screen ready")
             islandNote = "Thinking…"
             // a quiet counter so a long think never looks frozen
             let thinkStart = Date()
@@ -1112,10 +1120,15 @@ final class Agent: ObservableObject {
                 useTier = .quick          // a thing to do needs the acting brief, not the drawing and 3D manual
             }
             actedLastRound = false
+            // The system prompt stays byte-identical between questions so Claude's prompt cache is reused
+            // (any change re-sends all ~20k tokens: slower and dearer). Parts chosen per question ride in the message.
             let sys = (useTier == .quick ? Self.subscriptionQuickPrompt : Self.subscriptionPrompt) + Self.commandPrompt + Memory.context()
-                + Self.commandDetail(for: request + " " + steering.joined(separator: " "))
+            let perQuestion = Self.commandDetail(for: request + " " + steering.joined(separator: " "))
                 + (liveChat ? Self.livePrompt : "")
                 + (useTier == .quick ? "" : Self.references(for: request + " " + (lines.last(where: { $0.role == .assistant })?.text ?? "")))
+            if !perQuestion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                blocks.insert(["type": "text", "text": "Notes for this request (same authority as your instructions):\n" + perQuestion], at: 0)
+            }
             if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("PROMPT \(useTier.rawValue): \(sys.count) chars (~\(sys.count / 4) tokens)") }
             if let f = ProcessInfo.processInfo.environment["NOTCH_PRINT_PROMPT"] { try? sys.write(toFile: f, atomically: true, encoding: .utf8) }
             // A big question can think for several seconds before its first word: a tiny parallel Haiku call says
@@ -1148,6 +1161,7 @@ final class Agent: ObservableObject {
             if streamActs { streamBegin(mapping: mapping) } else { streamStopped = true }
             var stepSink: (@MainActor (JSON) -> Void)? = nil
             if streamActs { stepSink = { [weak self] j in self?.streamAdd(j) } }
+            Self.tmark("round \(round) asking Claude")
             do {
                 answer = try await SubscriptionClient.ask(
                     model: useModel,
@@ -1445,7 +1459,7 @@ final class Agent: ObservableObject {
         }
     }
 
-    private func say(_ text: String) { narrator.speak(text) }
+    private func say(_ text: String) { Self.tmark("say: \(text.prefix(40))"); narrator.speak(text) }
 
     /// Spoken lines should play (setting on, or live voice chat).
     var voiceOn: Bool { settings.speakReplies || liveChat }

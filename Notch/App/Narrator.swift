@@ -110,7 +110,7 @@ final class Narrator: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelega
                 self.player = p
                 p.delegate = self
                 p.prepareToPlay()
-                p.play()
+                p.play(); Agent.tmark("voice starts (cloud/local audio)")
                 self.started(l)
                 self.followWords(clip, of: l, player: p)
             } else {
@@ -163,7 +163,7 @@ final class Narrator: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelega
         u.rate = Self.voice?.quality == .default ? 0.52 : AVSpeechUtteranceDefaultSpeechRate * 0.98
         u.prefersAssistiveTechnologySettings = false
         fallbackLines[ObjectIdentifier(u)] = l
-        synth.speak(u)
+        synth.speak(u); Agent.tmark("voice starts (system voice)")
     }
 
     /// The user's chosen system voice, or the best natural-sounding English one on this Mac.
@@ -193,7 +193,7 @@ final class Narrator: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelega
         let u = AVSpeechUtterance(string: "Hi, I'm Notch. Ask me anything about your screen.")
         u.voice = v
         u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.98
-        synth.speak(u)
+        synth.speak(u); Agent.tmark("voice starts (system voice)")
     }
 
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, willSpeakRangeOfSpeechString r: NSRange, utterance u: AVSpeechUtterance) {
