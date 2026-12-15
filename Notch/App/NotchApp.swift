@@ -694,6 +694,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if let q = ProcessInfo.processInfo.environment["NOTCH_ASK"], !q.isEmpty {
             if ProcessInfo.processInfo.environment["NOTCH_ASK_LIVE"] == "1" { agent.liveChat = true }   // test the conversation-mode rules
+            if ProcessInfo.processInfo.environment["NOTCH_ASK_PREWARM"] == "1" { agent.prewarm() }   // test: keys pressed, user talking until NOTCH_ASK_DELAY
             if let q2 = ProcessInfo.processInfo.environment["NOTCH_ASK2"], !q2.isEmpty {
                 let delay = Double(ProcessInfo.processInfo.environment["NOTCH_ASK2_DELAY"] ?? "60") ?? 60
                 DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.agent.ask(q2) }

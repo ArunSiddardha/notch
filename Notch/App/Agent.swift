@@ -166,6 +166,23 @@ final class Agent: ObservableObject {
     private var fastEffort: String { settings.fastFirst ? "low" : settings.effort }
 
     /// Smart model choice: Haiku for quick jobs, Sonnet for most, your chosen model for hard thinking.
+    /// A short question with a one-line factual answer ("what's the capital of Australia", "how many legs does a spider
+    /// have"): the fast model answers these as well, and starts speaking about twice as fast. Anything about the screen,
+    /// asking to explain, show, draw or do something, stays on the main model.
+    static func isShortFact(_ request: String) -> Bool {
+        let r = request.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        let words = r.split(whereSeparator: { $0 == " " }).count
+        guard words >= 3, words <= 12, ProcessInfo.processInfo.environment["NOTCH_NO_FAST_FACTS"] == nil else { return false }
+        let starts = ["what's ", "what is ", "what was ", "what year", "who ", "when ", "where is ", "where's ", "which ",
+                      "how many ", "how much ", "how old ", "how tall ", "how far ", "how long ", "is ", "are ", "was ",
+                      "does ", "did ", "do ", "can ", "convert ", "define "]
+        guard starts.contains(where: { r.hasPrefix($0) }) else { return false }
+        let deeper = ["this", "that", "these", "here", "screen", "my ", " me", "explain", "why", "how does", "how do",
+                      "draw", "show", "step", "teach", "compare", "difference", "work", "page", "error", "code", "open",
+                      "click", "should i", "best", "plan", "write", "make", "create", " do in", " do when", "happen"]
+        return !deeper.contains(where: { r.contains($0) })
+    }
+
     private func route(_ request: String, round: Int, hasFiles: Bool) -> (String, String, ModelRouter.Tier) {
         guard settings.smartModels else { return (fastModel, fastEffort, .normal) }
         // a click-to-explore zoom is a normal explanation, however long its generated request is
@@ -179,6 +196,7 @@ final class Agent: ObservableObject {
         if t == .normal && Self.isExplanation(request) && deep.contains(where: { request.lowercased().contains($0) }) {
             pick = ("sonnet", "medium")
         }
+        if t == .normal, round == 0, !hasFiles, Self.isShortFact(request) { pick = ("haiku", "low") }
         if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("ROUTE \(t.rawValue) -> \(pick.0)/\(pick.1)") }
         return (pick.0, pick.1, t)
     }
@@ -352,8 +370,14 @@ final class Agent: ObservableObject {
     /// queue stop at once; what is already on screen stays (esc again clears it).
     /// The user is starting to ask (talk keys down, typing): get the prompt cache and voice ready
     /// while they speak, so the answer comes back seconds sooner.
+    /// The system prompt, byte-identical between questions so Claude's prompt cache is reused.
+    static func systemPrompt(quick: Bool) -> String {
+        (quick ? subscriptionQuickPrompt : subscriptionPrompt) + commandPrompt + Memory.context()
+    }
+
     func prewarm() {
-        // (Prompt-cache prewarming was measured on 2 Dec: cold vs warm differs by only ~0.2 s, so it isn't worth the usage.)
+        // No prompt-cache warm-up: measured 15 Dec, Claude Code's cache was still warm after 5.5 min idle, and a
+        // warm-up running while the user talks competed with the real question (slower, not faster).
         if voiceOn && Narrator.engine == "builtin" { LocalVoice.shared.warmUp() }
         // Look at the screen while the user is still talking (only when no "may I look?" question is needed),
         // so the first round doesn't wait for the screenshot and screen text after they let go.
@@ -1122,7 +1146,7 @@ final class Agent: ObservableObject {
             actedLastRound = false
             // The system prompt stays byte-identical between questions so Claude's prompt cache is reused
             // (any change re-sends all ~20k tokens: slower and dearer). Parts chosen per question ride in the message.
-            let sys = (useTier == .quick ? Self.subscriptionQuickPrompt : Self.subscriptionPrompt) + Self.commandPrompt + Memory.context()
+            let sys = Self.systemPrompt(quick: useTier == .quick)
             let perQuestion = Self.commandDetail(for: request + " " + steering.joined(separator: " "))
                 + (liveChat ? Self.livePrompt : "")
                 + (useTier == .quick ? "" : Self.references(for: request + " " + (lines.last(where: { $0.role == .assistant })?.text ?? "")))
