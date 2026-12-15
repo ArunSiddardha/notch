@@ -529,6 +529,37 @@ final class Agent: ObservableObject {
     /// The front window (owner pid, window number, title) at the moment of the last screenshot. Steps check it
     /// before clicking or typing: acting on an old picture of a screen that has since changed goes to the wrong place.
     private var shotWindow: String?
+    /// The last round ran steps (so the next one only checks the result and carries on).
+    private var actedLastRound = false
+    /// This run was started by the user's own trigger (a finger snap they set up): its steps don't ask again.
+    var preapproved = false
+
+    /// "Open TextEdit and…", "move the crit to tomorrow", "send it": things to do, not questions to answer.
+    static func isActionRequest(_ request: String) -> Bool {
+        var r = request.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        for p in ["hey notch,", "hey notch", "can you", "could you", "please", "and then", "now", "okay", "ok", "so"] where r.hasPrefix(p) {
+            r = String(r.dropFirst(p.count)).trimmingCharacters(in: CharacterSet(charactersIn: " ,."))
+        }
+        let verbs = ["open", "close", "move", "send", "reply", "write", "type", "make a", "make it", "create", "add", "delete", "remove",
+                     "order", "buy", "play", "pause", "start", "stop", "schedule", "book", "attach", "take a", "record", "click",
+                     "scroll", "go to", "search", "fill", "rename", "save", "download", "upload", "set", "turn", "change", "edit",
+                     "hit", "press", "select", "copy", "paste", "forward", "archive", "mark", "put", "drag", "resize", "zoom"]
+        return verbs.contains { r.hasPrefix($0 + " ") || r == $0 }
+    }
+
+    /// After open_app / open_url: carry on as soon as the app is in front (at most 1.2 s), not after a fixed wait.
+    static func waitForFront(appNamed name: String?) async {
+        let start = Date()
+        try? await Task.sleep(nanoseconds: 250_000_000)
+        while Date().timeIntervalSince(start) < 1.2 {
+            if let name, let front = NSWorkspace.shared.frontmostApplication?.localizedName,
+               front.lowercased().contains(name.lowercased()) || name.lowercased().contains(front.lowercased()) {
+                try? await Task.sleep(nanoseconds: 150_000_000)      // its window draws
+                return
+            }
+            try? await Task.sleep(nanoseconds: 80_000_000)
+        }
+    }
     static func frontWindowSignature() -> String {
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
         let me = ProcessInfo.processInfo.processIdentifier
@@ -647,6 +678,9 @@ final class Agent: ObservableObject {
         } else if Self.testAutoApprove && !isRisky {
             lines.append(ChatLine(role: .status, text: "Doing it (test auto-approve): \(explanation.isEmpty ? "\(steps.count) step(s)" : explanation)"))
             ok = true
+        } else if preapproved {
+            lines.append(ChatLine(role: .status, text: "Doing it (your trigger): \(explanation.isEmpty ? "\(steps.count) step(s)" : explanation)"))
+            ok = true
         } else if settings.bypassApprovals && !isRisky {
             lines.append(ChatLine(role: .status, text: "Doing it (bypass mode): \(explanation.isEmpty ? "\(steps.count) step(s)" : explanation)"))
             ok = true
@@ -671,7 +705,8 @@ final class Agent: ObservableObject {
             return ("The user declined. Do not retry; ask what they want instead.", true)
         }
         let touchesInput = steps.contains { [.type_text, .press_keys, .click].contains($0.kind) }
-        if touchesInput, ProcessInfo.processInfo.environment["NOTCH_TEST_IMAGE"] == nil,
+        let opensFirst = [.open_app, .open_url, .run_applescript].contains(steps[0].kind)   // the batch moves the window itself
+        if touchesInput, !opensFirst, ProcessInfo.processInfo.environment["NOTCH_TEST_IMAGE"] == nil,
            let then = shotWindow, then != Self.frontWindowSignature() {
             // the user switched window or tab (or a dialog came up) while deciding: never click from an old picture
             lines.append(ChatLine(role: .status, text: "The screen changed, looking again before acting"))
@@ -691,7 +726,7 @@ final class Agent: ObservableObject {
         }
         if touches {
             let what = steps.first(where: { [.type_text, .press_keys, .click].contains($0.kind) })?.summary ?? "Acting"
-            let seconds = settings.bypassApprovals ? 3 : 1
+            let seconds = (settings.bypassApprovals || Self.testAutoApprove || preapproved) ? 1 : 0   // a press of Allow already was the "go"
             overlay.setActing(targetApp?.localizedName ?? "your Mac")
             for n in stride(from: seconds, through: 1, by: -1) {
                 islandNote = "\(what) in \(n)…, esc stops"
@@ -715,7 +750,11 @@ final class Agent: ObservableObject {
                 lines.append(ChatLine(role: .error, text: msg))
                 return (report.joined(separator: "\n"), true)
             }
-            try? await Task.sleep(nanoseconds: step.kind == .open_url || step.kind == .open_app ? 1_200_000_000 : 250_000_000)
+            if step.kind == .open_app || step.kind == .open_url {
+                await Self.waitForFront(appNamed: step.kind == .open_app ? step.value : nil)
+            } else {
+                try? await Task.sleep(nanoseconds: 90_000_000)
+            }
         }
         overlay.buddyReturn()
         islandNote = nil
@@ -744,10 +783,18 @@ final class Agent: ObservableObject {
             attachments = []
         }
         UsageLog.shared.begin(request)
+        let benchStart = Date()
         if useSubscription {
             await runSubscription(request)
         } else {
             await runAPI(request)
+        }
+        if ProcessInfo.processInfo.environment["NOTCH_BENCH"] == "1" {
+            // Dev: how long a whole task took, and what Notch said and did, then quit.
+            print(String(format: "BENCH total %.1fs", Date().timeIntervalSince(benchStart)))
+            for l in lines { print("BENCH \(l.role): \(l.text.prefix(160))") }
+            fflush(stdout)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NSApp.terminate(nil) }
         }
         // Token use for this task (all its rounds), measured from Claude Code's own numbers, under the answer.
         let used = UsageLog.shared.finish()
@@ -828,7 +875,14 @@ final class Agent: ObservableObject {
             var visualShown = false
             // One visual per question: a follow-up round (after steps ran) must not draw a second card on top of the first.
             let hadVisual = visualThisRequest
-            let (useModel, useEffort, useTier) = route(request, round: round, hasFiles: !files.isEmpty)
+            var (useModel, useEffort, useTier) = route(request, round: round, hasFiles: !files.isEmpty)
+            if round > 0, actedLastRound, !visualThisRequest, guideStep == 0, pagesRead == 0 {
+                // mid-task: just check the result and do the next batch, like a fast human (quick model, lean brief)
+                (useModel, useEffort, useTier) = ("haiku", "low", .quick)
+            } else if round == 0, files.isEmpty, Self.isActionRequest(request), useTier == .normal {
+                useTier = .quick          // a thing to do needs the acting brief, not the drawing and 3D manual
+            }
+            actedLastRound = false
             let sys = (useTier == .quick ? Self.subscriptionQuickPrompt : Self.subscriptionPrompt) + Self.commandPrompt + Memory.context()
                 + (useTier == .quick ? "" : Self.references(for: request + " " + (lines.last(where: { $0.role == .assistant })?.text ?? "")))
             if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("PROMPT \(useTier.rawValue): \(sys.count) chars (~\(sys.count / 4) tokens)") }
@@ -840,6 +894,7 @@ final class Agent: ObservableObject {
             if round == 0 { openerSpoken = false }
             mainThinking = false
             if round == 0, useTier != .quick, request.split(separator: " ").count >= 7, !request.hasPrefix("Zoom into"),
+               !Self.isActionRequest(request),
                ProcessInfo.processInfo.environment["NOTCH_DRY_QS"] == nil {
                 openerTask = Task { @MainActor [weak self] in
                     guard let a = try? await SubscriptionClient.ask(model: "haiku", system: Self.openerPrompt,
@@ -1041,7 +1096,8 @@ final class Agent: ObservableObject {
             // ("open Terminal and tell me what's going on"). The next round says so or finishes.
             islandNote = "Looking at the result…"
             let opened = answer.steps.contains { ($0["kind"] as? String) == "open_app" || ($0["kind"] as? String) == "open_url" }
-            try? await Task.sleep(nanoseconds: opened ? 1_500_000_000 : 700_000_000)   // let the screen settle
+            try? await Task.sleep(nanoseconds: opened ? 500_000_000 : 300_000_000)   // let the screen settle
+            actedLastRound = true
         }
     }
 
@@ -1609,6 +1665,10 @@ final class Agent: ObservableObject {
     never click or type into Terminal yourself. Use app_command code.send ("<session> | <message>") to send, code.ask
     to send and get its answer back, code.reply to read what it last said. If it says it can't tell which session,
     ask the user using the names it lists. Claude in the browser or the Claude app is different: use the screen.
+    SPEED: work like a fast person. Put every step you can already see into ONE batch (open the app, cmd+n, type all
+    the text, select and format it) rather than one step per round. Prefer keyboard shortcuts, AppleScript and URLs
+    over clicking. While acting, reply in at most 6 words naming the concrete thing ("Moving the crit to tomorrow."),
+    never "I'm opening X and doing Y for you".
     After each batch you get a fresh screenshot; continue until the task is done, then stop.
     Finish the job yourself. If the screenshot shows the wrong app, window or tab (the user moved, a dialog popped up,
     another Chrome window came forward), get back to the target yourself: Chrome tabs → press_keys cmd+shift+a and

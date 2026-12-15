@@ -599,7 +599,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 guard let data = FileManager.default.contents(atPath: img) else { NSApp.terminate(nil); return }
                 let ocr = await ScreenText.lines(in: data) ?? ""
                 // bench: a fresh (uncached) prompt, optionally pre-warmed while the "user speaks" for 4 s
-                let system = Agent.subscriptionPromptFor(qs) + (ProcessInfo.processInfo.environment["NOTCH_DRY_NONCE"] == "1" ? "\n(bench \(UUID().uuidString))" : "")
+                let system = (ProcessInfo.processInfo.environment["NOTCH_DRY_QUICK"] == "1" ? Agent.subscriptionQuickPrompt + Agent.commandPrompt : Agent.subscriptionPromptFor(qs)) + (ProcessInfo.processInfo.environment["NOTCH_DRY_NONCE"] == "1" ? "\n(bench \(UUID().uuidString))" : "")
                 if ProcessInfo.processInfo.environment["NOTCH_DRY_PREWARM"] == "1" {
                     SubscriptionClient.prewarm(model: "sonnet", system: system)
                     try? await Task.sleep(nanoseconds: 4_000_000_000)
@@ -613,6 +613,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     let tier = ModelRouter.tier(for: q, round: 0, hasFiles: false)
                     var (model, effort) = ModelRouter.pick(tier, best: "opus", bestEffort: "medium")
                     if let e = ProcessInfo.processInfo.environment["NOTCH_DRY_EFFORT"] { effort = e }
+                    if let m = ProcessInfo.processInfo.environment["NOTCH_DRY_MODEL"] { model = m }
                     if let a = try? await SubscriptionClient.ask(model: model, system: system, content: content, effort: effort) {
                         let els = a.ui["elements"] as? [JSON] ?? []
                         print("\nQ: \(q)  [\(model)/\(effort), \(Int(Date().timeIntervalSince(t0)))s]")
@@ -620,7 +621,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         print("USAGE: \(UsageLog.shared.current.line)"); UsageLog.shared.begin("")
                         print("ANSWER:\n\(a.answer)")
                         for e in els { print(" - \(e["type"] as? String ?? "?") \((e["look"] as? String).map { "[\($0)] " } ?? "")\(((e["say"] as? String) ?? (e["title"] as? String) ?? "").prefix(110))") }
-                        if let st = a.ui["steps"] as? [JSON], !st.isEmpty { print(" steps: \(st.map { "\($0["kind"] ?? "")" })") }
+                        if !a.steps.isEmpty { print(" steps: \(a.steps.map { "\($0["kind"] ?? "") \($0["value"] ?? "")" })") }
                         if let pl = a.ui["places"] as? [String], !pl.isEmpty { print(" places: \(pl.joined(separator: " | "))") }
                         else if Agent.wantsMap(request: qs, reply: a.reply + " " + a.answer),
                                 let b = try? await SubscriptionClient.ask(model: "haiku", system: "From the travel answer below, list only the places to pin, in visiting order, as 'Place, Town' in the places field. Reply with one short sentence.",
