@@ -2,7 +2,7 @@
 
 You are an AI agent with a terminal on the user's Mac, and they asked you to install Notch. Follow the steps in order. Each has a check; don't move on until it passes.
 
-Notch is a free, open-source (MIT) voice assistant that lives in the Mac's notch. The user holds Control + Option and talks. It sees the screen, answers out loud, draws on the screen, and clicks or types after they say yes.
+Notch is a free, open-source (MIT) voice assistant that lives in the Mac's notch. The user holds Control + Option and talks. It sees the screen, answers out loud, draws on the screen, and clicks or types for them. Safe steps just run; sending, paying, deleting and other risky steps ask first.
 
 ## Rules
 
@@ -79,7 +79,7 @@ If Notch was already set up, no guide appears: go to step 5. On a first install,
 > - **Microphone:** so it hears you while you hold the keys.
 > - **Screen Recording:** so it can see what you're asking about. macOS may ask to quit and reopen Notch after this. Say yes.
 > - **Input Monitoring:** so it notices Control + Option in any app.
-> - **Accessibility:** only needed if you want it to click and type for you. You can add it later.
+> - **Accessibility:** only needed if you want it to click and type for you. It does safe steps without asking and asks before risky ones, like sending or deleting. You can add it later.
 >
 > Tell me when you've finished.
 
