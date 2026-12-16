@@ -6,14 +6,14 @@
     <description>Notch updates</description>
     <language>en</language>
     <item>
-      <title>Notch 0.1.10</title>
-      <pubDate>Tue, 15 Dec 2026 13:47:19 GMT</pubDate>
-      <sparkle:version>11</sparkle:version>
-      <sparkle:shortVersionString>0.1.10</sparkle:shortVersionString>
+      <title>Notch 0.1.11</title>
+      <pubDate>Wed, 16 Dec 2026 14:08:04 GMT</pubDate>
+      <sparkle:version>12</sparkle:version>
+      <sparkle:shortVersionString>0.1.11</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
-      <sparkle:releaseNotesLink>https://github.com/ArunSiddardha/notch/releases/tag/v0.1.10</sparkle:releaseNotesLink>
-      <description><![CDATA[<ul><li>Faster answers: Notch reuses Claude&#x27;s cache, about 1.5 s sooner to first words</li><li>Short factual questions use the fast model</li></ul>]]></description>
-      <enclosure url="https://github.com/ArunSiddardha/notch/releases/download/v0.1.10/Notch.dmg" length="23350850" type="application/octet-stream" sparkle:edSignature="Lhaof4doejpiIqxRUP8HnyIY3gLqftRA/X/lBJKuYYjJ+qxE2Veg4jWhp25aKvFSMme2ZEy9W6/A/8PdHpSxCg=="/>
+      <sparkle:releaseNotesLink>https://github.com/ArunSiddardha/notch/releases/tag/v0.1.11</sparkle:releaseNotesLink>
+      <description><![CDATA[<ul><li>Choose the keys you hold to talk, in Settings</li><li>The notch tells you when you hold the wrong keys</li></ul>]]></description>
+      <enclosure url="https://github.com/ArunSiddardha/notch/releases/download/v0.1.11/Notch.dmg" length="23360134" type="application/octet-stream" sparkle:edSignature="oShwfmpTFes9qdA8KtbH7OOU+2RNKPunxgD/0AePf76kNdxZBaItObBO1NrOxYwysP6BbI5eMzhtXt3cKhafDg=="/>
     </item>
   </channel>
 </rss>
