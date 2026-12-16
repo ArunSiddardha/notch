@@ -663,6 +663,41 @@ final class Agent: ObservableObject {
     var preapproved = false
 
     /// "Open TextEdit and…", "move the crit to tomorrow", "send it": things to do, not questions to answer.
+    /// "Open some articles and teach me", "walk me through this paper", "keep going": a lesson across several pages.
+    /// It keeps the teaching brief and the better model to the end, and only stops when the lesson is finished.
+    static func isLesson(_ request: String, after earlier: [String]) -> Bool {
+        func teaches(_ s: String) -> Bool {
+            let t = s.lowercased()
+            return ["teach", "learn", "walk me", "walk through", "step by step", "line by line", "read it with me", "highlight",
+                    "show me visually", "reference article", "some articles", "explain this paper", "explain the paper",
+                    "go through", "understand this"].contains { t.contains($0) }
+        }
+        if teaches(request) { return true }
+        let t = request.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: " .,!?"))
+        let carryOn = ["continue", "keep going", "go on", "next", "carry on", "why are you stopping", "don't stop", "more"]
+        return t.split(separator: " ").count <= 10 && carryOn.contains { t.hasPrefix($0) || t.contains("why are you stopping") }
+            && earlier.suffix(3).contains(where: teaches)
+    }
+
+    static let lessonNotes = """
+
+    THIS IS A LESSON: you lead it from start to finish without the user having to say "continue".
+    - Plan 3 to 5 stops (pages, or parts of the page on screen) that together teach the topic. Say the plan in one sentence.
+    - Each round is one stop. First explain what is on screen NOW: 2-4 marks on the exact lines or parts that matter, each
+      with a say that explains what it means in plain words. Then, in the same answer, put the step that goes to the next
+      stop (open_url for a page you know, or scroll) and done false. Notch finishes speaking before it moves.
+    - The page you asked for is in the NEXT screenshot: never describe it before you see it. If a page is blocked, empty or
+      shows a login wall, leave reply empty, mark nothing and open another source.
+    - Never guess an article's address. For articles, FIRST find links that exist: in round 1, along with your one-sentence plan,
+      use {kind:"read_page", value:"https://html.duckduckgo.com/html/?q=<words>"} (invisible), then open the best results.
+      Never show a search page. Addresses you are sure of (an official home page, Wikipedia, arXiv) can be opened directly.
+    - A paper on arXiv: open https://arxiv.org/html/<id> (figures and text can be marked), not the PDF.
+    - Go straight to the part that matters: add #:~:text=<its exact first words, %20 for spaces> to the address, or scroll.
+      While still scrolling towards it, leave reply empty. If it isn't there after 3 scrolls, teach it with your own diagram.
+    - Leave "answer" and "next" empty until the last stop. The last round: no steps, done true, a spoken summary that ties the
+      stops together, and the full written answer.
+    """
+
     static func isActionRequest(_ request: String) -> Bool {
         var r = request.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         for p in ["hey notch,", "hey notch", "can you", "could you", "please", "and then", "now", "okay", "ok", "so"] where r.hasPrefix(p) {
@@ -860,7 +895,7 @@ final class Agent: ObservableObject {
             return ("NOT DONE: the front window changed after the screenshot (another window, tab or dialog is on top now). Nothing was clicked or typed. Look at the NEW screenshot and re-plan; if the target isn't visible, say what to bring forward instead of opening or activating apps.", false)
         }
         onBeforeSteps?()
-        overlay.clear()
+        overlay.clear(keepAnswer: onlyScrolling)       // opening or scrolling a page: the user is still reading the answer
         // A short countdown before touching the user's apps, so they can see what's coming and stop it.
         let touches = steps.contains { [.type_text, .press_keys, .click, .drag].contains($0.kind) }
         if (touches || steps.contains { $0.kind == .scroll }) && !MacStep.canControlInput {   // opening a link or app needs no permission
@@ -1074,14 +1109,17 @@ final class Agent: ObservableObject {
             let t = l.text.count > limit ? String(l.text.prefix(limit)) + "…" : l.text
             return (l.role == .user ? "User: " : "You: ") + t
         }
+        let lesson = Self.isLesson(request, after: lines.dropLast().filter { $0.role == .user }.map(\.text))
+        var emptyRounds = 0
         var progress: [String] = []
         var guideStep = 0
-        defer { guide.finish(); islandNote = nil }
+        MacStep.checkLinks = lesson
+        defer { guide.finish(); islandNote = nil; MacStep.checkLinks = false }
         pagesRead = 0
         var visualThisRequest = false
         for round in 0..<24 {
             // Reading a long page may take up to ~10 rounds; other tasks stop at maxRounds.
-            if round >= Self.maxRounds + steerRounds && guideStep == 0 && pagesRead == 0 { return }
+            if round >= (lesson ? 14 : Self.maxRounds) + steerRounds && guideStep == 0 && pagesRead == 0 { return }
             if pagesRead > 12 { return }
             if Task.isCancelled { return }
             var (screen, mapping) = ([JSON](), ScreenMapping?.none)
@@ -1167,7 +1205,9 @@ final class Agent: ObservableObject {
             // One visual per question: a follow-up round (after steps ran) must not draw a second card on top of the first.
             let hadVisual = visualThisRequest
             var (useModel, useEffort, useTier) = route(request, round: round, hasFiles: !files.isEmpty)
-            if round > 0, actedLastRound, !visualThisRequest, guideStep == 0, pagesRead == 0 {
+            if lesson {
+                if useTier == .quick || useModel == "haiku" { (useModel, useEffort, useTier) = ("sonnet", "low", .normal) }
+            } else if round > 0, actedLastRound, !visualThisRequest, guideStep == 0, pagesRead == 0 {
                 // mid-task: just check the result and do the next batch, like a fast human (quick model, lean brief)
                 (useModel, useEffort, useTier) = ("haiku", "low", .quick)
             } else if round == 0, files.isEmpty, Self.isActionRequest(request), useTier == .normal {
@@ -1178,7 +1218,7 @@ final class Agent: ObservableObject {
             // (any change re-sends all ~20k tokens: slower and dearer). Parts chosen per question ride in the message.
             let sys = Self.systemPrompt(quick: useTier == .quick)
             let perQuestion = Self.commandDetail(for: request + " " + steering.joined(separator: " "))
-                + (liveChat ? Self.livePrompt : "")
+                + (liveChat ? Self.livePrompt : "") + (lesson ? Self.lessonNotes : "")
                 + (useTier == .quick ? "" : Self.references(for: request + " " + (lines.last(where: { $0.role == .assistant })?.text ?? "")))
             if !perQuestion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 blocks.insert(["type": "text", "text": "Notes for this request (same authority as your instructions):\n" + perQuestion], at: 0)
@@ -1209,7 +1249,7 @@ final class Agent: ObservableObject {
                     if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("OPENER \(r)") }
                 }
             }
-            let streamActs = (settings.bypassApprovals || settings.trustedActions || Self.testAutoApprove || preapproved) && steering.isEmpty
+            let streamActs = !lesson && (settings.bypassApprovals || settings.trustedActions || Self.testAutoApprove || preapproved) && steering.isEmpty
                 && guideStep == 0 && MacStep.canControlInput && ProcessInfo.processInfo.environment["NOTCH_NO_STREAM"] == nil
             if streamActs { streamBegin(mapping: mapping) } else { streamStopped = true }
             var stepSink: (@MainActor (JSON) -> Void)? = nil
@@ -1411,6 +1451,13 @@ final class Agent: ObservableObject {
             }
             guard !answer.steps.isEmpty else {
                 if !steering.isEmpty { continue }        // the user said more while this round was thinking
+                // Claude said it isn't finished but gave no next step: ask for it once instead of going silent.
+                if !answer.done, emptyRounds == 0, round > 0 || lesson, !answer.reply.hasSuffix("?"), !Task.isCancelled {
+                    emptyRounds += 1
+                    progress.append("You said (round \(round + 1)): \(answer.reply)\nYou marked this as not done but gave no step. Do the next step now, or finish with the full answer.")
+                    await overlay.waitUntilPlayed()
+                    continue
+                }
                 return
             }
             // The user spoke while this round was thinking: its steps follow the old request, so don't run them.
@@ -1419,7 +1466,8 @@ final class Agent: ObservableObject {
             if streamedFailed { (report, failed) = ("", true) }
             else { (report, failed) = await runSteps(answer.steps, explanation: answer.explanation, mapping: mapping, skip: streamedCount) }
             if failed && report.contains("declined") && steering.isEmpty { return }
-            progress.append(report)
+            progress.append((lesson && !answer.reply.isEmpty ? "Explained in round \(round + 1): \(answer.reply)\n" : "") + report)
+            emptyRounds = 0
             if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("ROUND done=\(answer.done) failed=\(failed) steps=\(answer.steps.count)") }
             // The batch finished the whole job (the model said done with it) and every step went through:
             // stop here instead of spending a round looking at the result.

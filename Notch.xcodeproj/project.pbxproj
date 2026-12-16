@@ -91,6 +91,7 @@
 		7E811E99D2FBECBDD03BF0A0 /* MarkMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9045388BD509554B262D1F21 /* MarkMode.swift */; };
 		7EFE1EB6C4DF0F4D9AF6DF9D /* UsageHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923CA94EFF9C49E9DB8830E0 /* UsageHistoryView.swift */; };
 		7F6CBCCD921CE677B98E7974 /* MeetingMoments.swift in Sources */ = {isa = PBXBuildFile; fileRef = F55D0BF3C5DC81D96D36AE79 /* MeetingMoments.swift */; };
+		8196E05CD5B1AF59143FF2DE /* TestBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01A8385068D45A629BAB71D1 /* TestBrowser.swift */; };
 		827FC1836AA1E9EB714029FD /* ModelRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF58F117DDA80653D90AD78F /* ModelRouter.swift */; };
 		829FCA07030BB87BFBD9CE53 /* Modules.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7F9DA6D10B8745835F5E815 /* Modules.swift */; };
 		8557FAE964CDEA0CFEE2C86C /* AwaySummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EBD19A6DF1291606E387EAF /* AwaySummary.swift */; };
@@ -156,6 +157,7 @@
 
 /* Begin PBXFileReference section */
 		01029DD943FCBF9385D20011 /* MirrorModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MirrorModule.swift; sourceTree = "<group>"; };
+		01A8385068D45A629BAB71D1 /* TestBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestBrowser.swift; sourceTree = "<group>"; };
 		02DC0FB4F3DD395649D88202 /* ExplainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExplainerView.swift; sourceTree = "<group>"; };
 		03BF42E7ADEBA92B9433B567 /* DemoStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoStage.swift; sourceTree = "<group>"; };
 		0506C14F11D98465749101F8 /* Instant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Instant.swift; sourceTree = "<group>"; };
@@ -447,6 +449,7 @@
 				E26A9D6780D9CDDDCC6D874B /* SubscriptionClient.swift */,
 				EBA3FC8C0DB650A7B2240CE0 /* TalkKeys.swift */,
 				DAC06DFA64DF1EF2BF2F50E2 /* TerminalAccess.swift */,
+				01A8385068D45A629BAB71D1 /* TestBrowser.swift */,
 				BCBFBA32F486BC78D31012BB /* TripBoard.swift */,
 				F47D532772ABE691C7EFA211 /* Uninstall.swift */,
 				1ADF738BBF1590F13181E976 /* Updater.swift */,
@@ -747,6 +750,7 @@
 				DF0A40AB4502D01106775966 /* TalkKeys.swift in Sources */,
 				D9CDF3B0B8F00C05331CE14D /* TeleprompterModule.swift in Sources */,
 				02F56DF99A3F896C8881AF0C /* TerminalAccess.swift in Sources */,
+				8196E05CD5B1AF59143FF2DE /* TestBrowser.swift in Sources */,
 				11CE09CE3CA77EA691A9CE0A /* TimeTrackingModule.swift in Sources */,
 				BA7A240BFDED119F33E2FF95 /* TimersModule.swift in Sources */,
 				2E86828DF3AEA0F077F61D72 /* TriggersModule.swift in Sources */,
@@ -892,7 +896,7 @@
 				CODE_SIGN_ENTITLEMENTS = Notch/Notch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 13;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_TEAM = J3JQ6D6LG4;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -916,7 +920,7 @@
 				CODE_SIGN_ENTITLEMENTS = Notch/Notch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 13;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_TEAM = J3JQ6D6LG4;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;

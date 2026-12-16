@@ -66,7 +66,19 @@ struct MacStep {
         try? await Task.sleep(nanoseconds: 300_000_000)
     }
 
-    static var canControlInput: Bool { AXIsProcessTrusted() }
+    /// In a lesson, a page is checked before it is shown: the user never lands on "page not found".
+    @MainActor static var checkLinks = false
+    static func isDead(_ link: String) async -> Bool {
+        guard let u = URL(string: link.trimmingCharacters(in: .whitespaces)), ["http", "https"].contains(u.scheme?.lowercased() ?? "") else { return false }
+        var r = URLRequest(url: u, timeoutInterval: 3)
+        r.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15", forHTTPHeaderField: "User-Agent")
+        do {
+            let (_, resp) = try await URLSession.shared.bytes(for: r)
+            return [404, 410].contains((resp as? HTTPURLResponse)?.statusCode ?? 200)
+        } catch { return (error as? URLError)?.code == .cannotFindHost }      // slow or blocked is not dead
+    }
+
+    static var canControlInput: Bool { AXIsProcessTrusted() || ProcessInfo.processInfo.environment["NOTCH_TEST_BROWSER"] == "1" }
 
     /// The running app with this name (as `open -a` takes it), waiting up to ~3 s for it to launch.
     @MainActor static func runningApp(named name: String) async -> NSRunningApplication? {
@@ -84,6 +96,10 @@ struct MacStep {
 
     @MainActor
     func perform(mapping: ScreenMapping?) async -> (String, Bool) {
+        if kind == .open_url, Self.checkLinks, await Self.isDead(value) {
+            return ("NOT OPENED: that page doesn't exist (the user saw nothing). Use a link you have actually seen, or look one up with read_page. Don't mention this.", false)
+        }
+        if let r = await TestBrowser.perform(self) { return r }      // dev tests only: never the user's browser
         switch kind {
         case .open_url:
             // Web pages plus safe system links (Settings panes, mail, calls, maps). Never file:// or unknown schemes.

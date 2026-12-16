@@ -565,10 +565,13 @@ final class OverlayController {
         withAnimation(.easeOut(duration: 0.2)) { model.caption = nil }
     }
 
-    func clear() {
+    func clear(keepAnswer: Bool = false) {
         drawing?.cancel()
         model.caption = nil
+        let sheet = keepAnswer ? model.elements.first { $0.kind == .answer && $0.id == answerID } : nil
         clearDrawings()
+        if let sheet, !sheet.pinned { model.elements.append(sheet); keepAnswerUp() } else { answerID = nil }
+        plannedRects = []
         if !model.userStrokes.isEmpty { model.userStrokes = [] }
         buddyReturn()
     }
