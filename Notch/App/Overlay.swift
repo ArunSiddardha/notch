@@ -15,7 +15,7 @@ import Combine
 import SwiftUI
 
 struct OverlayElement: Identifiable {
-    enum Kind: String { case highlight, point, card, steps, arrow, circle, underline, label, diagram, graphic, sticky, highlighter, explainer, margin }
+    enum Kind: String { case highlight, point, card, steps, arrow, circle, underline, label, diagram, graphic, sticky, highlighter, explainer, margin, answer }
     struct Node: Hashable { let id: String; let label: String; let detail: String; var shape = "box"; var say = "" }
     struct Edge: Hashable { let from: String; let to: String; let label: String }
     var id = UUID()
@@ -332,6 +332,7 @@ final class OverlayController {
             parsed[i].pinned = true                    // a sticky note stays until closed
             onSticky?(parsed[i])
         }
+        plannedRects += parsed.map(\.rect)
         var flyTarget: (CGPoint, String)?
         if let i = parsed.firstIndex(where: { $0.kind == .point }) {
             flyTarget = (parsed[i].rect.origin, parsed[i].title)
@@ -609,16 +610,26 @@ final class OverlayController {
 
     /// Explanations (diagrams, graphics, cards) stay until esc, a new question or 2 minutes.
     /// Pointing marks (highlights, arrows, circles) clear as soon as the user clicks or switches app.
-    private static let lasting: Set<OverlayElement.Kind> = [.diagram, .graphic, .card, .steps, .sticky, .explainer, .margin]
-    static let movable: Set<OverlayElement.Kind> = [.diagram, .graphic, .sticky, .explainer]
+    private static let lasting: Set<OverlayElement.Kind> = [.diagram, .graphic, .card, .steps, .sticky, .explainer, .margin, .answer]
+    static let movable: Set<OverlayElement.Kind> = [.diagram, .graphic, .sticky, .explainer, .answer]
     var hasDrawings: Bool { model.elements.contains { !$0.pinned } || !model.userStrokes.isEmpty }
 
     /// A new question: pointing marks go, explanations stay so the user can ask about them.
-    func newQuestion() { clearPointing() }
+    /// The last written answer goes too (it is in the chat), unless pinned.
+    func newQuestion() {
+        answerID = nil; plannedRects = []
+        model.elements.removeAll { $0.kind == .answer && !$0.pinned }
+        clearPointing()
+    }
+    /// The answer sheet being written for this question, and where this answer's drawings will go.
+    var answerID: UUID?
+    var plannedRects: [CGRect] = []
+    var answerOnScreen: Bool { model.elements.contains { $0.kind == .answer } }
+    func keepAnswerUp() { scheduleAutoClear() }
 
     /// What is on screen now, in words, so follow-up questions can refer to it.
     var describeDrawings: String {
-        model.elements.map { e in
+        model.elements.filter { $0.kind != .answer }.map { e in
             switch e.kind {
             case .graphic: return "graphic \"\(e.title)\" (its html: \(e.html.prefix(5000)))"
             case .diagram: return "diagram \"\(e.title)\" with nodes \(e.nodes.map(\.label).joined(separator: ", "))"
@@ -921,6 +932,8 @@ struct OverlayView: View {
             MarginNote(el: el, screen: screen)
         case .graphic:
             GraphicView(el: el, screen: screen)
+        case .answer:
+            AnswerSheetView(el: el)
         case .card, .steps:
             let w = el.rect.width > 40 ? el.rect.width : 320
             CardView(el: el)
@@ -1445,7 +1458,7 @@ struct CardChrome: View {
             .offset(x: rect.height < 220 ? 22 : 0, y: rect.height < 220 ? -22 : 0)   // small notes: just outside the corner
         }
         .overlay(alignment: .bottom) {
-            if showTip {
+            if showTip, model.elements.first(where: { $0.id == id })?.kind != .answer {
                 Text(is3D ? "Drag to turn it, top edge moves it, double-click resets" : "Drag to move, pin to keep, × to close")
                     .font(.notch(12, .semibold))
                     .foregroundStyle(.white)

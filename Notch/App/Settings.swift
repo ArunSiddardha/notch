@@ -88,6 +88,10 @@ final class AppSettings: ObservableObject {
     @Published var fastFirst: Bool {
         didSet { UserDefaults.standard.set(fastFirst, forKey: "fastFirst") }
     }
+    /// The written answer opens on the screen itself, not only inside the notch.
+    @Published var answersOnScreen: Bool {
+        didSet { UserDefaults.standard.set(answersOnScreen, forKey: "answersOnScreen") }
+    }
     /// Bigger chat text and buttons (easier to read).
     /// Subtitles of what Notch is saying, at the bottom of the screen.
     @Published var captions: Bool {
@@ -135,6 +139,7 @@ final class AppSettings: ObservableObject {
         showTokenUse = UserDefaults.standard.object(forKey: "showTokenUse") as? Bool ?? true
         smartModels = UserDefaults.standard.object(forKey: "smartModels") as? Bool ?? true
         largeText = UserDefaults.standard.bool(forKey: "largeText")
+        answersOnScreen = UserDefaults.standard.object(forKey: "answersOnScreen") as? Bool ?? true
         captions = UserDefaults.standard.object(forKey: "captions") as? Bool ?? true
         askBeforeLooking = UserDefaults.standard.object(forKey: "askBeforeLooking") as? Bool ?? true
         bypassApprovals = UserDefaults.standard.bool(forKey: "bypassApprovals")

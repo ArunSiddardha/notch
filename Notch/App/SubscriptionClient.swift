@@ -56,7 +56,7 @@ enum SubscriptionClient {
         [
             "type": "object",
             "properties": [
-                "reply": ["type": "string", "description": "One to three short spoken sentences."],
+                "reply": ["type": "string", "description": "What you say out loud: the complete answer in plain spoken sentences (1-2 for a fact or command, 3-7 for an explanation, examples, advice or a plan). Say the content itself, never just announce it (not 'Here are some questions')."],
                 "job": ["type": "string", "description": "Only when you will act on the Mac (steps): the task's name in 2-4 words, Title case, no punctuation, e.g. 'Play 2048', 'Draft email to Andrew', 'Clock illustration'. Shown in the notch while you work. Omit otherwise."],
                 "answer": ["type": "string", "description": "WRITE THIS FIELD LAST, after elements (the drawing must start first). The full WRITTEN answer shown in the chat as a card, for any explanation, how-to, steps, facts, comparison or research (omit only for pure commands and small talk). Markdown: optional '## ' heading lines, numbered steps '1. ', bullets '- ', **bold** key terms, links. Specific and complete like a great expert friend: real names, numbers, dates, fees, documents, where to go, what to click, why it works, the catch most people miss. 60-260 words. Not a repeat of the reply."],
                 "visual": ["type": "object", "description": "ONLY when a picture teaches what words and on-screen marks can't (how a system/process works, a cycle, a timeline, A vs B, numbers). Leave it OUT for what's-on-my-screen questions (mark the screen instead), small questions, facts, talk-only follow-ups, and anything already drawn in this chat. Fields: kind (diagram = DEFAULT for how something works / connects / flows: a hand-written sketch, boxes = stages in flow order, each stage with its say, edges optional (from/to = stage labels); loop for cycles, steps for how-to/sequences, compare for A vs B, timeline for time, bars for numbers: seats, votes, prices, shares — stages with label + value + display), title (the idea), stages (3-6: label 2-4 words, detail 3-7 words, color blue/purple/salmon/green), sides (compare: two {name, points}), center (loop middle), takeaway, look (paper/board/ink), x, y, width, height (empty area beside the subject, ~560x420, screenshot pixels).",
@@ -94,7 +94,7 @@ enum SubscriptionClient {
                     "required": ["instruction", "x", "y"],
                 ],
                 "next": ["type": "array", "items": ["type": "string"], "maxItems": 3,
-                         "description": "WRITE LAST. 2-3 follow-ups the user would most likely want next, each 2-6 words, phrased as the user would say it and specific to THIS answer (\"Show the Kop in 3D\", \"Compare with Old Trafford\", \"Draft the reply for me\"). When your reply asks the user a question (a choice, plan-with-me), these are its 2-3 answers instead (\"Plan it with me\", \"Run it in the background\", \"Quick answer\"). Never generic (\"Tell me more\", \"Any questions?\"). Empty for commands, small talk and while acting."],
+                         "description": "WRITE LAST. 2-3 follow-ups the user would most likely want next, each 2-6 words, phrased as the user would say it and specific to THIS answer (\"Show the Kop in 3D\", \"Compare with Old Trafford\", \"Draft the reply for me\"). Extras only: never something they already asked for that you left out (do that now instead). When your reply has to ask a question, these are its 2-3 answers. Never generic (\"Tell me more\", \"Any questions?\"). Empty for commands, small talk, role-play and while acting."],
                 "places": ["type": "array", "items": ["type": "string"], "description": "Trips, sights, restaurants, a route or a day plan: every stop in visiting order as 'Place, Town' (e.g. 'Bekal Fort, Kasaragod'); for a trip of 2+ days prefix each with its day: 'Day 3: Edakkal Caves, Wayanad'. Notch pins them on a map card with the driving route. Empty otherwise."],
                 "remember": ["type": "string", "description": "Only when the user asks you to remember something, or states a lasting preference: the fact in one short sentence. Otherwise empty."],
             ],
@@ -162,6 +162,12 @@ enum SubscriptionClient {
         if let effort, ["low", "medium", "high"].contains(effort) { args += ["--effort", effort] }
         p.arguments = args
         p.currentDirectoryURL = FileManager.default.temporaryDirectory
+        // Low effort is for talking: no hidden thinking first (it added 2 s of silence). Harder asks use medium or high.
+        if effort == "low", ProcessInfo.processInfo.environment["NOTCH_KEEP_THINKING"] == nil {
+            var env = ProcessInfo.processInfo.environment
+            env["MAX_THINKING_TOKENS"] = "0"
+            p.environment = env
+        }
         let stdin = Pipe(), stdout = Pipe(), stderr = Pipe()
         p.standardInput = stdin; p.standardOutput = stdout; p.standardError = stderr
 

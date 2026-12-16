@@ -66,8 +66,6 @@ final class Agent: ObservableObject {
     private var draftLine: Int?
     /// The quick spoken opener for a long think (cancelled the moment the real reply starts).
     private var openerTask: Task<Void, Never>?
-    /// The opener was spoken for this request: the main reply is then shown but not spoken (never two openings).
-    private var openerSpoken = false
     /// The main answer opened with a thinking block (a long wait is coming): only then may the opener be used.
     private var mainThinking = false
     @Published var liveTranscript = ""
@@ -166,6 +164,20 @@ final class Agent: ObservableObject {
     private var fastEffort: String { settings.fastFirst ? "low" : settings.effort }
 
     /// Smart model choice: Haiku for quick jobs, Sonnet for most, your chosen model for hard thinking.
+    /// The user can read this answer on the screen: the answer sheet, or captions while it is spoken.
+    var wordsOnScreen: Bool { overlay.answerOnScreen || (voiceOn && settings.captions) }
+
+    /// The part of a reply that can be spoken now: whole sentences only while it's still being written, the rest at the end.
+    static func speakable(_ full: String, from start: Int, final: Bool) -> (String, Int) {
+        let rest = String(full.dropFirst(start))
+        if final { return (rest.trimmingCharacters(in: .whitespacesAndNewlines), full.count) }
+        // a sentence ends at . ! ? followed by a space and something that starts a sentence (so not "3.5" or "e.g. this")
+        guard let r = rest.range(of: #"[.!?]["”’')]*\s+(?=[A-Z"“‘'])"#, options: [.regularExpression, .backwards]) else { return ("", start) }
+        let chunk = String(rest[..<r.upperBound])
+        guard chunk.count >= 25 else { return ("", start) }
+        return (chunk.trimmingCharacters(in: .whitespacesAndNewlines), start + chunk.count)
+    }
+
     /// A short question with a one-line factual answer ("what's the capital of Australia", "how many legs does a spider
     /// have"): the fast model answers these as well, and starts speaking about twice as fast. Anything about the screen,
     /// asking to explain, show, draw or do something, stays on the main model.
@@ -177,7 +189,10 @@ final class Agent: ObservableObject {
                       "how many ", "how much ", "how old ", "how tall ", "how far ", "how long ", "is ", "are ", "was ",
                       "does ", "did ", "do ", "can ", "convert ", "define "]
         guard starts.contains(where: { r.hasPrefix($0) }) else { return false }
-        let deeper = ["this", "that", "these", "here", "screen", "my ", " me", "explain", "why", "how does", "how do",
+        // "what's the mom test" asks for an explanation (Haiku got it wrong); "what's the capital of X" is a lookup
+        if r.hasPrefix("what's ") || r.hasPrefix("what is ") || r.hasPrefix("define "),
+           !r.contains(" of "), !r.contains(where: \.isNumber) { return false }
+        let deeper = ["this", "that", "these", "here", "screen", "my ", " me", " you", "explain", "why", "how does", "how do",
                       "draw", "show", "step", "teach", "compare", "difference", "work", "page", "error", "code", "open",
                       "click", "should i", "best", "plan", "write", "make", "create", " do in", " do when", "happen"]
         return !deeper.contains(where: { r.contains($0) })
@@ -1051,12 +1066,13 @@ final class Agent: ObservableObject {
     }
 
     private func runSubscription(_ request: String) async {
-        let earlier = lines.dropLast().suffix(6).compactMap { l -> String? in
-            switch l.role {
-            case .user: return "User: \(l.text)"
-            case .assistant: return "You: \(l.text)"
-            default: return nil
-            }
+        // The last ~6 exchanges (an answer is two lines: what was said and its card). Status lines don't count,
+        // and old cards are shortened, so a long talk or a role-play keeps its thread without a big prompt.
+        let talk = lines.dropLast().filter { $0.role == .user || $0.role == .assistant }.suffix(16)
+        let earlier = talk.enumerated().map { i, l -> String in
+            let limit = i >= talk.count - 4 ? 2000 : 400
+            let t = l.text.count > limit ? String(l.text.prefix(limit)) + "…" : l.text
+            return (l.role == .user ? "User: " : "You: ") + t
         }
         var progress: [String] = []
         var guideStep = 0
@@ -1138,6 +1154,14 @@ final class Agent: ObservableObject {
             let answer: SubscriptionAnswer
             // Show the answer as it is written: the reply the moment it's complete, then each drawing.
             var streamedReply: String?
+            // Speech starts with the first finished sentence and keeps up as the rest is written.
+            var spokenCount = 0
+            let speakNew: (String, Bool) -> Void = { [weak self] full, final in
+                guard let self, self.settings.speakReplies || self.liveChat else { return }
+                let (chunk, n) = Self.speakable(full, from: spokenCount, final: final)
+                spokenCount = n
+                if !chunk.isEmpty { self.say(chunk) }
+            }
             var streamedElements = 0
             var visualShown = false
             // One visual per question: a follow-up round (after steps ran) must not draw a second card on top of the first.
@@ -1165,9 +1189,8 @@ final class Agent: ObservableObject {
             // what's coming within ~2 s, so the user is never left with only a timer. The real reply replaces it.
             var answerLine: Int?
             openerTask?.cancel(); openerTask = nil
-            if round == 0 { openerSpoken = false }
             mainThinking = false
-            if round == 0, useTier != .quick, request.split(separator: " ").count >= 7, !request.hasPrefix("Zoom into"),
+            if round == 0, useTier == .hard, request.split(separator: " ").count >= 7, !request.hasPrefix("Zoom into"),
                !Self.isActionRequest(request), !liveChat,       // conversation mode: no filler, it may not be meant for us
                ProcessInfo.processInfo.environment["NOTCH_DRY_QS"] == nil {
                 openerTask = Task { @MainActor [weak self] in
@@ -1182,7 +1205,7 @@ final class Agent: ObservableObject {
                     guard !r.isEmpty, r.count <= 140 else { return }
                     self.islandNote = r
                     self.lines.append(ChatLine(role: .assistant, text: r)); self.draftLine = self.lines.count - 1
-                    if self.settings.speakReplies || self.liveChat { self.say(r); self.openerSpoken = true }
+                    if self.settings.speakReplies || self.liveChat { self.say(r) }
                     if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("OPENER \(r)") }
                 }
             }
@@ -1205,7 +1228,7 @@ final class Agent: ObservableObject {
                             streamedReply = r
                             if let i = self.draftLine, i < self.lines.count { self.lines[i].text = r } else { self.lines.append(ChatLine(role: .assistant, text: r)) }
                             self.draftLine = nil
-                            if (self.settings.speakReplies || self.liveChat) && !self.openerSpoken { self.say(r) }
+                            speakNew(r, true)
                         }
                         if let mapping, !els.isEmpty {
                             let vis = els.filter { $0["_visual"] as? Bool == true }
@@ -1229,6 +1252,7 @@ final class Agent: ObservableObject {
                         if st.hasPrefix("answer:") {
                             // the written card fills in as it is written
                             let t = String(st.dropFirst(7))
+                            if self.settings.answersOnScreen { self.overlay.showAnswer(t) }
                             if let i = answerLine, i < self.lines.count { self.lines[i].text = t }
                             else { var l = ChatLine(role: .assistant, text: t); l.rich = true; self.lines.append(l); answerLine = self.lines.count - 1 }
                             return
@@ -1241,9 +1265,10 @@ final class Agent: ObservableObject {
                         }
                         if st.hasPrefix("reply:"), streamedReply == nil {
                             self.openerTask?.cancel()
-                            // the words as Claude writes them: the island shows the newest part, the chat the whole line
+                            speakNew(String(st.dropFirst(6)), false)
+                            // the words as Claude writes them go to the chat (and are spoken, with captions); the island only shows its state
                             let t = String(st.dropFirst(6)).trimmingCharacters(in: .whitespaces)
-                            self.islandNote = t.count > 46 ? "…" + String(t.suffix(45)) : t
+                            self.islandNote = self.wordsOnScreen ? "Answering…" : t.count > 46 ? "…" + String(t.suffix(45)) : t
                             if let i = self.draftLine, i < self.lines.count { self.lines[i].text = t }
                             else { self.lines.append(ChatLine(role: .assistant, text: t)); self.draftLine = self.lines.count - 1 }
                             return
@@ -1255,6 +1280,7 @@ final class Agent: ObservableObject {
                     onAnswer: { [weak self] text in
                         guard let self, !Task.isCancelled else { return }
                         LiveGraphic.shared.adoptAnswerHeading(text)
+                        if self.settings.answersOnScreen { self.overlay.showAnswer(text) }
                         if let i = answerLine, i < self.lines.count { self.lines[i].text = text }
                         else { var l = ChatLine(role: .assistant, text: text); l.rich = true; self.lines.append(l) }
                     },
@@ -1328,7 +1354,7 @@ final class Agent: ObservableObject {
             }
             if streamedReply == nil, !answer.reply.isEmpty, lines.last?.text != answer.reply {
                 lines.append(ChatLine(role: .assistant, text: answer.reply))
-                if (settings.speakReplies || liveChat) && answer.steps.isEmpty && !openerSpoken { say(answer.reply) }
+                if (settings.speakReplies || liveChat) && answer.steps.isEmpty { speakNew(answer.reply, true) }
             }
             // Walkthrough: show ONE step, wait for the user (or "Do it for me"), then look again.
             if let g = answer.guide, let mapping, !answer.done {
@@ -1502,8 +1528,14 @@ final class Agent: ObservableObject {
     static let promptP1 = """
     You are a helpful assistant that lives in the Mac's notch, with a little cursor buddy next to the user's mouse.
     Each request comes with a screenshot of the user's screen.
-    Replies are shown in a small panel and read aloud: the spoken reply is one to three short sentences, no markdown
-    (explanations also carry a written answer card with the detail).
+    Replies are read aloud and shown in a small panel. The user is LISTENING and often never reads the panel, so the
+    reply must be the answer itself, complete on its own: no markdown, plain spoken sentences.
+    - A fact, command or small ask: one or two sentences.
+    - An explanation, advice, examples, a list, a plan: 3 to 7 sentences that say the actual content (the meaning and
+      the rule and one example; three or four of the questions, word for word; the plan's main stops and why).
+    - NEVER a reply that only announces ("Here are good questions, grouped by...", "Here's how it works", "Let's go
+      through it"). If the reply would make no sense without the card, it is wrong: say the content.
+    The written answer card adds detail to what you said; it never holds something the user asked for that you didn't say.
     SPEED: the user is waiting live, watching the notch. Think briefly (a few short lines at most), then answer.
     Never plan a whole drawing or 3D scene in your head first: plan it inside the code as you write it (comments
     are fine), part by part, front to back.
@@ -1511,7 +1543,8 @@ final class Agent: ObservableObject {
     Never promise something you aren't doing in this same answer ("I'll check your calendar..."): either do it
     now with a step or command, or say what you know. Facts about time, calendar and recent chats are given below.
     Explain like a friendly person sitting right beside the user, pointing at their screen as they talk:
-    reply = a short spoken intro (one sentence); then each mark you draw has its own "say" line, spoken while
+    when you draw marks, reply = a short opening sentence that already answers, and the marks' "say" lines carry the rest
+    (together they are the complete spoken answer); each mark you draw has its own "say" line, spoken while
     your cursor draws that mark (circle this, then point at that, then underline this...). Mention things in the
     order you draw them. Natural, warm, plain words; never read coordinates or describe the drawing itself.
     Your pens (pick the right one, like a good teacher; mix 2-3 kinds in one explanation, not one kind repeated):
@@ -1573,14 +1606,23 @@ final class Agent: ObservableObject {
     not a Google search in Chrome. Whenever you mention a map or places, put the step in THIS answer:
     {kind:"app_command", value:"place.pin", args:"Kozhikode Beach, Kozhikode; Edakkal Caves, Wayanad; Bekal Fort, Kasaragod"}
     (or place.search / place.directions). Never say you're pinning without that step. A multi-day trip asked for
-    a quick plan ("quick answer", "just give me a plan"): answer with the plan + pin its stops now, and offer a full
-    day-by-day document (an agent) as the next step. A trip where they did NOT say how: offer the choice (below).
-    BIG ASKS: OFFER A CHOICE FIRST. When the request is big and could go two ways (plan a trip, build a site or app,
-    a research report, write a document, organise or compare many things) and the user did not already say how
-    ("do it in the background", "just do it", "plan it with me", "quick"): do not start yet. Reply in ONE short
-    sentence that names the task and asks how they want it, ending with "?", no steps, no card, and set next to the
-    choices, e.g. ["Plan it with me", "Run it in the background", "Quick answer"] (wording may fit the task:
-    "Build it in the background", "Sketch it with me"). Never ask this for small asks or when they already chose.
+    a plan: answer with the whole plan (every day, real places, in order) + pin its stops now.
+    FINISH WHAT WAS ASKED, NOW. Never answer a request with a menu of ways to do it, and never stop after the first
+    part to ask whether to go on. Pick sensible assumptions yourself, say the one that matters most in a few words
+    ("I assumed two people, mid budget"), and deliver the complete result; they can change it afterwards.
+    - Planning, comparing, writing something short, examples, practice questions, a role-play: do it fully in this answer.
+    - Work that takes minutes (a website, an app, a deep report, a long document): start agent.start at once with a full
+      brief and say it's running. Don't ask first.
+    - Ask a question ONLY when the answer can't be guessed and a wrong guess would waste their time or money: one
+      question, nothing else.
+    ROLE-PLAY / PRACTICE ("be my customer", "role-play", "interview me"): become that person at once and stay in it.
+    The reply is ONLY what that person says, in their voice: no setup, no rules, no "in character", no card, no next.
+    They open the scene with a first line. Once it has started (see the earlier conversation), EVERY message is said to
+    that person: "you" means the character, never Notch ("how do you work today?" → they describe their own day), and
+    they keep the same name, job and facts. They answer like a person on a call: specific, 1-4 sentences, not always
+    asking something back. Step out only when the user says stop or asks how they did; then give honest
+    feedback with the exact lines that worked and the ones that didn't.
+    The ways of working below apply only when the user asks for them:
     - "Plan it with me" / "with me" → PLAN WITH ME: do it WITH them, on THEIR screen, one step at a time. Each turn:
       add ONE piece, show it on their screen, say in one or two short sentences why, then ask ONE question with
       2-3 concrete options as next ("Temples first", "Food and markets", "Day trip to Nara"). Their pick shapes the next
@@ -1898,7 +1940,7 @@ final class Agent: ObservableObject {
     plus a visual and marks on the screen. Do NOT start clicking or typing. End by offering to do it ("Want me to start
     the form for you?"). Only "do it / apply / fill it / open it / click / book / send" means act. While acting, keep
     each status line meaningful (what you found, what's next), never a narration of single clicks.
-    ANSWERS ARE NEVER THIN: the spoken reply is short, but every explanation also carries the written answer card
+    ANSWERS ARE NEVER THIN: the spoken reply gives the real answer, and every explanation also carries the written answer card
     (60-260 words, specific, structured) so the chat itself teaches. For papers and maths: the intuition first, then
     a tiny worked example with real numbers, then what each symbol/term means, then why it matters.
     PICK THE MODE FROM THE TASK (the user never has to use special words; decide from what they ask, what is on
@@ -1918,8 +1960,7 @@ final class Agent: ObservableObject {
     - BIG WORK that takes minutes (build a website / landing page / app prototype, a deep research report, write
       a document, compare many products, analyse a folder): start a background agent with a step
       {kind:"app_command", value:"agent.start", args:"<a full, specific brief: what to make, for whom, key content,
-      style, anything relevant from the screen or chat>"} (if they did not say how, offer the choice first, see
-      BIG ASKS). Reply in one sentence that it's running and they can
+      style, anything relevant from the screen or chat>"}. Don't ask how first. Reply in one sentence that it's running and they can
       keep working; Notch tells them when it's done and opens the result. Don't do big work inline.
     Depth follows the user: "fifth class / simple" = everyday analogies, no symbols without a picture; "in depth /
     max" = more beats per page and the maths worked through; default = in between.

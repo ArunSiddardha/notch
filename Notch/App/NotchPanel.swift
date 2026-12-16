@@ -208,14 +208,22 @@ final class NotchController {
         // Choices on the peek card: keep it up long enough to pick one.
         agent.$nextSteps.sink { [weak self] steps in
             DispatchQueue.main.async {
-                guard let self, !steps.isEmpty, self.ui.peekText != nil else { return }
+                guard let self, !steps.isEmpty else { return }
+                // Notch asked something: show the question with its choices
+                if self.ui.peekText == nil, let q = self.agent.lines.last(where: { $0.role == .assistant && !$0.rich })?.text,
+                   q.hasSuffix("?"), !self.agent.overlay.answerOnScreen { self.peek(q) }
+                guard self.ui.peekText != nil else { return }
                 self.schedulePeekHide(after: 30)
             }
         }.store(in: &bag)
         // A reply that arrives while collapsed peeks out for a few seconds.
         agent.$lines.sink { [weak self] lines in
             guard let self, let last = lines.last, last.role == .assistant || last.role == .error else { return }
-            DispatchQueue.main.async { self.peek(last.text) }
+            DispatchQueue.main.async {
+                // Words belong on the screen (the answer sheet, or captions while Notch talks), not in the notch.
+                if last.role == .assistant, self.agent.wordsOnScreen { self.ui.peekText = nil; return }
+                self.peek(last.text)
+            }
         }.store(in: &bag)
 
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
@@ -1857,6 +1865,7 @@ struct SettingsView: View {
             }
             TalkKeysSetting()
             Toggle("Large text", isOn: $settings.largeText)
+            Toggle("Written answers on my screen", isOn: $settings.answersOnScreen)
             Toggle("Captions of what I say", isOn: $settings.captions)
             SoundModePicker()
             Toggle("Speak replies", isOn: $settings.speakReplies)
@@ -2215,6 +2224,7 @@ struct VoicePicker: View {
 struct RichAnswer: View {
     let text: String
     var k: CGFloat = 1
+    var boxed = true          // false on the on-screen answer sheet, which is its own panel
     static func looksRich(_ t: String) -> Bool {
         t.contains("\n- ") || t.contains("\n1. ") || t.hasPrefix("## ") || t.contains("\n## ") || t.hasPrefix("1. ")
     }
@@ -2229,11 +2239,12 @@ struct RichAnswer: View {
     var body: some View {
         let rows = text.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         VStack(alignment: .leading, spacing: 7 * k) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
+            ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
                 if r.hasPrefix("## ") || r.hasPrefix("### ") {
                     inline(String(r.drop(while: { $0 == "#" }).dropFirst()))
                         .font(.system(size: 15 * k, weight: .semibold)).foregroundStyle(.white)
-                        .padding(.top, 2).padding(.bottom, 2)
+                        .padding(.top, boxed || i == 0 ? 2 : 10).padding(.bottom, 2)
+                        .padding(.trailing, !boxed && i == 0 ? 64 : 0)       // room for pin and ×
                 } else if let m = r.range(of: #"^\d+[.)] "#, options: .regularExpression) {
                     HStack(alignment: .firstTextBaseline, spacing: 9) {
                         Text(r[m].trimmingCharacters(in: CharacterSet(charactersIn: ". )")) + ".")
@@ -2258,8 +2269,8 @@ struct RichAnswer: View {
         .textSelection(.enabled)
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.06)))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 0.5))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(boxed ? 0.06 : 0)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(boxed ? 0.08 : 0), lineWidth: 0.5))
     }
 }
 

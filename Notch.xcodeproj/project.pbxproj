@@ -95,6 +95,7 @@
 		829FCA07030BB87BFBD9CE53 /* Modules.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7F9DA6D10B8745835F5E815 /* Modules.swift */; };
 		8557FAE964CDEA0CFEE2C86C /* AwaySummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EBD19A6DF1291606E387EAF /* AwaySummary.swift */; };
 		8700A6C8CA62CA259D4DBBEA /* AgentAwake.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F5414A87DEBC588F690360E /* AgentAwake.swift */; };
+		8B4BDBEF601BD93E893C70BC /* AnswerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBE4E930F98228417D2AF95B /* AnswerSheet.swift */; };
 		8EA400E4C04926F12AF23A54 /* Soak.swift in Sources */ = {isa = PBXBuildFile; fileRef = 259A8E64AB5837049731FA11 /* Soak.swift */; };
 		91971F199921C1F5A815F7BB /* Instant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0506C14F11D98465749101F8 /* Instant.swift */; };
 		92206E4DA6949B4E042A68F9 /* cue-agent_done.wav in Resources */ = {isa = PBXBuildFile; fileRef = 3EC40F9048977B494FE4CA5C /* cue-agent_done.wav */; };
@@ -258,6 +259,7 @@
 		B70C43739D2A0D506CED40B7 /* NotchExpand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchExpand.swift; sourceTree = "<group>"; };
 		B88A0AB65A902A6961FA2077 /* CaptureModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureModule.swift; sourceTree = "<group>"; };
 		B9C54DF7D9AAFCB9A71720B0 /* CalendarModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarModule.swift; sourceTree = "<group>"; };
+		BBE4E930F98228417D2AF95B /* AnswerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnswerSheet.swift; sourceTree = "<group>"; };
 		BCBFBA32F486BC78D31012BB /* TripBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripBoard.swift; sourceTree = "<group>"; };
 		BDFB285930C46725395D2E94 /* NotchMomentsSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchMomentsSettings.swift; sourceTree = "<group>"; };
 		BF76B0FBD6A173FF7650852C /* three.min.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = three.min.js; sourceTree = "<group>"; };
@@ -388,6 +390,7 @@
 			children = (
 				9F7BD6F909DB6AECDE690153 /* Actions.swift */,
 				7DE07E4EA922F2F291EED8FC /* Agent.swift */,
+				BBE4E930F98228417D2AF95B /* AnswerSheet.swift */,
 				9F35BB8B5A8F874EF144C2A5 /* AnthropicClient.swift */,
 				1126C2B82E9B21B4B217F42A /* ChatStore.swift */,
 				15060BF2951BCF06B7EDB200 /* CloudVoice.swift */,
@@ -650,6 +653,7 @@
 				3E51350EF734353241AAC43B /* Agent.swift in Sources */,
 				8700A6C8CA62CA259D4DBBEA /* AgentAwake.swift in Sources */,
 				27F60029AAEA9D936A97B104 /* AgentsModule.swift in Sources */,
+				8B4BDBEF601BD93E893C70BC /* AnswerSheet.swift in Sources */,
 				35FC076107E85073CB73438C /* AnthropicClient.swift in Sources */,
 				06AE8B9AAB0200CB4339507B /* AppBundleConfiguration.swift in Sources */,
 				CD0A4A6E5E4344D032ED4CBA /* AppleSpeechTranscriptionProvider.swift in Sources */,
@@ -888,7 +892,7 @@
 				CODE_SIGN_ENTITLEMENTS = Notch/Notch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				DEVELOPMENT_TEAM = J3JQ6D6LG4;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -897,7 +901,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.1.11;
+				MARKETING_VERSION = 0.1.12;
 				PRODUCT_BUNDLE_IDENTIFIER = com.feynixai.notch;
 				PRODUCT_NAME = Notch;
 				SDKROOT = macosx;
@@ -912,7 +916,7 @@
 				CODE_SIGN_ENTITLEMENTS = Notch/Notch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				DEVELOPMENT_TEAM = J3JQ6D6LG4;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -921,7 +925,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.1.11;
+				MARKETING_VERSION = 0.1.12;
 				PRODUCT_BUNDLE_IDENTIFIER = com.feynixai.notch;
 				PRODUCT_NAME = Notch;
 				SDKROOT = macosx;
