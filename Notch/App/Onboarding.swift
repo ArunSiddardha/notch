@@ -257,7 +257,7 @@ struct OnboardingView: View {
             if !allowed && !heard && !model.micSkipped {
                 Text(model.mic == .denied
                      ? "The microphone is switched off for Notch. Turn it on in Settings, or type instead."
-                     : "Hold ⌃ control + ⌥ option and talk. I only listen while you hold the keys.")
+                     : "Hold \(TalkKeys.current.label) and talk. I only listen while you hold the keys.")
                     .font(.notch(13)).foregroundStyle(.white.opacity(0.66)).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 14) {
                     pill(model.mic == .denied ? "Open Settings" : "Continue", primary: true) { model.askMic() }
@@ -269,7 +269,7 @@ struct OnboardingView: View {
                     LevelBars(live: heard).frame(width: 34, height: 16)
                     micMenu
                     if !heard {
-                        HStack(spacing: 5) { KeyCap("⌃"); KeyCap("⌥") }
+                        HStack(spacing: 5) { ForEach(TalkKeys.current.caps, id: \.self) { KeyCap($0) } }
                         Text("hold and say hi").font(.notch(12.5)).foregroundStyle(.white.opacity(0.62))
                         Spacer(minLength: 0)
                         textButton("Type instead") { model.micSkipped = true }
@@ -340,7 +340,7 @@ struct OnboardingView: View {
     private var tryThings: some View {
         VStack(spacing: 12) {
             Text("You're all set, \(model.firstName)").font(.notch(22, .semibold)).foregroundStyle(.white)
-            Text("Hold ⌃⌥ and talk, or try one of these:").font(.notch(13.5)).foregroundStyle(.white.opacity(0.65))
+            Text("Hold \(TalkKeys.current.label) and talk, or try one of these:").font(.notch(13.5)).foregroundStyle(.white.opacity(0.65))
             if !model.claudeFound {
                 Label("Answers need Claude Code signed in on this Mac. Home shows how.", systemImage: "exclamationmark.circle")
                     .font(.notch(12)).foregroundStyle(NotchStyle.brandLight)
@@ -361,7 +361,7 @@ struct OnboardingView: View {
                 }
             }
             .frame(width: 340)
-            Text("Esc stops me any time. ⌃⌥ opens me from anywhere.")
+            Text("Esc stops me any time. You can change the talk keys in Settings.")
                 .font(.notch(12)).foregroundStyle(.white.opacity(0.5)).multilineTextAlignment(.center).frame(maxWidth: 380)
         }
     }

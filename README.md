@@ -57,7 +57,7 @@ Recordings of the app, with sound. Click a demo to watch it with sound on X, or 
 
 Notch keeps itself up to date: new versions download in the background and install when it relaunches (Sparkle, with signed updates). From v0.1.9 on; older versions need one manual download.
 
-**Hold <kbd>Control</kbd> + <kbd>Option</kbd> and talk.** Release to send. Click the notch to type. Press <kbd>Control</kbd> + <kbd>Option</kbd> + <kbd>D</kbd> to draw on your screen and ask about what you circled.
+**Hold <kbd>Control</kbd> + <kbd>Option</kbd> and talk.** Release to send. Prefer other keys? Pick <kbd>Control</kbd> + <kbd>Command</kbd>, or just the right <kbd>Command</kbd> or right <kbd>Option</kbd> key, in Settings. Click the notch to type. Press <kbd>Control</kbd> + <kbd>Option</kbd> + <kbd>D</kbd> to draw on your screen and ask about what you circled.
 
 ### Requirements
 

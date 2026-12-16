@@ -536,6 +536,12 @@ final class Agent: ObservableObject {
             }
             instantHit = nil
         }
+        // Dev/automation runs: only instant commands and quick clicks, never a Claude round acting on a guess.
+        if instantHit == nil, ProcessInfo.processInfo.environment["NOTCH_INSTANT_ONLY"] == "1" {
+            print("INSTANT-ONLY: no instant match for '\(request)', nothing done")
+            if ProcessInfo.processInfo.environment["NOTCH_BENCH"] == "1" { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { NSApp.terminate(nil) } }
+            return
+        }
         if let hit = instantHit {
             narrator.stop()
             lines.append(ChatLine(role: .user, text: request))

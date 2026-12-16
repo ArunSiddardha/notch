@@ -218,9 +218,12 @@ final class DictationModule: NotchModule {
 
     // MARK: Key handling
 
-    private static let rightOptionCode: UInt16 = 61
-    private static let rightOptionBit: UInt = 0x40
-    private static let leftOptionBit: UInt = 0x20
+    // Right ⌥, or right ⌘ when right ⌥ is the key for talking to Notch.
+    private static var onCommand: Bool { TalkKeys.current.dictationUsesRightCommand }
+    private static var keyCode: UInt16 { onCommand ? 54 : 61 }
+    private static var rightBit: UInt { UInt(onCommand ? TalkKeys.rightCommandBit : TalkKeys.rightOptionBit) }
+    private static var leftBit: UInt { UInt(onCommand ? TalkKeys.leftCommandBit : TalkKeys.leftOptionBit) }
+    private static var modifier: NSEvent.ModifierFlags { onCommand ? .command : .option }
 
     private func handle(_ kind: NSEvent.EventType, _ code: UInt16, _ raw: UInt) {
         let flags = NSEvent.ModifierFlags(rawValue: raw).intersection(.deviceIndependentFlagsMask)
@@ -230,10 +233,10 @@ final class DictationModule: NotchModule {
             if pressDown { pressInvalid = true; holdTask?.cancel() }
             if phase == .listening, heldStarted || (handsFree && code == 53) { cancelDictation() }
         case .flagsChanged:
-            if code == Self.rightOptionCode {
-                let optionDown = raw & Self.rightOptionBit != 0 && flags.contains(.option)
+            if code == Self.keyCode {
+                let optionDown = raw & Self.rightBit != 0 && flags.contains(Self.modifier)
                 if optionDown {
-                    let alone = flags == .option && raw & Self.leftOptionBit == 0
+                    let alone = flags == Self.modifier && raw & Self.leftBit == 0
                     rightOptionDown(alone: alone)
                 } else {
                     rightOptionUp()
@@ -644,7 +647,7 @@ private struct DictationCard: View {
                     }
                 }
 
-                Text("Hold right \u{2325} and speak \u{00B7} double-tap for hands-free")
+                Text("Hold right \(TalkKeys.current.dictationUsesRightCommand ? "\u{2318}" : "\u{2325}") and speak. Double-tap for hands-free.")
                     .font(.notch(13))
                     .foregroundStyle(.white)
                     .fixedSize(horizontal: false, vertical: true)

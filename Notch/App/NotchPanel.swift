@@ -1321,7 +1321,7 @@ struct NotchView: View {
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .onSubmit(send)
             if !agent.liveChat {
-                composerButton(agent.phase == .listening ? "stop.fill" : "mic", help: "Talk, tap again to send (or hold ⌃⌥)",
+                composerButton(agent.phase == .listening ? "stop.fill" : "mic", help: "Talk, tap again to send (or hold \(TalkKeys.current.short))",
                                active: agent.phase == .listening) { controller.onMicToggle?() }
             }
             liveButton
@@ -1855,6 +1855,7 @@ struct SettingsView: View {
                         .font(.notch(11)).foregroundStyle(.secondary)
                 }
             }
+            TalkKeysSetting()
             Toggle("Large text", isOn: $settings.largeText)
             Toggle("Captions of what I say", isOn: $settings.captions)
             SoundModePicker()

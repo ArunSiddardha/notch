@@ -35,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private let dictation = BuddyDictationManager()
     private let hotkey = GlobalPushToTalkShortcutMonitor()
+    private lazy var talkHint = TalkKeyHint { [weak self] in self?.notch.expand(); self?.notch.ui.showSettings = true }
     private var bag = Set<AnyCancellable>()
     private let marker = MarkController()
     private var keyMonitors: [Any] = []
@@ -166,6 +167,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 for (n, t) in parts { print("PROMPTSIZE \(n) \(t.count) chars ~\(t.count / 4) tok") }
                 NSApp.terminate(nil)
             }
+        }
+        if ProcessInfo.processInfo.environment["NOTCH_TALKKEYS_TEST"] != nil {
+            let ok = TalkKeys.selfTest(); fflush(stdout); exit(ok ? 0 : 1)
         }
         if ProcessInfo.processInfo.environment["NOTCH_AXCHECK"] != nil {
             // Dev: which permissions this copy has, then quit.
@@ -1814,6 +1818,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setUpPushToTalk() {
         if Self.devRun { return }                         // test copies never listen to the user's push-to-talk
+        hotkey.onModifiers = { [weak self] raw in DispatchQueue.main.async { self?.talkHint.modifiersChanged(raw) } }
+        hotkey.onKeyDown = { [weak self] in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.talkHint.keyPressed()
+                // A single talk key is also half of ordinary shortcuts (right ⌘ + C): typing cancels, nothing is sent.
+                if TalkKeys.current.isSingleKey, self.hotkey.isShortcutCurrentlyPressed, self.agent.phase == .listening { self.cancelTalkKey() }
+            }
+        }
         hotkey.start()
         dictation.$currentAudioPowerLevel
             .receive(on: DispatchQueue.main)
@@ -1831,7 +1844,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     // Small delay so ⌃⌥+key shortcuts (like ⌃⌥M) don't start listening.
                     let w = DispatchWorkItem { [weak self] in self?.startListening() }
                     self.pendingListen = w
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: w)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + TalkKeys.current.startDelay, execute: w)
                 case .released:
                     if let w = self.pendingListen, !w.isCancelled { w.cancel() }
                     self.pendingListen = nil
@@ -1847,6 +1860,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
             .store(in: &bag)
+    }
+
+    /// The talk key turned out to be part of a shortcut: drop what was heard, send nothing.
+    private func cancelTalkKey() {
+        _ = marker.endPassive()
+        cancelListening()
+        Sounds.play(.listenCancel)
     }
 
     private func startListening() {

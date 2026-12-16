@@ -27,7 +27,7 @@ struct PermissionHealthStrip: View {
                    detail: "macOS checks on this every so often. Choose Allow and I'll see again. Until then I answer in words.",
                    fix: "Fix") { PermissionHelper.shared.show(.screenRecording) }),
             (force == "keys" || (force == nil && !CGPreflightListenEventAccess() && !AXIsProcessTrusted()),
-             Issue(id: "keys", icon: "keyboard", title: "The ⌃⌥ shortcut is off",
+             Issue(id: "keys", icon: "keyboard", title: "The talk keys are off",
                    detail: "macOS hasn't allowed Notch to notice the shortcut. Turn Notch on in Input Monitoring and it starts working right away.",
                    fix: "Fix") { _ = CGRequestListenEventAccess(); NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")!) }),
             (force == "hands" || (force == nil && !AXIsProcessTrusted()),

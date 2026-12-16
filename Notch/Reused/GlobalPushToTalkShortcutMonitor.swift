@@ -15,6 +15,10 @@ import Foundation
 final class GlobalPushToTalkShortcutMonitor: ObservableObject {
     let shortcutTransitionPublisher = PassthroughSubject<BuddyPushToTalkShortcut.ShortcutTransition, Never>()
 
+    /// Raw modifier flags on every change, and key-downs (no key codes): for the wrong-keys hint and to cancel on typing.
+    var onModifiers: ((UInt64) -> Void)?
+    var onKeyDown: (() -> Void)?
+
     private var globalEventTap: CFMachPort?
     private var globalEventTapRunLoopSource: CFRunLoopSource?
     /// Mutated exclusively from the CGEvent tap callback, which runs on
@@ -121,13 +125,14 @@ final class GlobalPushToTalkShortcutMonitor: ObservableObject {
             return Unmanaged.passUnretained(event)
         }
 
-        let eventKeyCode = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
-        let shortcutTransition = BuddyPushToTalkShortcut.shortcutTransition(
-            for: eventType,
-            keyCode: eventKeyCode,
-            modifierFlagsRawValue: event.flags.rawValue,
-            wasShortcutPreviouslyPressed: isShortcutCurrentlyPressed
-        )
+        if eventType == .keyDown { onKeyDown?() }
+        let raw = event.flags.rawValue
+        var shortcutTransition = BuddyPushToTalkShortcut.ShortcutTransition.none
+        if eventType == .flagsChanged {
+            onModifiers?(raw)
+            let down = TalkKeys.current.isDown(raw, wasDown: isShortcutCurrentlyPressed)
+            if down != isShortcutCurrentlyPressed { shortcutTransition = down ? .pressed : .released }
+        }
 
         switch shortcutTransition {
         case .none:

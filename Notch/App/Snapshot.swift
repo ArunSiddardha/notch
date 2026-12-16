@@ -65,7 +65,10 @@ extension Snapshot {
             ("7c-event-away", { IslandEvents.shared.dismiss()
                 IslandEvents.shared.post(IslandEvent(icon: "moon.zzz.fill", app: "While you were away, 1 h 20 min", title: "3 things happened",
                     body: "Next: Standup in 25 min\nMessages 4, Mail 2\nAgents: 2 finished, 1 needs you\nDownloaded report.pdf")) }),
-            ("7-home", { IslandEvents.shared.dismiss(); notch.expand(); notch.ui.tab = .home }),
+            ("7d-event-keys", { IslandEvents.shared.dismiss()
+                IslandEvents.shared.post(TalkKeyHint.event(held: "⌃ Control + ⌘ Command", openSettings: {})) }),
+            ("7e-settings", { IslandEvents.shared.dismiss(); notch.expand(); notch.ui.showSettings = true }),
+            ("7-home", { notch.ui.showSettings = false; notch.ui.tab = .home }),
             ("8-chat", {
                 agent.lines = [
                     ChatLine(role: .user, text: "Tell me about Anfield stadium"),
