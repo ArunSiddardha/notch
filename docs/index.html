@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Notch: a voice agent in your MacBook's notch</title>
+  <link rel="alternate" type="text/plain" href="llms.txt" title="For AI agents">
 <meta name="description" content="Notch is a free, open-source voice agent for Mac. It sees your screen, explains things in 2D and 3D, and clicks and types after you say yes. Runs on your own Claude login.">
 <meta property="og:title" content="Notch: a voice agent in your MacBook's notch">
 <meta property="og:description" content="Free and open source. Sees your screen, explains in 3D, does the clicks after you say yes.">
@@ -192,6 +193,9 @@
 
   <section id="install">
     <h2>Install</h2>
+    <p>Let your agent do it. Paste this into Claude Code, Codex or any agent that can use your terminal:</p>
+    <pre style="white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;margin:12px 0 20px;padding:14px 16px;border:1px solid currentColor;border-radius:10px;font-size:15px;line-height:1.5"><code style="background:none;border:0;padding:0">Read https://raw.githubusercontent.com/ArunSiddardha/notch/main/SETUP_FOR_AGENTS.md and set up Notch on this Mac for me.</code></pre>
+    <p>Or do it yourself:</p>
     <ol class="steps">
       <li><b>Download</b> <a href="https://github.com/ArunSiddardha/notch/releases/latest/download/Notch.dmg">Notch.dmg</a> and drag Notch to Applications. Open it from Applications, not from the disk image. Or with Homebrew: <code>brew install --cask arunsiddardha/notch/notch</code></li>
       <li><b>Sign in to Claude.</b> Notch uses Claude Code's login if you have it (<code>claude</code> in Terminal), or an Anthropic API key you paste in Settings.</li>

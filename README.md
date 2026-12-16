@@ -46,7 +46,15 @@ Recordings of the app, with sound. Click a demo to watch it with sound on X, or 
 
 ## Quickstart
 
-**Install in about two minutes:**
+**Let your agent do it.** Paste this into Claude Code, Codex or any agent that can use your terminal:
+
+```
+Read https://raw.githubusercontent.com/ArunSiddardha/notch/main/SETUP_FOR_AGENTS.md and set up Notch on this Mac for me.
+```
+
+It installs Notch, connects your Claude login and checks that everything works. You click the macOS permissions yourself. The steps it follows are in [SETUP_FOR_AGENTS.md](SETUP_FOR_AGENTS.md).
+
+**Or install it yourself in about two minutes:**
 
 1. Download **[Notch.dmg](https://github.com/ArunSiddardha/notch/releases/latest/download/Notch.dmg)** and drag Notch into Applications. It is signed and notarised by Apple, so it opens without warnings. Or use Homebrew:
    ```
@@ -100,13 +108,11 @@ Set your own signing team in `project.yml` (`DEVELOPMENT_TEAM`) first. The one d
 
 Four scenes. For every ask you can use your voice or type.
 
-### You ask for something big, and it asks how you want it
+### You ask for something big, and it does it
 
-Say "plan a week in Japan" or "build me a landing page". Notch does not guess. It asks one short question with three buttons:
+Say "plan two days in Kochi" and you get the whole plan, with its stops on a map. Say "build me a landing page" and it starts in the background straight away. Notch picks sensible defaults, tells you the one that matters most, and you change what you like.
 
-**Plan it with me**, **Run it in the background** or **Quick answer**.
-
-Small asks never get this question. Neither do asks where you already said how.
+Want to go step by step? Say "plan it with me".
 
 ### Plan it with me
 
@@ -122,7 +128,7 @@ It builds the plan with you, one piece at a time, on your screen. Each turn it a
 
 ### Run it in the background
 
-Pick this and a Claude Code agent starts with a full brief from everything you said. You keep working. Several agents can run at once, and the notch shows each one's progress. When one finishes, a **finish card** drops from the notch with the result and an Open button. Agents never send, post, delete, invite or pay: anything that should go out comes back to you as a draft.
+For work that takes minutes, a Claude Code agent starts with a full brief from everything you said. You keep working. Several agents can run at once, and the notch shows each one's progress. When one finishes, a **finish card** drops from the notch with the result and an Open button. Agents never send, post, delete, invite or pay: anything that should go out comes back to you as a draft.
 
 <p align="center">
   <img src="assets/glance.png" width="560" alt="The notch at a glance: time, next event, and Claude Code sessions that need you" /><br/>

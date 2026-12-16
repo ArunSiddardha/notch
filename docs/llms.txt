@@ -1,0 +1,12 @@
+# Notch
+
+> Free, open-source (MIT) voice assistant that lives in the Mac's notch. Hold Control + Option and talk: it sees the screen, answers out loud, draws explanations on the screen, and clicks or types after the user says yes. Runs on the user's own Claude login. macOS 14.2 or later, Apple silicon.
+
+## Set up
+- [Setup steps for AI agents](https://raw.githubusercontent.com/ArunSiddardha/notch/main/SETUP_FOR_AGENTS.md): install Notch for a user, with a check after each step
+- [Download](https://github.com/ArunSiddardha/notch/releases/latest/download/Notch.dmg): signed and notarized disk image
+
+## More
+- [README](https://raw.githubusercontent.com/ArunSiddardha/notch/main/README.md): what it does, permissions, privacy
+- [Use cases](https://raw.githubusercontent.com/ArunSiddardha/notch/main/USE_CASES.md): example prompts
+- [Issues](https://github.com/ArunSiddardha/notch/issues)
