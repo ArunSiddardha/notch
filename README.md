@@ -36,6 +36,9 @@ Voice or text. 2D and 3D explanations. Clicks and types for you, and asks before
 
 ## See it work
 
+<p align="center"><a href="https://x.com/ArunSiddardha/status/2133583977973969132"><img src="assets/demos/arun-demo.jpg" width="900" alt="Video: Arun shows Notch sorting an inbox, checking a lease, planning a Kyoto trip and building a bakery page" /></a></p>
+<p align="center"><b><a href="https://x.com/ArunSiddardha/status/2133583977973969132">Watch the 90-second demo on X</a></b><br/><sub>An inbox, a lease, a Kyoto trip and a bakery website, all by voice. The waiting is cut out.</sub></p>
+
 Recordings of the app, with sound. Click a demo to watch it with sound on X, or grab the mp4. The questions are in my voice, made with an AI voice clone.
 
 <table>
