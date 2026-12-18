@@ -298,10 +298,7 @@ struct DiagramPanel: View {
         .allowsHitTesting(false)
         .onAppear {
             shown = true
-            DiagramHit.frames[el.id] = placed.map { p in
-                (p.node.label, CGRect(x: origin.x + p.center.x - nodeSize.width / 2, y: origin.y + p.center.y - nodeSize.height / 2,
-                                      width: nodeSize.width, height: nodeSize.height))
-            }
+            DiagramHit.frames[el.id] = hitFrames(placed, origin: origin, nodeSize: nodeSize)
             if let beat { withAnimation(.smooth(duration: 0.3)) { step = beat } }
             else {
                 // no voice: write one box about every second, in the order given
@@ -311,7 +308,16 @@ struct DiagramPanel: View {
             }
         }
         .onChange(of: beat) { _, b in if let b { withAnimation(.smooth(duration: 0.3)) { step = b } } }
+        // boxes still arriving (drawn while written): keep the click map in step with the card
+        .onChange(of: el.nodes.count) { _, _ in DiagramHit.frames[el.id] = hitFrames(placed, origin: origin, nodeSize: nodeSize) }
         .transition(.opacity.combined(with: .scale(scale: 0.96)))
+    }
+
+    private func hitFrames(_ placed: [Placed], origin: CGPoint, nodeSize: CGSize) -> [(String, CGRect)] {
+        placed.map { p in
+            (p.node.label, CGRect(x: origin.x + p.center.x - nodeSize.width / 2, y: origin.y + p.center.y - nodeSize.height / 2,
+                                  width: nodeSize.width, height: nodeSize.height))
+        }
     }
 
     /// A box is on the card once the explanation has reached it.

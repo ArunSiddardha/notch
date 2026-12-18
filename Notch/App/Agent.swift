@@ -1272,10 +1272,17 @@ final class Agent: ObservableObject {
                         }
                         if let mapping, !els.isEmpty {
                             let vis = els.filter { $0["_visual"] as? Bool == true }
-                            if !vis.isEmpty && !hadVisual {
-                                visualShown = true
-                                _ = self.overlay.show(spec: ["elements": vis, "keep_existing": true], mapping: mapping)
+                            for v in vis where !hadVisual {
+                                // a diagram drawn while it is written: first boxes open the card, later ones extend it
+                                if v["_streaming"] as? Bool == true || v["_final"] as? Bool == true, self.overlay.isStreamingDiagram {
+                                    self.overlay.extendStreamingDiagram(v, final: v["_final"] as? Bool == true)
+                                } else if !visualShown {
+                                    visualShown = true
+                                    _ = self.overlay.show(spec: ["elements": [v], "keep_existing": true], mapping: mapping)
+                                }
                             }
+                            // a finished diagram from the elements list counts as delivered (never drawn twice at the end)
+                            streamedElements += vis.filter { $0["_element"] as? Bool == true }.count
                             let els = els.filter { $0["_visual"] as? Bool != true }
                             guard !els.isEmpty else { return }
                             let kinds = els.compactMap { $0["type"] as? String }
@@ -1353,6 +1360,10 @@ final class Agent: ObservableObject {
                 if let i = lines.lastIndex(where: { $0.role == .assistant }) { lines[i].lookedAt = app }
             }
             lookingAt = nil
+            if overlay.isStreamingDiagram {
+                if let v = answer.visual, v["type"] as? String == "diagram" { overlay.extendStreamingDiagram(v, final: true) }
+                else { overlay.endStreamingDiagram() }
+            }
             let allEls = (answer.ui["elements"] as? [JSON]) ?? []
             if let g = allEls.first(where: { ($0["type"] as? String) == "graphic" }) { refineGraphic(g, question: request) }
             else { overlay.dropUnfinishedGraphic() }        // a graphic started streaming but the answer has none: no stuck "Sketching…" card

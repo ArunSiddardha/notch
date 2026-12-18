@@ -230,14 +230,9 @@ final class OverlayController {
                 body: e["body"] as? String ?? "",
                 items: e["items"] as? [String] ?? [])
             el.end = mapping.point(num("x2"), num("y2"))
-            el.nodes = (e["nodes"] as? [JSON] ?? []).compactMap { n in
-                guard let id = (n["id"] as? String) ?? (n["label"] as? String) else { return nil }
-                return .init(id: id, label: n["label"] as? String ?? id, detail: n["detail"] as? String ?? "",
-                             shape: n["shape"] as? String ?? "box", say: n["say"] as? String ?? "")
-            }
-            el.edges = (e["edges"] as? [JSON] ?? []).compactMap { d in
-                guard let f = d["from"] as? String, let t = d["to"] as? String else { return nil }
-                return .init(from: f, to: t, label: d["label"] as? String ?? "")
+            (el.nodes, el.edges) = Self.diagramParts(e)
+            if kind == .diagram, e["_streaming"] as? Bool == true {
+                streamingDiagram = el.id; streamPatch = nil      // more boxes are still being written
             }
             el.vertical = (e["direction"] as? String) == "down"
             el.html = e["html"] as? String ?? ""
@@ -491,19 +486,31 @@ final class OverlayController {
                 spot = CGPoint(x: origin.x + w - 18, y: origin.y + h - 18)
             }
             await flyBuddy(to: spot, label: "", hold: true)
-            if el.kind == .diagram, el.nodes.contains(where: { !$0.say.isEmpty }) {
+            if el.kind == .diagram, el.nodes.contains(where: { !$0.say.isEmpty }) || el.id == streamingDiagram {
                 // Like a teacher at a whiteboard: each box is written as its line is spoken.
                 model.diagramBeats[el.id] = -1
-                model.elements.append(el)
+                var first = el
+                if el.id == streamingDiagram || streamPatch != nil, let p = streamPatch { Self.apply(p, to: &first); streamPatch = nil }
+                model.elements.append(first)
                 try? await Task.sleep(nanoseconds: 500_000_000)        // title first
-                for (k, n) in el.nodes.enumerated() {
-                    if Task.isCancelled { break }
-                    let line = n.say.isEmpty ? (n.detail.isEmpty ? n.label : "\(n.label): \(n.detail)") : n.say
-                    let spoken = await narrate?(line) ?? false
-                    model.diagramBeats[el.id] = k
-                    if !spoken { try? await Task.sleep(nanoseconds: UInt64(max(1.0, Double(line.count) * 0.05) * 1e9)) }
+                // Boxes may still be arriving (drawn while written): narrate each one as it exists, wait briefly for more.
+                var k = 0, waited = 0
+                while !Task.isCancelled {
+                    let nodes = model.elements.first(where: { $0.id == el.id })?.nodes ?? []
+                    if k < nodes.count {
+                        let n = nodes[k]
+                        // boxes without a spoken line are written one a second, in silence (the reply already speaks)
+                        let line = n.say.isEmpty ? (n.detail.isEmpty ? n.label : "\(n.label): \(n.detail)") : n.say
+                        let spoken = n.say.isEmpty ? false : (await narrate?(line) ?? false)
+                        model.diagramBeats[el.id] = k
+                        if !spoken { try? await Task.sleep(nanoseconds: UInt64(max(1.0, Double(line.count) * 0.05) * 1e9)) }
+                        k += 1; waited = 0
+                        continue
+                    }
+                    guard streamingDiagram == el.id, waited < 300 else { break }     // at most 30 s for the next box
+                    try? await Task.sleep(nanoseconds: 100_000_000); waited += 1
                 }
-                model.diagramBeats[el.id] = el.nodes.count
+                model.diagramBeats[el.id] = model.elements.first(where: { $0.id == el.id })?.nodes.count ?? el.nodes.count
             } else if el.kind == .explainer, let stages = el.spec["stages"] as? [[String: Any]], !stages.isEmpty {
                 // Like a YouTube explainer: each stage is written the moment the voice says it.
                 model.explainerBeats[el.id] = -1
@@ -554,6 +561,7 @@ final class OverlayController {
     func stopPlayback() {
         drawing?.cancel()
         drawingDone = true
+        streamingDiagram = nil; streamPatch = nil
         for (id, _) in model.diagramBeats {
             if let el = model.elements.first(where: { $0.id == id }) { model.diagramBeats[id] = el.nodes.count }
         }
@@ -699,6 +707,50 @@ final class OverlayController {
         }
     }
     private var drawingDone = true
+
+    // MARK: a diagram drawn while Claude is still writing it
+    /// The card whose boxes are still arriving (nil = none).
+    private var streamingDiagram: UUID?
+    /// The latest boxes for that card, kept here until the card is on screen.
+    private var streamPatch: JSON?
+    var isStreamingDiagram: Bool { streamingDiagram != nil }
+
+    static func diagramParts(_ e: JSON) -> ([OverlayElement.Node], [OverlayElement.Edge]) {
+        let nodes: [OverlayElement.Node] = (e["nodes"] as? [JSON] ?? []).compactMap { n in
+            guard let id = (n["id"] as? String) ?? (n["label"] as? String) else { return nil }
+            return .init(id: id, label: n["label"] as? String ?? id, detail: n["detail"] as? String ?? "",
+                         shape: n["shape"] as? String ?? "box", say: n["say"] as? String ?? "")
+        }
+        let edges: [OverlayElement.Edge] = (e["edges"] as? [JSON] ?? []).compactMap { d in
+            guard let f = d["from"] as? String, let t = d["to"] as? String else { return nil }
+            return .init(from: f, to: t, label: d["label"] as? String ?? "")
+        }
+        return (nodes, edges)
+    }
+
+    /// More boxes (or the finished diagram) for the card being written. Boxes already spoken keep their place.
+    func extendStreamingDiagram(_ e: JSON, final: Bool) {
+        guard let id = streamingDiagram else { return }
+        if final { streamingDiagram = nil }
+        if let i = model.elements.firstIndex(where: { $0.id == id }) {
+            Self.apply(e, to: &model.elements[i])
+        } else {
+            streamPatch = e                                   // the card is still queued: it opens with these
+        }
+    }
+
+    /// The answer ended without finishing the diagram: draw what there is and stop waiting.
+    func endStreamingDiagram() { streamingDiagram = nil }
+
+    private static func apply(_ e: JSON, to el: inout OverlayElement) {
+        let (nodes, edges) = diagramParts(e)
+        guard nodes.count >= el.nodes.count else { return }   // never take boxes away mid-story
+        withAnimation(.smooth(duration: 0.35)) {
+            el.nodes = nodes; el.edges = edges
+            if let t = e["title"] as? String, !t.isEmpty { el.title = t }
+            if let b = e["body"] as? String { el.body = b }
+        }
+    }
 
     // MARK: Buddy cursor
 

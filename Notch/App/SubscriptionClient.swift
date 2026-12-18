@@ -45,6 +45,27 @@ enum SubscriptionClient {
         return e
     }
 
+    /// A diagram visual still being written → a drawable element with the boxes complete so far, or nil when
+    /// there is nothing new (not a diagram, no title yet, fewer than 2 boxes, no new box, or no spoken lines).
+    static func streamingDiagram(_ pv: String, after sent: Int) -> JSON? {
+        let kind = PartialJSON.completeString(forKey: "kind", in: pv)
+        guard kind == "diagram" || (kind == nil && pv.contains("\"nodes\"")),
+              let title = PartialJSON.completeString(forKey: "title", in: pv) else { return nil }
+        var raw = PartialJSON.completeObjects(inArrayKey: "stages", in: pv)
+        if raw.isEmpty { raw = PartialJSON.completeObjects(inArrayKey: "nodes", in: pv) }
+        let stages = raw.compactMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? JSON }
+        guard stages.count >= 2, stages.count > sent else { return nil }
+        var v: JSON = ["kind": "diagram", "title": title, "stages": stages]
+        if let look = PartialJSON.completeString(forKey: "look", in: pv) { v["look"] = look }
+        // position: only the visual's own top-level numbers (written before the boxes)
+        let head = pv.range(of: "\"stages\"").map { String(pv[..<$0.lowerBound]) } ?? pv
+        for (k, n) in PartialJSON.peekFields(head) where ["x", "y", "width", "height"].contains(k) { v[k] = n }
+        var e = visualElement(v)
+        guard e["type"] as? String == "diagram" else { return nil }
+        e["_visual"] = true; e["_streaming"] = true
+        return e
+    }
+
     static var cliPath: String? {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         let candidates = ["\(home)/.local/bin/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude",
@@ -59,7 +80,7 @@ enum SubscriptionClient {
                 "reply": ["type": "string", "description": "What you say out loud: the complete answer in plain spoken sentences (1-2 for a fact or command, 3-7 for an explanation, examples, advice or a plan). Say the content itself, never just announce it (not 'Here are some questions')."],
                 "job": ["type": "string", "description": "Only when you will act on the Mac (steps): the task's name in 2-4 words, Title case, no punctuation, e.g. 'Play 2048', 'Draft email to Andrew', 'Clock illustration'. Shown in the notch while you work. Omit otherwise."],
                 "answer": ["type": "string", "description": "WRITE THIS FIELD LAST, after elements (the drawing must start first). The full WRITTEN answer shown in the chat as a card, for any explanation, how-to, steps, facts, comparison or research (omit only for pure commands and small talk). Markdown: optional '## ' heading lines, numbered steps '1. ', bullets '- ', **bold** key terms, links. Specific and complete like a great expert friend: real names, numbers, dates, fees, documents, where to go, what to click, why it works, the catch most people miss. 60-260 words. Not a repeat of the reply."],
-                "visual": ["type": "object", "description": "ONLY when a picture teaches what words and on-screen marks can't (how a system/process works, a cycle, a timeline, A vs B, numbers). Leave it OUT for what's-on-my-screen questions (mark the screen instead), small questions, facts, talk-only follow-ups, and anything already drawn in this chat. Fields: kind (diagram = DEFAULT for how something works / connects / flows: a hand-written sketch, boxes = stages in flow order, each stage with its say, edges optional (from/to = stage labels); loop for cycles, steps for how-to/sequences, compare for A vs B, timeline for time, bars for numbers: seats, votes, prices, shares — stages with label + value + display), title (the idea), stages (3-6: label 2-4 words, detail 3-7 words, color blue/purple/salmon/green), sides (compare: two {name, points}), center (loop middle), takeaway, look (paper/board/ink), x, y, width, height (empty area beside the subject, ~560x420, screenshot pixels).",
+                "visual": ["type": "object", "description": "ONLY when a picture teaches what words and on-screen marks can't (how a system/process works, a cycle, a timeline, A vs B, numbers). Leave it OUT for what's-on-my-screen questions (mark the screen instead), small questions, facts, talk-only follow-ups, and anything already drawn in this chat. Fields: kind (diagram = DEFAULT for how something works / connects / flows: a hand-written sketch, boxes = stages in flow order, each stage with its say, edges optional (from/to = stage labels); loop for cycles, steps for how-to/sequences, compare for A vs B, timeline for time, bars for numbers: seats, votes, prices, shares — stages with label + value + display), WRITE IN THIS ORDER: kind, title, x, y, width, height, then stages (the drawing starts as soon as the first boxes are written), title (the idea), stages (3-6: label 2-4 words, detail 3-7 words, color blue/purple/salmon/green), sides (compare: two {name, points}), center (loop middle), takeaway, look (paper/board/ink), x, y, width, height (empty area beside the subject, ~560x420, screenshot pixels).",
                            "properties": ["kind": ["type": "string", "enum": ["diagram", "loop", "steps", "compare", "timeline", "bars"]],
                                           "nodes": ["type": "array", "description": "diagram only, if you prefer: same as stages (id, label, detail, say)", "items": ["type": "object"]],
                                           "edges": ["type": "array", "items": ["type": "object", "properties": [
@@ -184,6 +205,8 @@ enum SubscriptionClient {
                     var replySent = false
                     var jobSent = false
                     var visualSent = false
+                    var visualStagesSent = 0              // diagram boxes already handed over while the visual is written
+                    var elDiagramAt = -1, elDiagramSent = 0  // a diagram written in "elements": its index and boxes sent
                     var stepsSent = 0; var elementsSent = 0
                     var pendingGraphicSent = false
                     var replyDraftLen = 0                     // reply streamed so far
@@ -249,14 +272,41 @@ enum SubscriptionClient {
                            var v = try? JSONSerialization.jsonObject(with: Data(vs.utf8)) as? JSON {
                             v = Self.visualElement(v); v["_visual"] = true; visualEl = v; visualSent = true
                         }
+                        // A diagram is drawn while it is written: once its title and first two boxes are complete,
+                        // then again with each new box (same card; the voice narrates boxes as they arrive).
+                        if !visualSent, visualEl == nil, let pv = PartialJSON.partialObject(forKey: "visual", in: json),
+                           let v = Self.streamingDiagram(pv, after: visualStagesSent) {
+                            visualStagesSent = (v["nodes"] as? [JSON])?.count ?? visualStagesSent
+                            if visualStagesSent > 0 { visualEl = v; mark("diagram \(visualStagesSent) boxes") }
+                        }
+                        if visualSent, visualStagesSent > 0, var v = visualEl { v["_final"] = true; visualEl = v }
                         let objs = PartialJSON.completeObjects(inArrayKey: "elements", in: json)
                         var newEls: [JSON] = visualEl.map { [$0] } ?? []
                         if objs.count > elementsSent {
-                            for o in objs[elementsSent...] {
-                                if let e = try? JSONSerialization.jsonObject(with: Data(o.utf8)) as? JSON { newEls.append(e) }
+                            for (k, o) in objs.enumerated().dropFirst(elementsSent) {
+                                guard var e = try? JSONSerialization.jsonObject(with: Data(o.utf8)) as? JSON else { continue }
+                                // the diagram drawn while written is finished: it completes that card, not a second one
+                                if k == elDiagramAt { e["_visual"] = true; e["_final"] = true; e["_element"] = true }
+                                newEls.append(e)
                             }
                             if elementsSent == 0 { mark("first element") }
                             elementsSent = objs.count
+                        }
+                        // A diagram written as one of the elements: draw it box by box too.
+                        if elDiagramAt < 0 || elDiagramAt == objs.count, visualStagesSent == 0,
+                           let pend = PartialJSON.pendingObject(inArrayKey: "elements", in: json),
+                           PartialJSON.completeString(forKey: "type", in: pend) == "diagram",
+                           let title = PartialJSON.completeString(forKey: "title", in: pend) {
+                            let nodes = PartialJSON.completeObjects(inArrayKey: "nodes", in: pend)
+                                .compactMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? JSON }
+                            if nodes.count >= 2, nodes.count > elDiagramSent {
+                                let head = pend.range(of: "\"nodes\"").map { String(pend[..<$0.lowerBound]) } ?? pend
+                                var e: JSON = ["type": "diagram", "title": title, "nodes": nodes, "_visual": true, "_streaming": true]
+                                for (k, n) in PartialJSON.peekFields(head) where ["x", "y", "width", "height", "look"].contains(k) { e[k] = n }
+                                if let d = PartialJSON.completeString(forKey: "direction", in: head) { e["direction"] = d }
+                                elDiagramAt = objs.count; elDiagramSent = nodes.count
+                                newEls.append(e); mark("diagram \(nodes.count) boxes (element)")
+                            }
                         }
                         // A graphic has started streaming: tell the UI where it goes so a sketching card shows now.
                         if !pendingGraphicSent, let pend = PartialJSON.pendingObject(inArrayKey: "elements", in: json) {
@@ -458,6 +508,16 @@ enum PartialJSON {
         for k in ["x", "y", "width", "height"] { if let v = num(k) { out[k] = v } }
         for k in ["type", "title", "look"] { if let v = str(k) { out[k] = v } }
         return out
+    }
+
+    /// The text of "key": {... written so far (from its "{" to the end of what has arrived).
+    static func partialObject(forKey key: String, in s: String) -> String? {
+        let b = Array(s.utf8)
+        guard let k = find(Array("\"\(key)\"".utf8), in: b) else { return nil }
+        var i = k + key.utf8.count + 2
+        while i < b.count, b[i] == 0x20 || b[i] == 0x3A || b[i] == 0x0A { i += 1 }
+        guard i < b.count, b[i] == 0x7B else { return nil }
+        return String(decoding: b[i...], as: UTF8.self)
     }
 
     /// The complete {...} value of "key": {...} once its closing brace has arrived.
