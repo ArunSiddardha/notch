@@ -6,14 +6,14 @@
     <description>Notch updates</description>
     <language>en</language>
     <item>
-      <title>Notch 0.1.12</title>
-      <pubDate>Wed, 16 Dec 2026 17:04:40 GMT</pubDate>
-      <sparkle:version>14</sparkle:version>
-      <sparkle:shortVersionString>0.1.12</sparkle:shortVersionString>
+      <title>Notch 0.1.13</title>
+      <pubDate>Fri, 18 Dec 2026 19:49:17 GMT</pubDate>
+      <sparkle:version>15</sparkle:version>
+      <sparkle:shortVersionString>0.1.13</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
-      <sparkle:releaseNotesLink>https://github.com/ArunSiddardha/notch/releases/tag/v0.1.12</sparkle:releaseNotesLink>
-      <description><![CDATA[<ul><li>Full answers on your screen, spoken in full</li><li>Lessons keep going until they are finished</li><li>Remembers more of the conversation</li></ul>]]></description>
-      <enclosure url="https://github.com/ArunSiddardha/notch/releases/download/v0.1.12/Notch.dmg" length="23402928" type="application/octet-stream" sparkle:edSignature="wdx1QvtsyfRHSQyGcwh3x4q++Gz2B/Rpa11Nb4q9HfoCRhD6rIiF0zEWO2umBFEj6T6vz3KEKx/AhzmG1+AmCw=="/>
+      <sparkle:releaseNotesLink>https://github.com/ArunSiddardha/notch/releases/tag/v0.1.13</sparkle:releaseNotesLink>
+      <description><![CDATA[<ul><li>Diagrams draw while Claude writes them</li><li>Drawing tasks reuse Claude&#x27;s cache, about half the new tokens</li><li>About half the CPU while idle</li></ul>]]></description>
+      <enclosure url="https://github.com/ArunSiddardha/notch/releases/download/v0.1.13/Notch.dmg" length="23432996" type="application/octet-stream" sparkle:edSignature="UdEMPSN4EmfBqUVE9KTOBl2k6q0hk7n+0Ea1NxFz9evTO+QHvvcCrrKW5AMotb+irNSJoIVsloChLjPL4QXtAA=="/>
     </item>
   </channel>
 </rss>
