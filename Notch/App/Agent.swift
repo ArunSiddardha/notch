@@ -1217,12 +1217,24 @@ final class Agent: ObservableObject {
             // The system prompt stays byte-identical between questions so Claude's prompt cache is reused
             // (any change re-sends all ~20k tokens: slower and dearer). Parts chosen per question ride in the message.
             let sys = Self.systemPrompt(quick: useTier == .quick)
-            let perQuestion = Self.commandDetail(for: request + " " + steering.joined(separator: " "))
+            let parts = useTier == .quick ? (kit: "", refs: "")
+                : Self.referenceParts(for: request + " " + (lines.last(where: { $0.role == .assistant })?.text ?? ""))
+            let perQuestion = parts.refs + Self.commandDetail(for: request + " " + steering.joined(separator: " "))
                 + (liveChat ? Self.livePrompt : "") + (lesson ? Self.lessonNotes : "")
-                + (useTier == .quick ? "" : Self.references(for: request + " " + (lines.last(where: { $0.role == .assistant })?.text ?? "")))
-            if !perQuestion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                blocks.insert(["type": "text", "text": "Notes for this request (same authority as your instructions):\n" + perQuestion], at: 0)
+            // The graphics kit (~5k tokens, identical for every drawing ask) is cached for an hour: without a marker
+            // it was re-sent at full price every time. Only ONE marker fits: Claude Code already uses 3 of the API's 4.
+            // Claude Code caches with a 1h TTL, so ours must be 1h too (a 1h marker after a 5m one is rejected).
+            // The kit goes first, before the screenshot; the references and notes that change per ask follow it.
+            var notes: [JSON] = []
+            if !parts.kit.isEmpty {
+                notes.append(["type": "text", "text": "Notes for this request (same authority as your instructions):\n" + parts.kit,
+                              "cache_control": ["type": "ephemeral", "ttl": "1h"]])
             }
+            if !perQuestion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                notes.append(["type": "text", "text": (parts.kit.isEmpty ? "Notes for this request (same authority as your instructions):\n" : "")
+                              + perQuestion])
+            }
+            blocks.insert(contentsOf: notes, at: 0)
             if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("PROMPT \(useTier.rawValue): \(sys.count) chars (~\(sys.count / 4) tokens)") }
             if let f = ProcessInfo.processInfo.environment["NOTCH_PRINT_PROMPT"] { try? sys.write(toFile: f, atomically: true, encoding: .utf8) }
             // A big question can think for several seconds before its first word: a tiny parallel Haiku call says
@@ -2161,6 +2173,14 @@ final class Agent: ObservableObject {
     }
     /// The REFERENCES section for an ask (empty when it needs none). Goes LAST in the system prompt so the long stable
     /// prefix stays cached across asks.
+    /// The same section split in two for caching: the kit rules (identical for every ask that loads the kit) and the
+    /// references this ask picked. Each goes in its own cached block, so the kit is reused even when the picks change.
+    static func referenceParts(for text: String) -> (kit: String, refs: String) {
+        let list = refs(for: text)
+        guard !list.isEmpty else { return ("", references(for: text)) }
+        return ("GRAPHICS KIT (rules for custom graphics and 3D models):\n" + promptP4,
+                "\n\nREFERENCES (examples of the quality bar; follow their craft, not their topics):\n" + list.map(refText).joined(separator: "\n\n"))
+    }
     static func references(for text: String, all: Bool = false, force: Bool = false) -> String {
         var list = all ? Ref.allCases : refs(for: text)
         if list.isEmpty && force { list = [.paper] }

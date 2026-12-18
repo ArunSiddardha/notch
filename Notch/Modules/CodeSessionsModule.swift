@@ -37,6 +37,12 @@ final class CodeSessionsModule: NotchModule {
     /// How many `claude` processes run in each folder (several sessions can share one folder).
     private var liveCounts: [String: Int] = [:]
     private var lastProcScan = Date.distantPast
+    /// Transcripts touched in the last 6 hours, from the last full scan. Every 5 s only these (and folders that
+    /// changed) are checked; the full scan of every folder runs once a minute. With ~2,500 transcripts the old
+    /// every-5-seconds full scan kept Notch at ~2% CPU while idle.
+    private var recentFiles: Set<URL> = []
+    private var dirMtimes: [URL: Date] = [:]
+    private var lastFullScan = Date.distantPast
     private var lastAnnounce = Date.distantPast
     private var announce: ((String) -> Void)?
 
@@ -250,11 +256,23 @@ final class CodeSessionsModule: NotchModule {
         let fm = FileManager.default
         let cutoff = Date().addingTimeInterval(-6 * 3600)
         var rows: [(CodeSession, Facts, Date)] = []
-        let dirs = (try? fm.contentsOfDirectory(at: Self.root, includingPropertiesForKeys: nil)) ?? []
+        let full = Date().timeIntervalSince(lastFullScan) > 60
+        if full { lastFullScan = Date(); recentFiles = [] }
+        let dirs = (try? fm.contentsOfDirectory(at: Self.root, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         for d in dirs {
+            // a new transcript changes its folder's date; appending to one doesn't (recentFiles covers those)
+            let dm = (try? d.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+            guard full || dm != dirMtimes[d] else { continue }
+            dirMtimes[d] = dm
             let files = (try? fm.contentsOfDirectory(at: d, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles])) ?? []
             for f in files where f.pathExtension == "jsonl" {
-                guard let m = (try? f.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate, m > cutoff else { continue }
+                if let m = (try? f.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate, m > cutoff { recentFiles.insert(f) }
+            }
+        }
+        for f in recentFiles {
+            do {
+                var f = f; f.removeCachedResourceValue(forKey: .contentModificationDateKey)
+                guard let m = (try? f.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate, m > cutoff else { recentFiles.remove(f); continue }
                 let key = f.lastPathComponent
                 if let c = cache[key], c.mtime == m { rows.append((c.session, c.facts, m)); continue }
                 guard var sess = cache[key]?.session ?? Self.parse(f, mtime: m) else { continue }
@@ -295,6 +313,7 @@ final class CodeSessionsModule: NotchModule {
                 break
             }
         }
+        if full, ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("CODESESSIONS \(found.count) sessions, \(recentFiles.count) recent files") }
         if found != sessions { sessions = found }
     }
 
