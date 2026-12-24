@@ -23,6 +23,7 @@
 		0F8A32D16A00FEC179AC511D /* Onboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67E1A04F73AAD1D6E2D483C8 /* Onboarding.swift */; };
 		0F8E76BDCA284D2F42F87352 /* three-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = C6173A40B495D5319EFCC130 /* three-LICENSE.txt */; };
 		0FC0532FFA2EDFCED3A6ECFF /* cue-point.wav in Resources */ = {isa = PBXBuildFile; fileRef = 8D4A68F1999806A35F91C2F3 /* cue-point.wav */; };
+		11AEC48317CA8CF9000E2D78 /* TypewriterModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEAD392D93D3567BAAEAFB37 /* TypewriterModule.swift */; };
 		11CE09CE3CA77EA691A9CE0A /* TimeTrackingModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 085B7248CEC2CB59AE4F921A /* TimeTrackingModule.swift */; };
 		1245AEACB9D1DA3E8DCA4303 /* NotchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AD2A7BEB6D4D02F021C20FA /* NotchApp.swift */; };
 		1CE48EB1189E43213CDCDE5D /* Converter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0671D1BEB0026E2170D1F4E /* Converter.swift */; };
@@ -273,6 +274,7 @@
 		C78837C5CC663ACC24343516 /* ScreenText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenText.swift; sourceTree = "<group>"; };
 		C8303482635B8070BC414E2F /* RoutinesModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutinesModule.swift; sourceTree = "<group>"; };
 		CD379A577A23A2882FDD81D3 /* ShortcutsModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsModule.swift; sourceTree = "<group>"; };
+		CEAD392D93D3567BAAEAFB37 /* TypewriterModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypewriterModule.swift; sourceTree = "<group>"; };
 		D0F57CBCBAA5AE03657D23B3 /* FileReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileReader.swift; sourceTree = "<group>"; };
 		D39F5694070195DEE360A696 /* kit3d.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = kit3d.js; sourceTree = "<group>"; };
 		D60C168BEB2319136F5073A3 /* IslandEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandEvents.swift; sourceTree = "<group>"; };
@@ -356,6 +358,7 @@
 				085B7248CEC2CB59AE4F921A /* TimeTrackingModule.swift */,
 				C07829DACAFFBE7B4F0BF447 /* TriggersModule.swift */,
 				59AA4C49041FCC9B834036A4 /* TrustModule.swift */,
+				CEAD392D93D3567BAAEAFB37 /* TypewriterModule.swift */,
 				2438195E62F9664D8C7C9BD6 /* UsageModule.swift */,
 				400E3A59A79EEFBED071356C /* VolumeModule.swift */,
 				3F6C25E02F99CD76A1733555 /* WeatherModule.swift */,
@@ -756,6 +759,7 @@
 				2E86828DF3AEA0F077F61D72 /* TriggersModule.swift in Sources */,
 				DE58FC914D04C0D0954A6783 /* TripBoard.swift in Sources */,
 				01B17A960F34F9A68A81807F /* TrustModule.swift in Sources */,
+				11AEC48317CA8CF9000E2D78 /* TypewriterModule.swift in Sources */,
 				BB9BF72719CA19B8E94A82E8 /* Uninstall.swift in Sources */,
 				EB9FAFDA8A940AC24ECA410C /* Updater.swift in Sources */,
 				7EFE1EB6C4DF0F4D9AF6DF9D /* UsageHistoryView.swift in Sources */,

@@ -156,7 +156,7 @@ Hold the hotkey and ask out loud. It answers by speaking and by drawing on your 
 
 ### And the rest of the island
 
-Approve Claude Code from the notch (Allow, Always or Deny, with the exact command). Now playing, calendar, timers, reminders, clipboard history, a file shelf, focus, weather, downloads, a teleprompter, notes and more. Each module can be turned on or off.
+Approve Claude Code from the notch (Allow, Always or Deny, with the exact command). Now playing, calendar, timers, reminders, clipboard history, a file shelf, focus, weather, downloads, a teleprompter, a typewriter writing desk (three papers, a desk lamp and key sounds), notes and more. Each module can be turned on or off.
 
 ## Notch vs HeyClicky
 

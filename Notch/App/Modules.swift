@@ -132,6 +132,7 @@ final class ModuleCenter: ObservableObject {
             "timetracking": ["time tracking", "tracking", "today", "screen time"],
             "downloads": ["download"], "shelf": ["shelf", "files", "tray"], "clipboard": ["clipboard", "copied", "copy"],
             "dictation": ["dictation", "dictate"], "volume": ["volume", "sound"],
+            "typewriter": ["typewriter", "type writer", "writing desk"],
         ]
         for m in modules {
             if w.contains(m.id) || w.contains(m.title.lowercased()) { return m }
