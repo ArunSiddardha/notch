@@ -409,20 +409,8 @@ final class TypewriterMotion: ObservableObject {
 
     private var still: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
-    func strike(_ kind: TypewriterClicks.Kind) {
-        guard !still else { return }
-        switch kind {
-        case .key, .space:
-            knock = kind == .key ? 2.6 : 1.6                  // down on impact, no animation: it is a hit
-            Self.later(0.016) { withAnimation(.interpolatingSpring(stiffness: 1100, damping: 16)) { self.knock = 0 } }
-        case .backspace:
-            break
-        case .carriage:
-            knock = 1.2
-            withAnimation(.easeOut(duration: 0.2)) { carriage = 0; knock = 0 }   // home, in time with the ratchet
-        case .bell, .feed, .pull, .none: break
-        }
-    }
+    /// The paper itself stays still while typing (Arun: no shaking); only feeding a sheet in or out moves it.
+    func strike(_ kind: TypewriterClicks.Kind) {}
 
     /// The carriage follows where the letter landed on the line (0 = left margin, 1 = right margin), so a line that
     /// wraps by itself also brings it home.
@@ -632,8 +620,8 @@ struct TypewriterTextView: NSViewRepresentable {
         // half a page of paper above the first line and below the last, so the line being typed can always sit mid-page
         let pad = max(8, (scroll.bounds.height * 0.45).rounded())
         if abs(tv.textContainerInset.height - pad) > 1 { tv.textContainerInset = NSSize(width: 0, height: pad) }
-        tv.centreCaret()
-        DispatchQueue.main.async { tv.centreCaret() }
+        tv.centreCaret(); tv.placeCaret()
+        DispatchQueue.main.async { tv.centreCaret(); tv.placeCaret() }
     }
 
     static func font(_ size: CGFloat) -> NSFont {
@@ -665,7 +653,8 @@ struct TypewriterTextView: NSViewRepresentable {
 
     private func apply(_ tv: NSTextView, _ c: Coordinator) {
         tv.typingAttributes = Self.baseAttributes(desk)
-        tv.insertionPointColor = desk.paper.ink.withAlphaComponent(0.85)
+        tv.insertionPointColor = .clear                 // the system caret smudges on paper: the desk draws its own
+        (tv as? TypewriterNSTextView)?.caretInk = desk.paper.ink.withAlphaComponent(0.8).cgColor
         let look = "\(desk.paper.rawValue)-\(desk.fontSize)"
         guard look != c.look, let storage = tv.textStorage else { return }   // restyle the whole sheet only when the look changes
         c.look = look
@@ -696,6 +685,49 @@ struct TypewriterTextView: NSViewRepresentable {
 
 final class TypewriterNSTextView: NSTextView {
     weak var desk: TypewriterDesk?
+
+    /// The print point: a thin, steady bar of ink colour on the line where the next letter lands (no blink, no glow).
+    private let caret = CALayer()
+    var caretInk: CGColor = NSColor.black.cgColor { didSet { caret.backgroundColor = caretInk } }
+
+    override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
+        super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+        placeCaret()
+    }
+
+    func placeCaret() {
+        guard let lm = layoutManager, let tc = textContainer, let desk = MainActor.assumeIsolated({ desk }) else { return }
+        wantsLayer = true
+        if caret.superlayer == nil, let host = layer {
+            caret.backgroundColor = caretInk
+            caret.actions = ["position": NSNull(), "bounds": NSNull(), "hidden": NSNull()]
+            host.addSublayer(caret)
+        }
+        let sel = selectedRange()
+        caret.isHidden = sel.length > 0 || window?.isKeyWindow == false
+        let len = (string as NSString).length, loc = min(sel.location, len)
+        let font = MainActor.assumeIsolated { TypewriterTextView.font(desk.fontSize) }
+        var line: NSRect, x: CGFloat, baseline: CGFloat
+        if loc == len, lm.extraLineFragmentTextContainer === tc || len == 0 {
+            line = lm.extraLineFragmentRect; x = line.minX
+            baseline = line.maxY - abs(font.descender)
+        } else {
+            let g = lm.glyphIndexForCharacter(at: loc == len ? len - 1 : loc)
+            line = lm.lineFragmentRect(forGlyphAt: g, effectiveRange: nil)
+            let at = lm.location(forGlyphAt: g)
+            x = line.minX + at.x
+            if loc == len { x += lm.boundingRect(forGlyphRange: NSRange(location: g, length: 1), in: tc).width }
+            baseline = line.minY + at.y
+        }
+        let o = textContainerOrigin
+        caret.frame = NSRect(x: x + o.x, y: baseline + o.y - font.ascender, width: 1.5, height: font.ascender - font.descender)
+    }
+
+    override func becomeFirstResponder() -> Bool { let r = super.becomeFirstResponder(); placeCaret(); return r }
+
+    /// Drawing the caret here (as nothing) keeps AppKit's newer caret view, with its blur, out of the page; the
+    /// steady bar above is the caret. Also keeps the cursor from blinking, as on a typewriter.
+    override func drawInsertionPoint(in rect: NSRect, color: NSColor, turnedOn flag: Bool) {}
 
     private var bellRung = false
     private var lineFeed = false
@@ -737,29 +769,56 @@ final class TypewriterNSTextView: NSTextView {
             if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("TYPEWRITER bell at column x \(Int(rect.maxX)) of \(Int(tc.size.width))") }
         }
         if rect.maxX < tc.size.width * 0.5 { bellRung = false }
-        desk.motion.follow(rect.maxX / max(1, tc.size.width))
 
-        guard kind == .key, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, rect.width > 0 else { return }
+        // (not the first letter of a blank sheet: the page is still taking its margins then)
+        guard kind == .key, loc > 1, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, rect.width > 0 else { return }
+        printLetter(charRange, glyph: glyphs.location, width: rect.width, lm: lm, desk: desk)
+    }
+
+    /// The print: the letter is not on the paper until its typebar arrives. It rises from below the line into place in
+    /// a few hundredths of a second, lands fresh and dark, and the ink settles to the letter left on the page.
+    @MainActor private func printLetter(_ range: NSRange, glyph: Int, width: CGFloat, lm: NSLayoutManager, desk: TypewriterDesk) {
         wantsLayer = true
         guard let host = layer else { return }
-        let ch = (string as NSString).substring(with: charRange)
+        let ch = (string as NSString).substring(with: range)
+        lm.addTemporaryAttribute(.foregroundColor, value: NSColor.clear, forCharacterRange: range)
         let t = CATextLayer()
         t.string = NSAttributedString(string: ch, attributes: [.font: TypewriterTextView.font(desk.fontSize), .foregroundColor: desk.paper.ink])
         t.contentsScale = window?.backingScaleFactor ?? 2
-        t.frame = rect.insetBy(dx: -2, dy: -2)
-        t.alignmentMode = .center
+        // sit the letter on the line's baseline (the line box is taller than the letter: line spacing 1.35)
+        let font = TypewriterTextView.font(desk.fontSize)
+        let line = lm.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+        let at = lm.location(forGlyphAt: glyph)
+        let baseline = line.minY + at.y + textContainerOrigin.y
+        t.frame = NSRect(x: line.minX + at.x + textContainerOrigin.x, y: baseline - font.ascender,
+                         width: width + 4, height: font.ascender - font.descender + 2)
         host.addSublayer(t)
-        let scale = CABasicAnimation(keyPath: "transform.scale")
-        scale.fromValue = 1.55; scale.toValue = 1.0
-        let fade = CABasicAnimation(keyPath: "opacity")
-        fade.fromValue = 1.0; fade.toValue = 0.0
-        let g = CAAnimationGroup()
-        g.animations = [scale, fade]; g.duration = 0.11
-        g.timingFunction = CAMediaTimingFunction(name: .easeOut)
-        t.opacity = 0
+        let lineOnScreen = line.offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y).insetBy(dx: -4, dy: -2)
+        setNeedsDisplay(lineOnScreen)                   // redraw the whole line: no stale caret left beside the letter
+        let drop = desk.fontSize * 0.55
+        let rise = CABasicAnimation(keyPath: "position.y")
+        rise.fromValue = t.position.y + (isFlipped ? drop : -drop); rise.toValue = t.position.y
+        let size = CABasicAnimation(keyPath: "transform.scale")
+        size.fromValue = 0.82; size.toValue = 1.0
+        let show = CABasicAnimation(keyPath: "opacity")
+        show.fromValue = 0.15; show.toValue = 1.0
+        let hit = CAAnimationGroup()
+        hit.animations = [rise, size, show]; hit.duration = 0.05
+        hit.timingFunction = CAMediaTimingFunction(name: .easeIn)          // gathers speed, then the hit
         CATransaction.begin()
-        CATransaction.setCompletionBlock { t.removeFromSuperlayer() }
-        t.add(g, forKey: "strike")
+        CATransaction.setCompletionBlock { [weak self] in
+            // on the paper: the letter itself appears and the fresh ink of the typeface fades into it
+            self?.layoutManager?.removeTemporaryAttribute(.foregroundColor, forCharacterRange: range)
+            self?.setNeedsDisplay(lineOnScreen)
+            CATransaction.begin()
+            CATransaction.setCompletionBlock { t.removeFromSuperlayer() }
+            let settle = CABasicAnimation(keyPath: "opacity")
+            settle.fromValue = 0.9; settle.toValue = 0.0; settle.duration = 0.18
+            t.opacity = 0
+            t.add(settle, forKey: "settle")
+            CATransaction.commit()
+        }
+        t.add(hit, forKey: "print")
         CATransaction.commit()
     }
 
@@ -777,12 +836,6 @@ final class TypewriterNSTextView: NSTextView {
         }
     }
 
-    /// A typebar-like caret: a short, solid bar sitting on the line.
-    override func drawInsertionPoint(in rect: NSRect, color: NSColor, turnedOn flag: Bool) {
-        var r = rect
-        r.size.width = 2
-        super.drawInsertionPoint(in: r, color: color, turnedOn: flag)
-    }
 
     /// Keep the caret's line in the middle of the visible page: the paper moves, the line you type stays put.
     func centreCaret() {
