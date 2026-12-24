@@ -27,6 +27,23 @@ enum Instant {
         if t.hasSuffix(" please") { t = String(t.dropLast(7)) }
         // "left, down, left, up", "press enter three times", "space": arrow and key sequences pressed on the Mac at once
         if let seq = keySequence(t) { return Hit(command: "mac.keys", args: seq.joined(separator: ",")) { _ in "" } }
+        // "search for pizza ovens", "search wikipedia for tides" stays with Claude (a site is named)
+        if let m = t.wholeMatch(of: #/(?:search|look) (?:for )?(.{1,80})/#), !t.hasPrefix("look at"), !t.hasPrefix("look into"),
+           !String(m.output.1).contains(" on "), !String(m.output.1).contains(" in "), !String(m.output.1).contains(" for ") {
+            return Hit(command: "mac.search", args: String(m.output.1)) { $0 }
+        }
+        // "find refund policy on this page", "find shipping": the app's own find bar
+        if let m = t.wholeMatch(of: #/find (?:the (?:word|words|text) )?(.{1,40}?)(?: on (?:this|the) page| here)?/#),
+           m.output.1.split(separator: " ").count <= 4,
+           !["me", "out", "a", "an", "some", "how", "what", "where", "why", "who", "which", "my", "the best", "cheap"].contains(where: { m.output.1.hasPrefix($0 + " ") || m.output.1 == $0 }) {
+            return Hit(command: "mac.find", args: String(m.output.1)) { $0 }
+        }
+        // "type hello world": typed where the cursor is, only if that is a text field (checked when it runs)
+        if t.hasPrefix("type ") && t.count > 5 && t.count <= 300, let r = raw.range(of: "type ", options: .caseInsensitive) {
+            var text = String(raw[r.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.hasSuffix(".") && !text.hasSuffix("..") { text.removeLast() }      // speech adds a full stop
+            return Hit(command: "mac.type", args: text) { _ in "Typed." }
+        }
         guard t.count <= 60, !t.contains(" and "), !t.contains(" then ") else { return nil }   // two things at once: Claude
 
         // timers: "set a timer for 10 minutes", "10 minute timer for tea", "timer 90 seconds"
@@ -90,6 +107,27 @@ enum Instant {
         // Acting on the app in front, with no screenshot and no Claude call (like typing a shortcut yourself).
         if let step = screenStep(t) { return step }
 
+        // websites: "open github.com", "go to news.ycombinator.com", "visit youtube"
+        if let m = t.wholeMatch(of: #/(?:open|go to|visit|take me to) ((?:[a-z0-9-]+\.)+[a-z]{2,12}(?:/\S*)?)/#) {
+            return Hit(command: "web.open", args: "https://" + String(m.output.1)) { _ in "Opening \(m.output.1)." }
+        }
+        // folders: "open downloads", "show my documents folder"
+        if let m = t.wholeMatch(of: #/(?:open|show|go to) (?:my |the )?(downloads|documents|desktop|home|applications|(?:music|movies|pictures) folder)(?: folder)?/#) {
+            let name = String(m.output.1).replacingOccurrences(of: " folder", with: "")
+            return Hit(command: "folder.open", args: name) { _ in "Opening \(name.capitalized)." }
+        }
+        // wi-fi on or off
+        if let m = t.wholeMatch(of: #/(?:turn |switch )?(on|off) (?:the )?wi-?fi|(?:turn |switch )?(?:the )?wi-?fi (on|off)|(enable|disable) (?:the )?wi-?fi/#) {
+            let w = String(m.output.1 ?? m.output.2 ?? m.output.3 ?? "")
+            let on = w == "on" || w == "enable"
+            return Hit(command: "mac.wifi", args: on ? "on" : "off") { $0 }
+        }
+        // switch to an app that is open: "switch to slack", "go to figma"
+        if let m = t.wholeMatch(of: #/(?:switch|go|change) (?:over )?to (?:the )?([a-z0-9 .\-]{2,40}?)(?: app| window)?/#),
+           let app = runningApp(String(m.output.1)) {
+            return Hit(command: "app.activate", args: "\(app.processIdentifier)") { _ in "\(app.localizedName ?? "Done")." }
+        }
+
         // open an installed app by its exact name: "open safari", "launch final cut pro"
         if let m = t.firstMatch(of: #/^(?:open|launch|start) (?:the )?([a-z0-9 .\-]{2,40}?)(?: app)?$/#), let url = appURL(String(m.output.1)) {
             let name = FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
@@ -100,8 +138,88 @@ enum Instant {
         if let m = t.firstMatch(of: #/^run (?:the |my )?(?:shortcut )?(.{2,50}?)(?: shortcut)?$/#), shortcutNames.contains(String(m.output.1)) {
             return Hit(command: "shortcut.run", args: String(m.output.1)) { $0 }
         }
+        // popular sites by name when no app has that name: "open youtube"
+        if let m = t.wholeMatch(of: #/(?:open|go to|visit) ([a-z ]{1,20})/#), let site = sites[String(m.output.1)] {
+            return Hit(command: "web.open", args: site) { _ in "Opening \(m.output.1)." }
+        }
+        // A short command that may be the name of a menu item ("export as pdf", "show sidebar", "new folder"):
+        // pressed only if one menu item has exactly that name (checked when it runs); else Claude.
+        let words = t.split(separator: " ")
+        let asks: Set<String> = ["what", "whats", "how", "why", "who", "when", "where", "which", "is", "are", "can", "do", "does",
+                                 "should", "tell", "explain", "i", "my", "draw", "show me", "summarize", "write", "make", "give", "help"]
+        if (1...5).contains(words.count), !t.contains("?"), let first = words.first,
+           !asks.contains(String(first).replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "’", with: "")) {
+            return Hit(command: "menu.item", args: t) { $0 }
+        }
         return nil
     }
+
+    static let sites: [String: String] = [
+        "youtube": "https://www.youtube.com", "gmail": "https://mail.google.com", "github": "https://github.com",
+        "google": "https://www.google.com", "x": "https://x.com", "twitter": "https://x.com", "linkedin": "https://www.linkedin.com",
+        "reddit": "https://www.reddit.com", "wikipedia": "https://www.wikipedia.org", "hacker news": "https://news.ycombinator.com",
+        "google docs": "https://docs.google.com", "google drive": "https://drive.google.com", "google maps": "https://maps.google.com",
+        "chatgpt": "https://chatgpt.com", "claude": "https://claude.ai", "product hunt": "https://www.producthunt.com",
+        "amazon": "https://www.amazon.com", "netflix": "https://www.netflix.com"
+    ]
+
+    private static func runningApp(_ name: String) -> NSRunningApplication? {
+        let n = name.trimmingCharacters(in: .whitespaces)
+        return NSWorkspace.shared.runningApplications.first {
+            $0.activationPolicy == .regular && $0.bundleIdentifier != Bundle.main.bundleIdentifier && ($0.localizedName?.lowercased() == n)
+        }
+    }
+
+    /// Commands that try on the Mac first and hand the ask to Claude when they can't do it clearly.
+    static let tryFirst: Set<String> = ["quick.click", "menu.item", "mac.search", "mac.find", "mac.type"]
+
+    /// Runs a try-first command. nil = not done (Claude takes the ask); the reply otherwise.
+    static func attempt(_ h: Hit, allowedToLook: Bool) async -> String? {
+        let front = PersonalContext.visibleApp()
+        guard let app = front, app.bundleIdentifier != Bundle.main.bundleIdentifier else { return nil }
+        switch h.command {
+        case "quick.click":
+            if let r = QuickClick.tryClick(h.args) { return r }
+            return await TextClick.tryClick(h.args, allowedToLook: allowedToLook)
+        case "menu.item":
+            return QuickClick.tryMenu(h.args, strict: true)
+        case "mac.search", "mac.find", "mac.type":
+            guard MacStep.canControlInput else { return nil }
+            MacStep.target = app
+            let pid = app.processIdentifier
+            if h.command == "mac.type" {
+                guard QuickClick.focusTakesText(app) else { return nil }
+                MacStep.type(h.args)
+                return "Typed."
+            }
+            if h.command == "mac.find" {
+                _ = MacStep.press("cmd+f", toPID: pid)
+                try? await Task.sleep(nanoseconds: 180_000_000)
+                _ = MacStep.press("cmd+a", toPID: pid)
+                MacStep.type(h.args)
+                try? await Task.sleep(nanoseconds: 60_000_000)
+                _ = MacStep.press("return", toPID: pid)
+                return "Finding \(h.args)."
+            }
+            // search: the window's own search box, else the browser's address bar
+            if let field = QuickClick.searchField(of: app), QuickClick.focus(field) {
+                try? await Task.sleep(nanoseconds: 80_000_000)
+            } else if browsers.contains(app.bundleIdentifier ?? "") {
+                _ = MacStep.press("cmd+l", toPID: pid)
+                try? await Task.sleep(nanoseconds: 150_000_000)
+            } else { return nil }
+            _ = MacStep.press("cmd+a", toPID: pid)
+            MacStep.type(h.args)
+            try? await Task.sleep(nanoseconds: 60_000_000)
+            _ = MacStep.press("return", toPID: pid)
+            return "Searching for \(h.args)."
+        default:
+            return nil
+        }
+    }
+
+    static let browsers: Set<String> = ["com.apple.Safari", "com.google.Chrome", "company.thebrowser.Browser", "org.mozilla.firefox",
+                                        "com.brave.Browser", "com.microsoft.edgemac", "com.operasoftware.Opera", "com.vivaldi.Vivaldi"]
 
     // MARK: acting on the front app
 
@@ -125,6 +243,13 @@ enum Instant {
         if t.wholeMatch(of: #/(?:go to (?:the )?)?next tab|(?:switch|move) to the next tab/#) != nil { return keys("ctrl+tab", "Next tab.") }
         if t.wholeMatch(of: #/(?:go to (?:the )?)?(?:previous|last) tab|(?:switch|move) to the previous tab|tab back/#) != nil { return keys("ctrl+shift+tab", "Previous tab.") }
         if t.wholeMatch(of: #/(?:open )?(?:a )?new tab/#) != nil { return keys("cmd+t", "New tab.") }
+        if t.wholeMatch(of: #/close (?:this |the )?tab/#) != nil { return keys("cmd+w", "Closed the tab.") }
+        if t.wholeMatch(of: #/(?:open )?(?:a )?new window/#) != nil { return keys("cmd+n", "New window.") }
+        if t.wholeMatch(of: #/minimi[sz]e(?: (?:this|the))?(?: window)?/#) != nil { return keys("cmd+m", "Minimized.") }
+        if t.wholeMatch(of: #/(?:make (?:it|this) )?full ?screen|(?:enter|exit|leave) full ?screen/#) != nil { return keys("ctrl+cmd+f", "Full screen.") }
+        if t.wholeMatch(of: #/(?:scroll|go|jump) (?:to )?(?:the )?(top|bottom)(?: of (?:the|this) page)?/#) != nil {
+            return t.contains("top") ? keys("cmd+up", "Top.") : keys("cmd+down", "Bottom.")
+        }
         if t.wholeMatch(of: #/reopen (?:the )?(?:last )?(?:closed )?tab/#) != nil { return keys("cmd+shift+t", "Reopened it.") }
         if t.wholeMatch(of: #/(?:go )?back(?: a page)?|previous page/#) != nil { return keys("cmd+[", "Back.") }
         if t.wholeMatch(of: #/(?:go )?forward(?: a page)?|next page/#) != nil { return keys("cmd+]", "Forward.") }
@@ -190,6 +315,29 @@ enum Instant {
             lastStep = (h.args, reply, Date())
             return reply
         }
+        if h.command == "web.open", let url = URL(string: h.args) {
+            return NSWorkspace.shared.open(url) ? h.reply("") : "I couldn't open that."
+        }
+        if h.command == "folder.open" {
+            let fm = FileManager.default
+            let url: URL? = switch h.args {
+            case "home": fm.homeDirectoryForCurrentUser
+            case "applications": URL(fileURLWithPath: "/Applications")
+            case "downloads": fm.urls(for: .downloadsDirectory, in: .userDomainMask).first
+            case "documents": fm.urls(for: .documentDirectory, in: .userDomainMask).first
+            case "desktop": fm.urls(for: .desktopDirectory, in: .userDomainMask).first
+            case "music": fm.urls(for: .musicDirectory, in: .userDomainMask).first
+            case "movies": fm.urls(for: .moviesDirectory, in: .userDomainMask).first
+            case "pictures": fm.urls(for: .picturesDirectory, in: .userDomainMask).first
+            default: nil
+            }
+            guard let url else { return "I couldn't find that folder." }
+            return NSWorkspace.shared.open(url) ? h.reply("") : "I couldn't open that folder."
+        }
+        if h.command == "app.activate", let pid = pid_t(h.args), let app = NSRunningApplication(processIdentifier: pid) {
+            return app.activate() ? h.reply("") : "I couldn't switch to it."
+        }
+        if h.command == "mac.wifi" { return await wifi(on: h.args == "on") }
         if h.command == "app.open" {
             let ok = await withCheckedContinuation { c in
                 NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: h.args), configuration: NSWorkspace.OpenConfiguration()) { _, e in c.resume(returning: e == nil) }
@@ -197,6 +345,25 @@ enum Instant {
             return ok ? h.reply("") : "I couldn't open that."
         }
         return h.reply(await ModuleCenter.shared.run(h.command, args: h.args))
+    }
+
+    /// Wi-Fi power with macOS's own networksetup (no admin rights needed for this).
+    static func wifi(on: Bool) async -> String {
+        await Task.detached { () -> String in
+            func run(_ args: [String]) -> (Int32, String) {
+                let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/sbin/networksetup"); p.arguments = args
+                let o = Pipe(); p.standardOutput = o; p.standardError = o
+                guard (try? p.run()) != nil else { return (-1, "") }
+                let s = String(decoding: o.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+                p.waitUntilExit(); return (p.terminationStatus, s)
+            }
+            let ports = run(["-listallhardwareports"]).1.components(separatedBy: "\n")
+            guard let i = ports.firstIndex(where: { $0.contains("Wi-Fi") || $0.contains("AirPort") }), i + 1 < ports.count,
+                  let dev = ports[i + 1].components(separatedBy: "Device: ").last?.trimmingCharacters(in: .whitespaces), !dev.isEmpty
+            else { return "This Mac has no Wi-Fi." }
+            let (code, out) = run(["-setairportpower", dev, on ? "on" : "off"])
+            return code == 0 && !out.lowercased().contains("error") ? (on ? "Wi-Fi is on." : "Wi-Fi is off.") : "macOS didn't let me change Wi-Fi."
+        }.value
     }
 
     // MARK: lookups (cached; no polling)

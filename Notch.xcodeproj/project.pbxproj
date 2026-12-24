@@ -63,6 +63,7 @@
 		48499D04A624D9E7E33AB37C /* GraphicExampleStoryboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73EE04BA7F15A9FDA50BF191 /* GraphicExampleStoryboard.swift */; };
 		4CFB77DCA7311997D7814826 /* PlusJakartaSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B0D3158DE5570D8C7D013E5D /* PlusJakartaSans-Medium.ttf */; };
 		514B68D42ADB4175F3B55B8E /* MirrorModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01029DD943FCBF9385D20011 /* MirrorModule.swift */; };
+		531D31C1A4FB7F954786AF48 /* TextClick.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1E8390E54C5634790F4C3DB /* TextClick.swift */; };
 		53DCBE95192ABD29BD91768C /* OverlayGraphic.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2E83407BD6CB1B52E19717C /* OverlayGraphic.swift */; };
 		540F934AED6A8D023A1CA3C4 /* CalendarModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9C54DF7D9AAFCB9A71720B0 /* CalendarModule.swift */; };
 		571C1527F091415A496DFE32 /* ScreenText.swift in Sources */ = {isa = PBXBuildFile; fileRef = C78837C5CC663ACC24343516 /* ScreenText.swift */; };
@@ -283,6 +284,7 @@
 		DAC06DFA64DF1EF2BF2F50E2 /* TerminalAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalAccess.swift; sourceTree = "<group>"; };
 		DC99759251362C401B0F2DED /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		E0992C6731163CD63A3C91CA /* Freehand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Freehand.swift; sourceTree = "<group>"; };
+		E1E8390E54C5634790F4C3DB /* TextClick.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextClick.swift; sourceTree = "<group>"; };
 		E2323400D53875CCC7B2B4E1 /* PlusJakartaSans-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "PlusJakartaSans-Bold.ttf"; sourceTree = "<group>"; };
 		E24D01AC8E64EA52E31B6BF9 /* Narrator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Narrator.swift; sourceTree = "<group>"; };
 		E26A9D6780D9CDDDCC6D874B /* SubscriptionClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionClient.swift; sourceTree = "<group>"; };
@@ -450,6 +452,7 @@
 				EBA3FC8C0DB650A7B2240CE0 /* TalkKeys.swift */,
 				DAC06DFA64DF1EF2BF2F50E2 /* TerminalAccess.swift */,
 				01A8385068D45A629BAB71D1 /* TestBrowser.swift */,
+				E1E8390E54C5634790F4C3DB /* TextClick.swift */,
 				BCBFBA32F486BC78D31012BB /* TripBoard.swift */,
 				F47D532772ABE691C7EFA211 /* Uninstall.swift */,
 				1ADF738BBF1590F13181E976 /* Updater.swift */,
@@ -751,6 +754,7 @@
 				D9CDF3B0B8F00C05331CE14D /* TeleprompterModule.swift in Sources */,
 				02F56DF99A3F896C8881AF0C /* TerminalAccess.swift in Sources */,
 				8196E05CD5B1AF59143FF2DE /* TestBrowser.swift in Sources */,
+				531D31C1A4FB7F954786AF48 /* TextClick.swift in Sources */,
 				11CE09CE3CA77EA691A9CE0A /* TimeTrackingModule.swift in Sources */,
 				BA7A240BFDED119F33E2FF95 /* TimersModule.swift in Sources */,
 				2E86828DF3AEA0F077F61D72 /* TriggersModule.swift in Sources */,

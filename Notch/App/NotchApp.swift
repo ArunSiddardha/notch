@@ -171,6 +171,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if ProcessInfo.processInfo.environment["NOTCH_TALKKEYS_TEST"] != nil {
             let ok = TalkKeys.selfTest(); fflush(stdout); exit(ok ? 0 : 1)
         }
+        if let f = ProcessInfo.processInfo.environment["NOTCH_INSTANT_CASES"] {
+            // Dev: which instant command each line of a file maps to (no action is taken), with timing, then quit.
+            let lines = (try? String(contentsOfFile: f, encoding: .utf8))?.split(separator: "\n").map(String.init) ?? []
+            Instant.warm()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                for l in lines where !l.trimmingCharacters(in: .whitespaces).isEmpty {
+                    let t0 = DispatchTime.now().uptimeNanoseconds
+                    let h = Instant.match(l)
+                    let us = (DispatchTime.now().uptimeNanoseconds - t0) / 1000
+                    print("INSTANT-TEST\t\(l)\t\(h?.command ?? "claude")\t\(h?.args ?? "")\t\(us)us")
+                }
+                fflush(stdout); exit(0)
+            }
+        }
+        if let d = ProcessInfo.processInfo.environment["NOTCH_TEXTCLICK_TEST"] {
+            Task { @MainActor in await TextClick.benchmark(d); fflush(stdout); exit(0) }
+        }
+        if let q = ProcessInfo.processInfo.environment["NOTCH_MENU_TEST"] {
+            // Dev: list the menu items of a running app (by bundle id) and the one a phrase would press. Presses nothing.
+            let parts = q.components(separatedBy: "|")
+            if let app = NSRunningApplication.runningApplications(withBundleIdentifier: parts[0]).first {
+                let t0 = Date()
+                let items = QuickClick.menuItems(of: app)
+                print("MENU-TEST \(items.count) items in \(Int(Date().timeIntervalSince(t0) * 1000)) ms; with disabled: \(QuickClick.menuItems(of: app, includeDisabled: true).count)")
+                for phrase in parts.dropFirst() {
+                    let qn = QuickClick.normalize(phrase)
+                    print("MENU-TEST (incl. disabled) '\(phrase)' -> \(QuickClick.menuItems(of: app, includeDisabled: true).filter { QuickClick.normalize($0.title) == qn }.map(\.path))")
+                }
+                for phrase in parts.dropFirst() {
+                    let qn = QuickClick.normalize(phrase)
+                    let hits = items.filter { QuickClick.normalize($0.title) == qn }
+                    print("MENU-TEST '\(phrase)' -> \(hits.map(\.path))")
+                }
+            } else { print("MENU-TEST app not running") }
+            fflush(stdout); exit(0)
+        }
         if ProcessInfo.processInfo.environment["NOTCH_AXCHECK"] != nil {
             // Dev: which permissions this copy has, then quit.
             print("AXCHECK accessibility=\(AXIsProcessTrusted()) input=\(MacStep.canControlInput) listen=\(CGPreflightListenEventAccess()) screen=\(CGPreflightScreenCaptureAccess()) path=\(Bundle.main.bundlePath)")
@@ -1353,7 +1389,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Dev: which phrases Notch answers instantly on the Mac (no Claude call) — match only, nothing is run.
             for p in phrases.split(separator: "|") {
                 let t = p.trimmingCharacters(in: .whitespaces)
-                if let h = Instant.match(t) { print("INSTANT ✓ \(t) → \(h.command) \(h.args)") } else { print("INSTANT → Claude: \(t)") }
+                // menu.item only presses a menu item with exactly that name, so for the check it counts as going to Claude
+                if let h = Instant.match(t), h.command != "menu.item" { print("INSTANT ✓ \(t) → \(h.command) \(h.args)") } else { print("INSTANT → Claude: \(t)") }
             }
             NSApp.terminate(nil); return
         }

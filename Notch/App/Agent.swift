@@ -536,20 +536,30 @@ final class Agent: ObservableObject {
         }
         if readingMode && (low.contains("stop reading") || low == "stop") { stopReading(); return }
         // Simple asks (timer, volume, music, focus, open an app, run a Shortcut): done on the Mac, no Claude call.
-        var instantHit = Instant.match(request)
-        if let h = instantHit, h.command == "quick.click" {
-            // Pressed by name from the app's own control list (a few ms); no clear match goes to Claude below.
+        let instantHit = Instant.match(request)
+        if let h = instantHit, Instant.tryFirst.contains(h.command) {
+            // Tried on the Mac first (control list, menus, screen text, search box...): a few ms to half a second.
+            // When it can't do it clearly, the ask goes to Claude exactly as before.
             let started = Date()
-            if let reply = QuickClick.tryClick(h.args) {
-                narrator.stop()
-                lines.append(ChatLine(role: .user, text: request))
-                lines.append(ChatLine(role: .assistant, text: reply))
-                if voiceOn { narrator.speak(reply) }
-                UsageLog.shared.recordInstant(title: request, seconds: Date().timeIntervalSince(started))
-                if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("INSTANT \(request) -> \(reply) in \(Int(Date().timeIntervalSince(started) * 1000)) ms") }
-                return
+            let allowed = lookAllowed()
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if let reply = await Instant.attempt(h, allowedToLook: allowed) {
+                    self.narrator.stop()
+                    self.lines.append(ChatLine(role: .user, text: request))
+                    self.lines.append(ChatLine(role: .assistant, text: reply))
+                    if self.voiceOn { self.narrator.speak(reply) }
+                    UsageLog.shared.recordInstant(title: request, seconds: Date().timeIntervalSince(started))
+                    if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("INSTANT \(request) -> \(reply) in \(Int(Date().timeIntervalSince(started) * 1000)) ms") }
+                    return
+                }
+                if ProcessInfo.processInfo.environment["NOTCH_INSTANT_ONLY"] == "1" {
+                    print("INSTANT-ONLY: '\(request)' not done locally (\(h.command)), nothing sent to Claude")
+                    return
+                }
+                self.sendToClaude(request)
             }
-            instantHit = nil
+            return
         }
         // Dev/automation runs: only instant commands and quick clicks, never a Claude round acting on a guess.
         if instantHit == nil, ProcessInfo.processInfo.environment["NOTCH_INSTANT_ONLY"] == "1" {
@@ -573,6 +583,19 @@ final class Agent: ObservableObject {
             }
             return
         }
+        sendToClaude(request)
+    }
+
+    /// May Notch read this app's screen without asking (for clicking words it reads on screen)?
+    private func lookAllowed() -> Bool {
+        guard let app = PersonalContext.visibleApp(), !Privacy.isPrivate(app) else { return false }
+        if Self.testAutoApprove || !settings.askBeforeLooking || settings.bypassApprovals { return true }
+        let id = app.bundleIdentifier ?? ""
+        return Privacy.alwaysAllowed.contains(id) || Privacy.sessionAllowed.contains(id)
+    }
+
+    /// The normal path: Claude looks, answers or acts.
+    private func sendToClaude(_ request: String) {
         task?.cancel()
         if let a = approval { approval = nil; a.continuation.resume(returning: false) }
         if let c = consent { consent = nil; c.continuation.resume(returning: .deny) }

@@ -104,12 +104,125 @@ enum QuickClick {
         let list = controls(of: app)
         guard let (c, score) = best(for: what, in: list) else {
             log("QUICKCLICK no clear match for '\(what)' among \(list.count) controls in \(ms(t0)) ms")
-            return nil
+            return tryMenu(what, strict: false)
         }
         if risky.contains(where: { c.label.lowercased().contains($0) }) { return nil }
         let ok = press(c)
         log("QUICKCLICK '\(what)' -> '\(c.label)' [\(c.role)] score \(String(format: "%.2f", score)) of \(list.count) controls, \(ms(t0)) ms")
         return ok ? "Clicked \(c.label)." : nil
+    }
+
+    // MARK: menu items, pressed without opening the menu
+
+    struct MenuItem { let title: String; let path: String; let element: AXUIElement; let bar: AXUIElement; let enabled: Bool }
+
+    /// Every enabled item of the app's menus (two levels deep), read through Accessibility with the menus closed.
+    /// The Apple menu is left out (shut down, log out...).
+    static func menuItems(of app: NSRunningApplication, budget: TimeInterval = 0.2, includeDisabled: Bool = false, keepStale: Bool = false) -> [MenuItem] {
+        let root = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(root, 0.25)
+        guard let mb = attr(root, kAXMenuBarAttribute), let bar = attr(mb as! AXUIElement, kAXChildrenAttribute) as? [AXUIElement] else { return [] }
+        let start = Date()
+        var out: [MenuItem] = []
+        func walk(_ menu: AXUIElement, _ path: String, _ depth: Int, _ barItem: AXUIElement) {
+            guard let items = attr(menu, kAXChildrenAttribute) as? [AXUIElement] else { return }
+            for it in items {
+                if Date().timeIntervalSince(start) > budget || out.count > 1500 { return }
+                let title = (attr(it, kAXTitleAttribute) as? String ?? "").trimmingCharacters(in: .whitespaces)
+                guard !title.isEmpty else { continue }
+                if let sub = (attr(it, kAXChildrenAttribute) as? [AXUIElement])?.first, depth < 2 {
+                    walk(sub, path + " › " + title, depth + 1, barItem)
+                    continue
+                }
+                // macOS only rechecks which items apply when a menu opens, so a closed menu may call an item disabled
+                // that would work now: keep them, and check again before pressing (see tryMenu).
+                let enabled = attr(it, kAXEnabledAttribute) as? Bool ?? true
+                if !includeDisabled, !enabled, !keepStale { continue }
+                out.append(MenuItem(title: title, path: path + " › " + title, element: it, bar: barItem, enabled: enabled))
+            }
+        }
+        for (i, b) in bar.enumerated() where i > 0 {
+            let name = attr(b, kAXTitleAttribute) as? String ?? ""
+            if let menu = (attr(b, kAXChildrenAttribute) as? [AXUIElement])?.first { walk(menu, name, 0, b) }
+        }
+        return out
+    }
+
+    /// Presses the menu item whose title matches. strict = the user said only the item's name ("export as pdf"),
+    /// so it must match the title as a whole; otherwise ("click export as pdf") the normal click threshold applies.
+    static func tryMenu(_ what: String, strict: Bool) -> String? {
+        guard MacStep.canControlInput else { return nil }
+        if risky.contains(where: { what.lowercased().contains($0) }) { return nil }
+        guard let app = PersonalContext.visibleApp(), app.bundleIdentifier != Bundle.main.bundleIdentifier else { return nil }
+        let t0 = Date()
+        let items = menuItems(of: app, keepStale: true)
+        let q = normalize(what)
+        guard !q.isEmpty else { return nil }
+        let scored = items.map { ($0, textScore(q, normalize($0.title), role: kAXMenuItemRole)) }.sorted { $0.1 > $1.1 }
+        guard let top = scored.first, top.1 >= (strict ? 0.999 : 0.9) else {
+            log("MENUCLICK no match for '\(what)' among \(items.count) items, \(ms(t0)) ms")
+            return nil
+        }
+        // the same name in two menus ("Show Sidebar" in View and in Window): too ambiguous
+        if scored.dropFirst().contains(where: { $0.1 >= top.1 - 0.02 && normalize($0.0.title) == normalize(top.0.title) }) { return nil }
+        if risky.contains(where: { top.0.title.lowercased().contains($0) }) { return nil }
+        if !top.0.enabled {
+            // Open its menu for a moment so macOS rechecks the item; press only if it really applies now.
+            AXUIElementPerformAction(top.0.bar, kAXPressAction as CFString)
+            usleep(120_000)
+            if attr(top.0.element, kAXEnabledAttribute) as? Bool != true {
+                _ = MacStep.press("escape", toPID: app.processIdentifier)
+                log("MENUCLICK '\(what)' -> '\(top.0.path)' is not available right now")
+                return nil
+            }
+        }
+        let ok = AXUIElementPerformAction(top.0.element, kAXPressAction as CFString) == .success
+        log("MENUCLICK '\(what)' -> '\(top.0.path)' score \(String(format: "%.2f", top.1)) of \(items.count) items, ok \(ok), \(ms(t0)) ms")
+        return ok ? "Done: \(top.0.path)." : nil
+    }
+
+    // MARK: search box and text focus
+
+    /// The front window's search field: subrole AXSearchField, or a text field whose name or placeholder says search.
+    static func searchField(of app: NSRunningApplication, budget: TimeInterval = 0.15) -> AXUIElement? {
+        let root = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(root, 0.25)
+        guard let w = attr(root, kAXFocusedWindowAttribute) else { return nil }
+        let start = Date()
+        var stack: [(AXUIElement, Int)] = [(w as! AXUIElement, 0)]
+        var seen = 0
+        var fallback: AXUIElement?
+        while let (el, depth) = stack.popLast() {
+            seen += 1
+            if seen > 3000 || Date().timeIntervalSince(start) > budget { break }
+            let role = attr(el, kAXRoleAttribute) as? String ?? ""
+            if role == kAXTextFieldRole || role == kAXComboBoxRole {
+                if attr(el, kAXSubroleAttribute) as? String == "AXSearchField" { return el }
+                let words = [kAXTitleAttribute, kAXDescriptionAttribute, kAXPlaceholderValueAttribute, kAXHelpAttribute]
+                    .compactMap { attr(el, $0) as? String }.joined(separator: " ").lowercased()
+                if words.contains("search") && fallback == nil { fallback = el }
+            }
+            guard depth < 40 else { continue }
+            if let kids = attr(el, kAXChildrenAttribute) as? [AXUIElement] { for k in kids.reversed() { stack.append((k, depth + 1)) } }
+        }
+        return fallback
+    }
+
+    /// True when the keyboard focus is in something that takes text (a field, a text area, an editable web area).
+    static func focusTakesText(_ app: NSRunningApplication) -> Bool {
+        let root = AXUIElementCreateApplication(app.processIdentifier)
+        guard let f = attr(root, kAXFocusedUIElementAttribute) else { return false }
+        let el = f as! AXUIElement
+        let role = attr(el, kAXRoleAttribute) as? String ?? ""
+        if [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(role) { return true }
+        var settable: DarwinBoolean = false
+        if AXUIElementIsAttributeSettable(el, kAXValueAttribute as CFString, &settable) == .success, settable.boolValue,
+           attr(el, "AXEditableAncestor") != nil || role == "AXWebArea" { return true }
+        return attr(el, "AXEditableAncestor") != nil
+    }
+
+    static func focus(_ el: AXUIElement) -> Bool {
+        AXUIElementSetAttributeValue(el, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success
     }
 
     // MARK: matching

@@ -72,9 +72,75 @@ extension ScreenText {
             }
         }
         let data = FileHandle.standardInput.readDataToEndOfFile()
+        if CommandLine.arguments.contains("--ocr-words") {
+            FileHandle.standardOutput.write(recognizeWords(data) ?? Data())
+            exit(0)
+        }
         let maxLines = Int(CommandLine.arguments.last ?? "") ?? 160
         FileHandle.standardOutput.write(Data((recognize(data, maxLines: maxLines) ?? "").utf8))
         exit(0)
+    }
+
+    /// Lines with each word's box, in image pixels from the top-left, as JSON (for TextClick). Same settings as
+    /// notch-click-bench's ocr.swift: accurate level, words split on spaces, boxes from boundingBox(for:).
+    static func recognizeWords(_ imageData: Data) -> Data? {
+        guard let rep = NSBitmapImageRep(data: imageData), let cg = rep.cgImage else { return nil }
+        let w = Double(cg.width), h = Double(cg.height)
+        let req = VNRecognizeTextRequest()
+        req.recognitionLevel = .accurate
+        req.usesLanguageCorrection = true          // as in the tested run (ocr_raw.json lang_correction: true)
+        guard (try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([req])) != nil, let obs = req.results else { return nil }
+        func px(_ r: CGRect) -> [Double] { [Double(r.minX) * w, (1 - Double(r.maxY)) * h, Double(r.width) * w, Double(r.height) * h] }
+        var lines: [[String: Any]] = []
+        for o in obs {
+            guard let cand = o.topCandidates(1).first else { continue }
+            let s = cand.string
+            var words: [[String: Any]] = []
+            var idx = s.startIndex
+            while idx < s.endIndex {
+                while idx < s.endIndex && s[idx] == " " { idx = s.index(after: idx) }
+                if idx >= s.endIndex { break }
+                var e = idx
+                while e < s.endIndex && s[e] != " " { e = s.index(after: e) }
+                if let box = try? cand.boundingBox(for: idx..<e) { words.append(["t": String(s[idx..<e]), "box": px(box.boundingBox)]) }
+                idx = e
+            }
+            lines.append(["text": s, "box": px(o.boundingBox), "words": words])
+        }
+        return try? JSONSerialization.data(withJSONObject: lines)
+    }
+
+    /// Ask the helper for word boxes; nil = couldn't run or too slow.
+    static func wordsViaHelper(_ data: Data, cap: Double = 2.0) async -> [TextClick.Line]? {
+        guard let exe = Bundle.main.executablePath, HelperGate.shared.tryEnter() else { return nil }
+        let once = ResumeOnce()
+        let out: Data? = await withCheckedContinuation { cont in
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: exe)
+            p.arguments = ["--ocr", "--ocr-words"]
+            let i = Pipe(), o = Pipe()
+            p.standardInput = i; p.standardOutput = o; p.standardError = FileHandle.nullDevice
+            DispatchQueue.global().asyncAfter(deadline: .now() + cap) { if once.claim() { cont.resume(returning: nil) } }
+            DispatchQueue.global(qos: .userInitiated).async {
+                do { try p.run() } catch { HelperGate.shared.leave(); if once.claim() { cont.resume(returning: nil) }; return }
+                i.fileHandleForWriting.write(data)
+                try? i.fileHandleForWriting.close()
+                let d = o.fileHandleForReading.readDataToEndOfFile()
+                p.waitUntilExit()
+                HelperGate.shared.leave()
+                if once.claim() { cont.resume(returning: p.terminationStatus == 0 ? d : nil) }
+            }
+        }
+        guard let out, let arr = try? JSONSerialization.jsonObject(with: out) as? [[String: Any]] else { return nil }
+        func rect(_ a: Any?) -> CGRect? { guard let v = a as? [Double], v.count == 4 else { return nil }; return CGRect(x: v[0], y: v[1], width: v[2], height: v[3]) }
+        return arr.compactMap { l in
+            guard let t = l["text"] as? String, let b = rect(l["box"]) else { return nil }
+            let ws = (l["words"] as? [[String: Any]] ?? []).compactMap { w -> TextClick.Word? in
+                guard let s = w["t"] as? String, let r = rect(w["box"]) else { return nil }
+                return TextClick.Word(t: s, box: r)
+            }
+            return TextClick.Line(text: t, box: b, words: ws)
+        }
     }
 
     /// The recognition itself, synchronous.
