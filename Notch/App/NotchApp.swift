@@ -137,7 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         for m in [agents, NowPlayingModule(), CalendarModule(), TimersModule(), FocusModule(), notes, WeatherModule(), RemindersModule(),
                   SystemModule(), TimeTrackingModule(), DownloadsModule(), ShelfModule(), ClipboardModule(),
-                  DictationModule(), VolumeModule(), PlacesModule(), RoutinesModule(agents: agents), CodeSessionsModule(announce: { _ in })   /* silent: sessions show quietly in the notch and Home, never spoken */, UsageModule(), AwaySummaryModule(), TeleprompterModule(), TypewriterModule(), MirrorModule(), LiveActivitiesModule(), NotificationsModule(), ClaudeApprovalsModule(), RecapModule(), ActionLogModule(), TrustModule(looking: { [weak self] in self?.agent.lookingAt }), GrowthModule(), ShortcutsModule(), ReviewModule(), LessonsModule(replay: { [weak self] l, els in
+                  DictationModule(), VolumeModule(), PlacesModule(), RoutinesModule(agents: agents), CodeSessionsModule(announce: { _ in })   /* silent: sessions show quietly in the notch and Home, never spoken */, UsageModule(), AwaySummaryModule(), TeleprompterModule(), MirrorModule(), LiveActivitiesModule(), NotificationsModule(), ClaudeApprovalsModule(), RecapModule(), ActionLogModule(), TrustModule(looking: { [weak self] in self?.agent.lookingAt }), GrowthModule(), ShortcutsModule(), ReviewModule(), LessonsModule(replay: { [weak self] l, els in
                     guard let self, let scr = NSScreen.main else { return }
                     self.agent.announce("Replaying: \(l.title)")
                     _ = self.overlay.show(spec: ["elements": els], mapping: ScreenMapping(displayFrame: scr.notchFrame, shotWidth: l.shotWidth, shotHeight: l.shotHeight))
