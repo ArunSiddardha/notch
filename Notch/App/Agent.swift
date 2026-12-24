@@ -398,6 +398,11 @@ final class Agent: ObservableObject {
         // No prompt-cache warm-up: measured 15 Dec, Claude Code's cache was still warm after 5.5 min idle, and a
         // warm-up running while the user talks competed with the real question (slower, not faster).
         if voiceOn && Narrator.engine == "builtin" { LocalVoice.shared.warmUp() }
+        // Start Claude for the two likeliest kinds of question (something to explain, something to do). Whichever
+        // matches is used; nothing is sent and no tokens are spent until then.
+        if settings.provider == "subscription" {
+            for quick in [false, true] { SubscriptionClient.standby(model: "sonnet", system: Self.systemPrompt(quick: quick), effort: "low") }
+        }
         // Look at the screen while the user is still talking (only when no "may I look?" question is needed),
         // so the first round doesn't wait for the screenshot and screen text after they let go.
         preShot?.cancel(); preShot = nil
@@ -549,6 +554,7 @@ final class Agent: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 if let reply = await Instant.attempt(h, allowedToLook: allowed) {
+                    ClaudeStandby.shared.clear()
                     self.narrator.stop()
                     self.lines.append(ChatLine(role: .user, text: request))
                     self.lines.append(ChatLine(role: .assistant, text: reply))
@@ -572,6 +578,7 @@ final class Agent: ObservableObject {
             return
         }
         if let hit = instantHit {
+            ClaudeStandby.shared.clear()
             narrator.stop()
             lines.append(ChatLine(role: .user, text: request))
             let started = Date()
@@ -1294,6 +1301,11 @@ final class Agent: ObservableObject {
             var stepSink: (@MainActor (JSON) -> Void)? = nil
             if streamActs { stepSink = { [weak self] j in self?.streamAdd(j) } }
             Self.tmark("round \(round) asking Claude")
+            // A task that acts nearly always needs a next round (check the result, carry on): have it waiting.
+            if !lesson, Self.isActionRequest(request) || round > 0 {
+                let next = Self.systemPrompt(quick: true)
+                Task { try? await Task.sleep(nanoseconds: 600_000_000); SubscriptionClient.standby(model: "haiku", system: next, effort: "low") }
+            }
             do {
                 answer = try await SubscriptionClient.ask(
                     model: useModel,

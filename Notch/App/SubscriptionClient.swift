@@ -125,15 +125,16 @@ enum SubscriptionClient {
 
     /// Schema text with the keys in a fixed order (reply first, then drawings), because the model writes
     /// fields in schema order and we stream them: the reply can show before the drawings are finished.
-    static var orderedSchemaText: String {
+    /// The same text every time (inner keys sorted), so a waiting Claude process matches the question (ClaudeStandby).
+    static let orderedSchemaText: String = {
         let props = schema["properties"] as? JSON ?? [:]
         let order = ["reply", "job", "visual", "elements", "places", "answer", "steps", "explanation", "done", "guide", "remember", "next"]
         func enc(_ v: Any) -> String {
-            (try? JSONSerialization.data(withJSONObject: v, options: [.fragmentsAllowed])).flatMap { String(data: $0, encoding: .utf8) } ?? "null"
+            (try? JSONSerialization.data(withJSONObject: v, options: [.fragmentsAllowed, .sortedKeys])).flatMap { String(data: $0, encoding: .utf8) } ?? "null"
         }
         let body = order.compactMap { k in props[k].map { "\(enc(k)):\(enc($0))" } }.joined(separator: ",")
         return "{\"type\":\"object\",\"properties\":{\(body)},\"required\":\(enc(schema["required"] ?? []))}"
-    }
+    }()
 
     /// Ask Claude Code. `onPartial` fires on the main thread while the answer is still being written:
     /// with the reply as soon as it is complete, and with each drawing element as soon as it is complete.
@@ -158,6 +159,27 @@ enum SubscriptionClient {
         }
     }
 
+    /// The command line for a call; a waiting process is only reused when this matches exactly.
+    static func commandLine(model: String, system: String, effort: String?) -> (args: [String], noThinking: Bool) {
+        var args = ["-p", "--verbose",
+                    "--model", model,
+                    "--system-prompt", system,
+                    "--json-schema", orderedSchemaText,
+                    "--input-format", "stream-json", "--output-format", "stream-json", "--include-partial-messages",
+                    "--tools", "", "--strict-mcp-config", "--setting-sources", "",
+                    "--disable-slash-commands", "--no-session-persistence"]
+        if let effort, ["low", "medium", "high"].contains(effort) { args += ["--effort", effort] }
+        // Low effort is for talking: no hidden thinking first (it added 2 s of silence). Harder asks use medium or high.
+        return (args, effort == "low" && ProcessInfo.processInfo.environment["NOTCH_KEEP_THINKING"] == nil)
+    }
+
+    /// Start Claude now for a question that is about to come (see ClaudeStandby). Sends nothing.
+    static func standby(model: String, system: String, effort: String) {
+        guard let cli = cliPath else { return }
+        let c = commandLine(model: model, system: system, effort: effort)
+        ClaudeStandby.shared.prepare(cli: cli, args: c.args, noThinking: c.noThinking)
+    }
+
     @MainActor static func ask(model: String, system: String, content: [JSON], effort: String? = nil,
                                onPartial: (@MainActor (_ reply: String?, _ elements: [JSON]) -> Void)? = nil,
                                onStage: (@MainActor (_ stage: String) -> Void)? = nil,
@@ -171,35 +193,28 @@ enum SubscriptionClient {
         var input = try JSONSerialization.data(withJSONObject: line)
         input.append(0x0A)
 
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: cli)
-        var args = ["-p", "--verbose",
-                    "--model", model,
-                    "--system-prompt", system,
-                    "--json-schema", orderedSchemaText,
-                    "--input-format", "stream-json", "--output-format", "stream-json", "--include-partial-messages",
-                    "--tools", "", "--strict-mcp-config", "--setting-sources", "",
-                    "--disable-slash-commands", "--no-session-persistence"]
-        if let effort, ["low", "medium", "high"].contains(effort) { args += ["--effort", effort] }
-        p.arguments = args
-        p.currentDirectoryURL = FileManager.default.temporaryDirectory
-        // Low effort is for talking: no hidden thinking first (it added 2 s of silence). Harder asks use medium or high.
-        if effort == "low", ProcessInfo.processInfo.environment["NOTCH_KEEP_THINKING"] == nil {
-            var env = ProcessInfo.processInfo.environment
-            env["MAX_THINKING_TOKENS"] = "0"
-            p.environment = env
+        let (args, noThinking) = commandLine(model: model, system: system, effort: effort)
+        let ready = ClaudeStandby.shared.take(args: args)
+        if let f = ProcessInfo.processInfo.environment["NOTCH_DUMP_CALL"] {      // dev: the exact call, to replay outside the app
+            try? JSONSerialization.data(withJSONObject: ["args": args, "input": String(decoding: input, as: UTF8.self),
+                                                         "env": ProcessInfo.processInfo.environment.filter { !$0.key.hasPrefix("NOTCH_") }.map(\.key).sorted()]).write(to: URL(fileURLWithPath: f))
         }
-        let stdin = Pipe(), stdout = Pipe(), stderr = Pipe()
-        p.standardInput = stdin; p.standardOutput = stdout; p.standardError = stderr
 
         return try await withCheckedThrowingContinuation { cont in
             DispatchQueue.global(qos: .userInitiated).async {
                 do {
                     let started = Date()
-                    try p.run()
-                    if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("TIMING spawned in \(String(format: "%.2f", Date().timeIntervalSince(started)))s") }
-                    stdin.fileHandleForWriting.write(input)
-                    try? stdin.fileHandleForWriting.close()
+                    let proc: ClaudeStandby.Proc
+                    if let ready, ready.send(input) {
+                        proc = ready
+                        if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("TIMING standby Claude used (waited \(String(format: "%.1f", Date().timeIntervalSince(ready.born)))s)") }
+                    } else {
+                        proc = ClaudeStandby.Proc(cli: cli, args: args, noThinking: noThinking)
+                        try proc.p.run()
+                        if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("TIMING spawned in \(String(format: "%.2f", Date().timeIntervalSince(started)))s") }
+                        _ = proc.send(input)
+                    }
+                    let p = proc.p, stdout = proc.stdout, stderr = proc.stderr
                     var pending = Data()
                     var json = ""                 // the structured answer as it streams in
                     var replySent = false

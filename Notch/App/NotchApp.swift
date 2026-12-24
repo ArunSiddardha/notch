@@ -595,6 +595,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DevExploreTest.run(dir: dir, question: ProcessInfo.processInfo.environment["NOTCH_EXPLORE_Q"] ?? "How does a jet engine work? Explain it.")
             return
         }
+        if let list = ProcessInfo.processInfo.environment["NOTCH_STT2_TEST"], #available(macOS 26, *) {
+            // Dev: the recognizer Notch really uses, fed files at real speed. For each: what it had at release, how long
+            // the final text took after release, and when the final wording first appeared. No microphone, no action.
+            setvbuf(stdout, nil, _IONBF, 0)
+            Task { @MainActor in
+                for wav in list.split(separator: "|").map(String.init) {
+                    guard let st = await ModernSpeechStream.make(), let f = try? AVAudioFile(forReading: URL(fileURLWithPath: wav)) else { print("STT2 unavailable"); continue }
+                    let t0 = Date(); var seen: [(Double, String)] = []; let lock = NSLock()
+                    st.onUpdate = { t in lock.withLock { seen.append((Date().timeIntervalSince(t0), t)) } }
+                    while let buf = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: 1024), (try? f.read(into: buf)) != nil, buf.frameLength > 0 {
+                        st.append(buf)
+                        try? await Task.sleep(nanoseconds: UInt64(Double(buf.frameLength) / f.processingFormat.sampleRate * 1e9))
+                    }
+                    let rel = Date().timeIntervalSince(t0), had = st.text
+                    let fin = await st.finish(), end = Date().timeIntervalSince(t0)
+                    func n(_ x: String) -> String { x.lowercased().filter { $0.isLetter || $0.isNumber } }
+                    let first = lock.withLock { seen.first { n($0.1) == n(fin) }?.0 }
+                    print("STT2\t\((wav as NSString).lastPathComponent)\tfinal_after_release_ms=\(Int((end - rel) * 1000))\tsame_at_release=\(n(had) == n(fin))\tfirst_right_vs_release_ms=\(first.map { String(Int(($0 - rel) * 1000)) } ?? "-")\tupdates=\(seen.count)\thad=\(had)\tfinal=\(fin)")
+                }
+                exit(0)
+            }
+            return
+        }
         if let wav = ProcessInfo.processInfo.environment["NOTCH_STT_TEST"] {
             // Dev: how long after "keys released" (endAudio) does the final transcript arrive?
             setvbuf(stdout, nil, _IONBF, 0)

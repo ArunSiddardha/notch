@@ -126,6 +126,7 @@
 		C6C77B73B13091F955D7F30C /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA3451A47FAC0A3EA084024A /* Settings.swift */; };
 		C9513975FF9EE312DA297231 /* ClipboardModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8F896B2F81DAB55D4FA994B /* ClipboardModule.swift */; };
 		CD0A4A6E5E4344D032ED4CBA /* AppleSpeechTranscriptionProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FD2BBF14DB8BA0F1F6EEB8A /* AppleSpeechTranscriptionProvider.swift */; };
+		CF12D8D1CE22F0585E72E788 /* ClaudeStandby.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13841B9225216C1E12F4E3A1 /* ClaudeStandby.swift */; };
 		D0BF20013C94859FD83DF73E /* Actions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F7BD6F909DB6AECDE690153 /* Actions.swift */; };
 		D13EA862560C3BF7C49C654E /* Overlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BC64EB902113833AE1FAF6F /* Overlay.swift */; };
 		D19647D8240BF58E08705A74 /* OCRHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FECA9BAFE69A5839FA6FD8F /* OCRHelper.swift */; };
@@ -169,6 +170,7 @@
 		09E79C3A3FCC8C9B5DA45FF5 /* GlobalPushToTalkShortcutMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalPushToTalkShortcutMonitor.swift; sourceTree = "<group>"; };
 		0D414E48342C68DB6363E194 /* Sounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sounds.swift; sourceTree = "<group>"; };
 		1126C2B82E9B21B4B217F42A /* ChatStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatStore.swift; sourceTree = "<group>"; };
+		13841B9225216C1E12F4E3A1 /* ClaudeStandby.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeStandby.swift; sourceTree = "<group>"; };
 		14E30F2A48F4D59E9AC64371 /* agent-jail.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "agent-jail.js"; sourceTree = "<group>"; };
 		15060BF2951BCF06B7EDB200 /* CloudVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudVoice.swift; sourceTree = "<group>"; };
 		1508A24C555683F52A63871D /* cue-needs_approval.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "cue-needs_approval.wav"; sourceTree = "<group>"; };
@@ -400,6 +402,7 @@
 				BBE4E930F98228417D2AF95B /* AnswerSheet.swift */,
 				9F35BB8B5A8F874EF144C2A5 /* AnthropicClient.swift */,
 				1126C2B82E9B21B4B217F42A /* ChatStore.swift */,
+				13841B9225216C1E12F4E3A1 /* ClaudeStandby.swift */,
 				15060BF2951BCF06B7EDB200 /* CloudVoice.swift */,
 				A0671D1BEB0026E2170D1F4E /* Converter.swift */,
 				84A18550719D13CEB7C809A4 /* DemoRecorder.swift */,
@@ -677,6 +680,7 @@
 				471DFB72FA67791DD889B06D /* CaptureModule.swift in Sources */,
 				2D6DF88621B2096B49B15542 /* ChatStore.swift in Sources */,
 				AD622ACE4EEC6981D2FE7480 /* ClaudeApprovals.swift in Sources */,
+				CF12D8D1CE22F0585E72E788 /* ClaudeStandby.swift in Sources */,
 				C9513975FF9EE312DA297231 /* ClipboardModule.swift in Sources */,
 				4470C80B8D27DB0E99F3A980 /* CloudVoice.swift in Sources */,
 				20BCADEC99F6155E28790ACA /* CodeSessionsModule.swift in Sources */,
