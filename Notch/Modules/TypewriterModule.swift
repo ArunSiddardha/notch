@@ -31,7 +31,60 @@ final class TypewriterModule: NotchModule {
         TypewriterDesk.shared.loadSheets()
         if let out = ProcessInfo.processInfo.environment["NOTCH_TYPEWRITER_SNAP"] { Self.snapshot(to: out) }
         if let out = ProcessInfo.processInfo.environment["NOTCH_TYPEWRITER_TYPE"] { Self.typeTest(to: out) }
+        if let out = ProcessInfo.processInfo.environment["NOTCH_TYPEWRITER_DEMO"] { Self.demo(to: out) }
         if let out = ProcessInfo.processInfo.environment["NOTCH_TYPEWRITER_SOUNDS"] { TypewriterDesk.shared.clicks.export(to: out); print("TYPEWRITER SOUNDS done"); NSApp.terminate(nil) }
+    }
+
+    /// Dev: a filmed demo. Opens the real desk on screen, types a short passage with human timing, changes paper,
+    /// starts a new sheet and closes. Sounds are not played: each one is logged with its time to events.jsonl, to be
+    /// laid onto the screen recording. Nothing is saved.
+    private static func demo(to dir: String) {
+        let d = TypewriterDesk.shared
+        var lines: [String] = []
+        let t0 = Date().timeIntervalSince1970
+        let filmed = ProcessInfo.processInfo.environment["NOTCH_RECORD"] != nil      // Notch's recorder takes the sound too
+        if !filmed { d.demoLog = { lines.append("{\"t\": \(Date().timeIntervalSince1970 - t0), \"kind\": \"\($0)\"}") } }
+        d.sounds = true
+        d.paper = .ivory; d.lamp = true; d.fontSize = 20
+        d.currentID = TypewriterDesk.newID(); d.text = ""
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+            d.open()
+            if let w = d.window, let s = w.screen {
+                lines.insert("{\"window\": [\(w.frame.minX), \(s.frame.maxY - w.frame.maxY), \(w.frame.width), \(w.frame.height)], \"scale\": \(s.backingScaleFactor)}", at: 0)
+            }
+            func find(_ v: NSView) -> TypewriterNSTextView? { (v as? TypewriterNSTextView) ?? v.subviews.lazy.compactMap(find).first }
+            var steps: [(Double, @MainActor () -> Void)] = []
+            func type(_ text: String) {
+                for ch in text {
+                    var gap = Double.random(in: 0.07...0.15)
+                    if ".,".contains(ch) { gap += 0.22 } else if ch == " " { gap += 0.03 } else if ch == "\n" { gap += 0.45 }
+                    steps.append((gap, { d.window?.contentView.flatMap(find)?.devType(ch) }))
+                }
+            }
+            func pause(_ s: Double, _ f: @escaping @MainActor () -> Void = {}) { steps.append((s, f)) }
+            pause(1.4)
+            type("Dear Sam,\n\nThe rain kept up all morning, so I finally sat down to write the letter I owe you.")
+            pause(0.9) { d.keyStruck(.backspace); d.paper = .kraft }
+            pause(0.9)
+            type(" More soon,\nA.")
+            pause(1.2) { d.newSheet() }
+            pause(1.4) { d.keyStruck(.backspace); d.paper = .night }
+            pause(0.6)
+            type("Night shift.")
+            pause(1.2) { d.close() }
+            pause(1.0) {
+                d.demoMark("end")
+                try? lines.joined(separator: "\n").write(toFile: dir + "/events.jsonl", atomically: true, encoding: .utf8)
+                d.saveWork_cancel()
+                print("TYPEWRITER DEMO done")
+                if !filmed { NSApp.terminate(nil) }          // when filmed, the recorder ends the take and quits
+            }
+            @MainActor func run(_ i: Int) {
+                guard i < steps.count else { return }
+                TypewriterMotion.later(steps[i].0) { steps[i].1(); run(i + 1) }
+            }
+            run(0)
+        }
     }
 
     /// Dev: type a sentence into an offscreen desk with synthesised key events sent straight to the page (no window
@@ -178,7 +231,7 @@ final class TypewriterDesk: ObservableObject {
 
     let clicks = TypewriterClicks()
     let motion = TypewriterMotion()
-    private var window: TypewriterWindow?
+    private(set) var window: TypewriterWindow?
     private var saveWork: DispatchWorkItem?
 
     let folder: URL = {
@@ -205,7 +258,7 @@ final class TypewriterDesk: ObservableObject {
         }
     }
 
-    private static func newID() -> String {
+    static func newID() -> String {
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd-HHmmss"; return f.string(from: Date())
     }
 
@@ -219,10 +272,19 @@ final class TypewriterDesk: ObservableObject {
     }
 
     func newSheet(text start: String = "") {
-        saveNow()
-        currentID = Self.newID()
-        text = start
-        if !start.isEmpty { saveNow() }
+        let swap = { [self] in
+            saveNow()
+            currentID = Self.newID()
+            text = start
+            if !start.isEmpty { saveNow() }
+        }
+        guard isOpen, let h = window?.frame.height, window?.isVisible == true else { swap(); return }
+        keyStruck(.pull)                                 // out with the old sheet, in with a fresh one
+        motion.pullOut(h) { [weak self] in
+            swap()
+            self?.keyStruck(.feed)
+            self?.motion.feedIn(h)
+        }
     }
 
     func deleteCurrent() {
@@ -271,24 +333,39 @@ final class TypewriterDesk: ObservableObject {
         let size = CGSize(width: min(760, screen.frame.width - 80), height: min(620, screen.frame.height - 120))
         let top = screen.frame.maxY - (screen.safeAreaInsets.top > 0 ? screen.safeAreaInsets.top : 24) - 8
         window.setFrame(NSRect(x: screen.frame.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height), display: true)
-        if AppDelegate.devRun { window.alphaValue = 0.01 }
+        if AppDelegate.devRun && ProcessInfo.processInfo.environment["NOTCH_TYPEWRITER_DEMO"] == nil { window.alphaValue = 0.01 }
         NSApp.activate(ignoringOtherApps: true)
+        let wasOpen = isOpen && window.isVisible
         window.makeKeyAndOrderFront(nil)
         isOpen = true
         if sounds { clicks.warmUp() }
+        demoMark("shown")
+        if !wasOpen {                                   // a fresh sheet feeds in from the platen
+            keyStruck(.feed)
+            motion.feedIn(size.height)
+        }
     }
 
     func close() {
         saveNow()
-        window?.orderOut(nil)
-        isOpen = false
-        clicks.sleep()
+        guard let window, window.isVisible else { isOpen = false; return }
+        keyStruck(.pull)                                 // the sheet is pulled out, then the desk goes
+        motion.pullOut(window.frame.height) { [weak self] in
+            window.orderOut(nil)
+            self?.isOpen = false
+            self?.clicks.sleep()
+        }
     }
+
+    /// Dev demo: when set, sounds are logged with their time instead of played (they are laid onto the recording later).
+    var demoLog: ((String) -> Void)?
+    func demoMark(_ what: String) { demoLog?(what) }
 
     /// Called by the text view on every key it accepts.
     /// The Typewriter's sounds follow only its own speaker button (on by default), not Notch's quieter sound mode:
     /// the key sounds are the point of it.
     func keyStruck(_ kind: TypewriterClicks.Kind) {
+        if let demoLog { demoLog("\(kind)"); return }
         guard sounds else { return }
         clicks.play(kind)
     }
@@ -306,7 +383,29 @@ final class TypewriterDesk: ObservableObject {
 final class TypewriterMotion: ObservableObject {
     @Published var knock: CGFloat = 0
     @Published var carriage: CGFloat = 0
+    @Published var feed: CGFloat = 0                     // the sheet's travel: + below the platen, - pulled out the top
+
+    /// A fresh sheet rolls up from behind the platen, quick at first, settling as the knob is turned home.
+    func feedIn(_ height: CGFloat) {
+        carriage = 0
+        guard !still else { feed = 0; return }
+        feed = height
+        Self.later(0.02) { withAnimation(.timingCurve(0.2, 0.7, 0.25, 1, duration: 0.55)) { self.feed = 0 } }
+    }
+
+    /// The sheet is pulled out over the top, then `done` (the desk closes or the next sheet comes in).
+    func pullOut(_ height: CGFloat, done: @escaping () -> Void) {
+        guard !still else { done(); return }
+        withAnimation(.easeIn(duration: 0.3)) { feed = -height - 40 }
+        Self.later(0.32) { done() }
+    }
     static let carriageMax: CGFloat = 38
+
+    /// A short timer in the common run-loop modes, so the motion also finishes while a menu or a drag is tracking.
+    nonisolated static func later(_ s: Double, _ f: @escaping @MainActor () -> Void) {
+        let t = Timer(timeInterval: s, repeats: false) { _ in MainActor.assumeIsolated { f() } }
+        RunLoop.main.add(t, forMode: .common)
+    }
 
     private var still: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
@@ -315,15 +414,13 @@ final class TypewriterMotion: ObservableObject {
         switch kind {
         case .key, .space:
             knock = kind == .key ? 2.6 : 1.6                  // down on impact, no animation: it is a hit
-            DispatchQueue.main.async {
-                withAnimation(.interpolatingSpring(stiffness: 1100, damping: 16)) { self.knock = 0 }
-            }
+            Self.later(0.016) { withAnimation(.interpolatingSpring(stiffness: 1100, damping: 16)) { self.knock = 0 } }
         case .backspace:
             break
         case .carriage:
             knock = 1.2
             withAnimation(.easeOut(duration: 0.2)) { carriage = 0; knock = 0 }   // home, in time with the ratchet
-        case .bell, .none: break
+        case .bell, .feed, .pull, .none: break
         }
     }
 
@@ -341,7 +438,7 @@ struct TypewriterSheet<Content: View>: View {
     @ObservedObject var motion: TypewriterMotion
     @ViewBuilder var content: Content
     var body: some View {
-        content.offset(x: motion.carriage, y: motion.knock)
+        content.offset(x: motion.carriage, y: motion.knock + motion.feed)
     }
 }
 
@@ -666,6 +763,20 @@ final class TypewriterNSTextView: NSTextView {
         CATransaction.commit()
     }
 
+    /// Dev: type one character the way a key press would (sound, knock, carriage, strike, line feed).
+    @MainActor func devType(_ ch: Character) {
+        let kind: TypewriterClicks.Kind = ch == "\n" ? .carriage : ch == " " ? .space : .key
+        desk?.keyStruck(kind); desk?.motion.strike(kind)
+        if kind == .carriage {
+            lineFeed = true; bellRung = false
+            insertNewline(nil)
+            lineFeed = false
+        } else {
+            insertText(String(ch), replacementRange: selectedRange())
+            strikeAndBell(kind)
+        }
+    }
+
     /// A typebar-like caret: a short, solid bar sitting on the line.
     override func drawInsertionPoint(in rect: NSRect, color: NSColor, turnedOn flag: Bool) {
         var r = rect
@@ -733,7 +844,7 @@ struct TypewriterCard: View {
 /// Typewriter is open.
 @MainActor
 final class TypewriterClicks {
-    enum Kind { case key, space, backspace, carriage, bell, none }
+    enum Kind { case key, space, backspace, carriage, bell, feed, pull, none }
 
     private let engine = AVAudioEngine()
     private var voices: [AVAudioPlayerNode] = []
@@ -744,6 +855,8 @@ final class TypewriterClicks {
     private var back: AVAudioPCMBuffer?
     private var carriage: AVAudioPCMBuffer?
     private var bell: AVAudioPCMBuffer?
+    private var feed: AVAudioPCMBuffer?
+    private var pull: AVAudioPCMBuffer?
     private let rate = 44100.0
     private lazy var format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!
 
@@ -779,6 +892,8 @@ final class TypewriterClicks {
         case .backspace: buf = back
         case .carriage: buf = carriage
         case .bell: buf = bell
+        case .feed: buf = feed
+        case .pull: buf = pull
         case .none: buf = nil
         }
         guard let buf else { return }
@@ -790,7 +905,7 @@ final class TypewriterClicks {
         p.play()
     }
 
-    private var testRun: Bool { AppDelegate.hidden }
+    private var testRun: Bool { AppDelegate.hidden && ProcessInfo.processInfo.environment["NOTCH_TYPEWRITER_DEMO"] == nil }
 
     /// Dev: write each sound to a WAV (for listening checks), plus a short typed sentence with a return at the end.
     func export(to dir: String) {
@@ -803,6 +918,8 @@ final class TypewriterClicks {
         if let back { write(back, "backspace") }
         if let carriage { write(carriage, "carriage") }
         if let bell { write(bell, "bell") }
+        if let feed { write(feed, "feed") }
+        if let pull { write(pull, "pull") }
         // a sentence: "the cat sat" typed at about 6 keys a second, then return
         let pattern: [Kind] = [.key, .key, .key, .space, .key, .key, .key, .space, .key, .key, .key, .carriage]
         let step = Int(rate * 0.16), total = step * pattern.count + Int(rate)
@@ -880,6 +997,30 @@ final class TypewriterClicks {
                 v += sin(2 * .pi * 110 * k) * exp(-k / 0.02) * 0.9 + sin(2 * .pi * 900 * k) * exp(-k / 0.006) * 0.3
             }
             return Float(v) * 0.26
+        }
+        // paper feed: the platen knob's ratchet, fast then slowing, over a soft rustle of paper
+        var fs: UInt64 = 211, flp = 0.0, fhp = 0.0, last = 0.0
+        feed = buffer(0.6) { _, t in
+            fs = fs &* 6364136223846793005 &+ 1442695040888963407
+            let white = Double(Int64(bitPattern: fs) >> 11) / Double(1 << 52)
+            flp += (white - flp) * 0.25; fhp = white - flp
+            var v = fhp * 0.10 * exp(-t / 0.35) * min(1, t / 0.02)          // paper
+            let pos = 18 * (1 - exp(-t / 0.18))                              // ratchet teeth passed, slowing
+            let tooth = pos - floor(pos)
+            if t < 0.55 { v += white * exp(-tooth / 0.03) * 0.55 * (1 - t / 0.6) }
+            last = v
+            return Float(last) * 0.30
+        }
+        // pull out: a quick paper swish rising in pitch, and the release lever's click
+        var ps: UInt64 = 307, plp = 0.0
+        pull = buffer(0.36) { _, t in
+            ps = ps &* 6364136223846793005 &+ 1442695040888963407
+            let white = Double(Int64(bitPattern: ps) >> 11) / Double(1 << 52)
+            let k = 0.08 + 0.5 * (t / 0.36)
+            plp += (white - plp) * k
+            var v = (white - plp) * sin(.pi * min(1, t / 0.3)) * 0.35
+            if t < 0.012 { v += sin(2 * .pi * 1600 * t) * exp(-t / 0.003) * 0.6 }
+            return Float(v) * 0.30
         }
         // the margin bell: struck once, rings out
         bell = buffer(0.9) { _, t in

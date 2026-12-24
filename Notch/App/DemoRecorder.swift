@@ -43,7 +43,7 @@ final class DemoRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegate 
                 print("REC demo screen \(Int(demo.width))x\(Int(demo.height)) pt at \(Int(demo.minX)),\(Int(demo.minY))")
             }
             cfg.minimumFrameInterval = CMTime(value: 1, timescale: 60)
-            cfg.showsCursor = true
+            cfg.showsCursor = ProcessInfo.processInfo.environment["NOTCH_TYPEWRITER_DEMO"] == nil
             cfg.capturesAudio = true
             cfg.excludesCurrentProcessAudio = false
             // Only Notch's own windows (the demo stage, the notch, drawings and cards) and only Notch's own sound:
