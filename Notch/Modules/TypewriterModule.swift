@@ -838,9 +838,9 @@ struct TypewriterCard: View {
 
 // MARK: - key sounds, made in code
 
-/// Short mechanical sounds synthesised once into buffers: three key strikes (picked at random, with a small pitch
-/// change each time so a run of keys never sounds like a loop), a heavier space bar, a soft backspace and a carriage
-/// return with a bell. Played on a few voices so fast typing overlaps naturally. The engine only runs while the
+/// Real typewriter recordings (CC0): thirteen key strikes from a Hermes Precisa 305 (picked at random, with a hair of
+/// pitch change so a run of keys never sounds like a loop), its space bar and margin bell, a carriage return, and an
+/// Olivetti's paper feed. Played on a few voices so fast typing overlaps naturally. The engine only runs while the
 /// Typewriter is open.
 @MainActor
 final class TypewriterClicks {
@@ -857,7 +857,7 @@ final class TypewriterClicks {
     private var bell: AVAudioPCMBuffer?
     private var feed: AVAudioPCMBuffer?
     private var pull: AVAudioPCMBuffer?
-    private let rate = 44100.0
+    private let rate = 48000.0
     private lazy var format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!
 
     func warmUp() {
@@ -887,7 +887,7 @@ final class TypewriterClicks {
         let buf: AVAudioPCMBuffer?
         var pitch: Float = 1
         switch kind {
-        case .key: buf = keys.randomElement(); pitch = Float.random(in: 0.94...1.07)
+        case .key: buf = keys.randomElement(); pitch = Float.random(in: 0.98...1.02)
         case .space: buf = space; pitch = Float.random(in: 0.97...1.03)
         case .backspace: buf = back
         case .carriage: buf = carriage
@@ -936,97 +936,20 @@ final class TypewriterClicks {
         write(out, "sentence")
     }
 
-    // synthesis
+    // the recordings (Resources/Typewriter, CC0: see SOURCES.md there)
 
-    private func buffer(_ seconds: Double, _ fill: (Int, Double) -> Float) -> AVAudioPCMBuffer {
-        let n = AVAudioFrameCount(seconds * rate)
-        let b = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: n)!
-        b.frameLength = n
-        let d = b.floatChannelData![0]
-        for i in 0..<Int(n) { d[i] = fill(i, Double(i) / rate) }
-        // fade the very end to avoid a click of its own
-        let tail = min(Int(n), Int(0.004 * rate))
-        for k in 0..<tail { d[Int(n) - 1 - k] *= Float(k) / Float(tail) }
-        return b
-    }
-
-    /// One key strike: a bright clack (filtered noise), a short body knock, and the typebar's low thump.
-    private func strike(seed: UInt64, clack: Double, body: Double, thump: Double, length: Double, gain: Float) -> AVAudioPCMBuffer {
-        var s = seed
-        var lp = 0.0, hp = 0.0, prev = 0.0
-        return buffer(length) { _, t in
-            s = s &* 6364136223846793005 &+ 1442695040888963407
-            let white = Double(Int64(bitPattern: s) >> 11) / Double(1 << 52)
-            // band-limit the noise: one-pole low-pass then high-pass
-            lp += (white - lp) * 0.55
-            hp = 0.92 * (hp + lp - prev); prev = lp
-            let clackEnv = exp(-t / 0.0028)
-            let bodyEnv = exp(-t / 0.010) * (t > 0.0015 ? 1 : t / 0.0015)
-            let thumpEnv = exp(-t / 0.022)
-            let v = hp * clackEnv * clack
-                + sin(2 * .pi * body * t) * bodyEnv * 0.35
-                + sin(2 * .pi * thump * t) * thumpEnv * 0.45
-            return Float(v) * gain
-        }
+    private func load(_ name: String) -> AVAudioPCMBuffer? {
+        guard let url = Bundle.main.url(forResource: "tw-" + name, withExtension: "wav"),
+              let f = try? AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: false),
+              let b = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(f.length)) else { return nil }
+        try? f.read(into: b)
+        return b.frameLength > 0 ? b : nil
     }
 
     private func build() {
-        keys = [
-            strike(seed: 11, clack: 1.0, body: 1850, thump: 140, length: 0.07, gain: 0.30),
-            strike(seed: 27, clack: 0.9, body: 2050, thump: 128, length: 0.07, gain: 0.30),
-            strike(seed: 43, clack: 1.1, body: 1700, thump: 150, length: 0.07, gain: 0.28),
-        ]
-        space = strike(seed: 59, clack: 0.7, body: 900, thump: 95, length: 0.11, gain: 0.36)
-        back = strike(seed: 71, clack: 0.5, body: 1300, thump: 120, length: 0.05, gain: 0.18)
-
-        // carriage return: a ratchet of small clicks sliding back, ending in the carriage's stop
-        let ratchet = 0.18
-        var s: UInt64 = 97
-        var lp = 0.0
-        carriage = buffer(0.26) { _, t in
-            var v = 0.0
-            if t < ratchet {
-                let tooth = 0.011                                  // a click every 11 ms, slowing slightly
-                let local = t.truncatingRemainder(dividingBy: tooth * (1 + t * 2))
-                s = s &* 6364136223846793005 &+ 1442695040888963407
-                let white = Double(Int64(bitPattern: s) >> 11) / Double(1 << 52)
-                lp += (white - lp) * 0.5
-                v += lp * exp(-local / 0.0016) * 0.8 * (1 - t / ratchet * 0.4)
-            } else {
-                let k = t - ratchet                                // the stop: a low knock
-                v += sin(2 * .pi * 110 * k) * exp(-k / 0.02) * 0.9 + sin(2 * .pi * 900 * k) * exp(-k / 0.006) * 0.3
-            }
-            return Float(v) * 0.26
-        }
-        // paper feed: the platen knob's ratchet, fast then slowing, over a soft rustle of paper
-        var fs: UInt64 = 211, flp = 0.0, fhp = 0.0, last = 0.0
-        feed = buffer(0.6) { _, t in
-            fs = fs &* 6364136223846793005 &+ 1442695040888963407
-            let white = Double(Int64(bitPattern: fs) >> 11) / Double(1 << 52)
-            flp += (white - flp) * 0.25; fhp = white - flp
-            var v = fhp * 0.10 * exp(-t / 0.35) * min(1, t / 0.02)          // paper
-            let pos = 18 * (1 - exp(-t / 0.18))                              // ratchet teeth passed, slowing
-            let tooth = pos - floor(pos)
-            if t < 0.55 { v += white * exp(-tooth / 0.03) * 0.55 * (1 - t / 0.6) }
-            last = v
-            return Float(last) * 0.30
-        }
-        // pull out: a quick paper swish rising in pitch, and the release lever's click
-        var ps: UInt64 = 307, plp = 0.0
-        pull = buffer(0.36) { _, t in
-            ps = ps &* 6364136223846793005 &+ 1442695040888963407
-            let white = Double(Int64(bitPattern: ps) >> 11) / Double(1 << 52)
-            let k = 0.08 + 0.5 * (t / 0.36)
-            plp += (white - plp) * k
-            var v = (white - plp) * sin(.pi * min(1, t / 0.3)) * 0.35
-            if t < 0.012 { v += sin(2 * .pi * 1600 * t) * exp(-t / 0.003) * 0.6 }
-            return Float(v) * 0.30
-        }
-        // the margin bell: struck once, rings out
-        bell = buffer(0.9) { _, t in
-            let env = exp(-t / 0.28) * min(1, t / 0.002)
-            return Float((sin(2 * .pi * 2093 * t) * 0.55 + sin(2 * .pi * 4186 * t) * 0.18 + sin(2 * .pi * 6279 * t) * 0.07) * env) * 0.24
-        }
+        keys = (1...13).compactMap { load("key\($0)") }
+        space = load("space"); back = load("backspace"); carriage = load("carriage")
+        bell = load("bell"); feed = load("feed"); pull = load("pull")
     }
 }
 
