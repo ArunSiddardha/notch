@@ -6,14 +6,14 @@
     <description>Notch updates</description>
     <language>en</language>
     <item>
-      <title>Notch 0.1.13</title>
-      <pubDate>Fri, 18 Dec 2026 19:49:17 GMT</pubDate>
-      <sparkle:version>15</sparkle:version>
-      <sparkle:shortVersionString>0.1.13</sparkle:shortVersionString>
+      <title>Notch 0.1.14</title>
+      <pubDate>Thu, 24 Dec 2026 06:50:53 GMT</pubDate>
+      <sparkle:version>16</sparkle:version>
+      <sparkle:shortVersionString>0.1.14</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
-      <sparkle:releaseNotesLink>https://github.com/ArunSiddardha/notch/releases/tag/v0.1.13</sparkle:releaseNotesLink>
-      <description><![CDATA[<ul><li>Diagrams draw while Claude writes them</li><li>Drawing tasks reuse Claude&#x27;s cache, about half the new tokens</li><li>About half the CPU while idle</li></ul>]]></description>
-      <enclosure url="https://github.com/ArunSiddardha/notch/releases/download/v0.1.13/Notch.dmg" length="23432996" type="application/octet-stream" sparkle:edSignature="UdEMPSN4EmfBqUVE9KTOBl2k6q0hk7n+0Ea1NxFz9evTO+QHvvcCrrKW5AMotb+irNSJoIVsloChLjPL4QXtAA=="/>
+      <sparkle:releaseNotesLink>https://github.com/ArunSiddardha/notch/releases/tag/v0.1.14</sparkle:releaseNotesLink>
+      <description><![CDATA[<ul><li>Search, find, type, open sites and folders, and more clicks happen on your Mac with no model call</li><li>Hermes, Claude Code and other agents can use Notch, with your OK for each app</li></ul>]]></description>
+      <enclosure url="https://github.com/ArunSiddardha/notch/releases/download/v0.1.14/Notch.dmg" length="23517179" type="application/octet-stream" sparkle:edSignature="tOEcWqyBW+AKcyg8/5Fn/dAsIPXueCK9PDVTU/ntlwRkm9cv7pIHENGPQ0Bv6OzSVQoJfZdQZSap/LfUPWKzBA=="/>
     </item>
   </channel>
 </rss>
