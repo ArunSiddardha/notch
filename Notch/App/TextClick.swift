@@ -21,9 +21,9 @@ enum TextClick {
     struct Cand { let text: String; let box: CGRect }
 
     /// nil = not handled (no permission, not allowed to look, no clear match, risky): ask Claude instead.
-    static func tryClick(_ what: String, allowedToLook: Bool) async -> String? {
+    static func tryClick(_ what: String, allowedToLook: Bool, allowRisky: Bool = false) async -> String? {
         guard allowedToLook, MacStep.canControlInput else { return nil }
-        if QuickClick.risky.contains(where: { what.lowercased().contains($0) }) { return nil }
+        if !allowRisky, QuickClick.risky.contains(where: { what.lowercased().contains($0) }) { return nil }
         guard let app = PersonalContext.visibleApp(), app.bundleIdentifier != Bundle.main.bundleIdentifier,
               !Privacy.isPrivate(app) else { return nil }
         let t0 = Date()
@@ -37,7 +37,7 @@ enum TextClick {
             log("TEXTCLICK no clear match for '\(what)': best '\(best.cand?.text ?? "-")' \(String(format: "%.2f", best.score)), second \(String(format: "%.2f", second)), capture \(Int(t1.timeIntervalSince(t0) * 1000)) ms, total \(ms(t0)) ms")
             return nil
         }
-        if QuickClick.risky.contains(where: { b.text.lowercased().contains($0) }) { return nil }
+        if !allowRisky, QuickClick.risky.contains(where: { b.text.lowercased().contains($0) }) { return nil }
         let p = CGPoint(x: frame.minX + b.box.midX / pxPerPt, y: frame.minY + b.box.midY / pxPerPt)
         MacStep.click(at: p)
         log("TEXTCLICK '\(what)' -> '\(b.text)' score \(String(format: "%.2f", best.score)) margin \(String(format: "%.2f", best.score - second)), capture \(Int(t1.timeIntervalSince(t0) * 1000)) ms, total \(ms(t0)) ms")

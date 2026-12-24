@@ -145,6 +145,7 @@
 		E02F6251373B082CD23121D5 /* AssemblyAIStreamingTranscriptionProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = C703157DEF3683C56227D15C /* AssemblyAIStreamingTranscriptionProvider.swift */; };
 		E79E58CD36C3829A703FA8E4 /* kit3d.js in Resources */ = {isa = PBXBuildFile; fileRef = D39F5694070195DEE360A696 /* kit3d.js */; };
 		E932625B7397F2456683A371 /* DemoStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03BF42E7ADEBA92B9433B567 /* DemoStage.swift */; };
+		EA27CD9B1D3450AB2FBC3753 /* AgentBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA210D9863EBA67AEA662CCB /* AgentBridge.swift */; };
 		EB9FAFDA8A940AC24ECA410C /* Updater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ADF738BBF1590F13181E976 /* Updater.swift */; };
 		F04105E619FB6AE161574CA7 /* DrawMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E05A031CB1D0045AD4ED18 /* DrawMode.swift */; };
 		F47C4E67EB6328EA5E67866C /* Lyrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8956823E5278D7810EE4B7B3 /* Lyrics.swift */; };
@@ -262,6 +263,7 @@
 		B70C43739D2A0D506CED40B7 /* NotchExpand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchExpand.swift; sourceTree = "<group>"; };
 		B88A0AB65A902A6961FA2077 /* CaptureModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureModule.swift; sourceTree = "<group>"; };
 		B9C54DF7D9AAFCB9A71720B0 /* CalendarModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarModule.swift; sourceTree = "<group>"; };
+		BA210D9863EBA67AEA662CCB /* AgentBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentBridge.swift; sourceTree = "<group>"; };
 		BBE4E930F98228417D2AF95B /* AnswerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnswerSheet.swift; sourceTree = "<group>"; };
 		BCBFBA32F486BC78D31012BB /* TripBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripBoard.swift; sourceTree = "<group>"; };
 		BDFB285930C46725395D2E94 /* NotchMomentsSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchMomentsSettings.swift; sourceTree = "<group>"; };
@@ -394,6 +396,7 @@
 			children = (
 				9F7BD6F909DB6AECDE690153 /* Actions.swift */,
 				7DE07E4EA922F2F291EED8FC /* Agent.swift */,
+				BA210D9863EBA67AEA662CCB /* AgentBridge.swift */,
 				BBE4E930F98228417D2AF95B /* AnswerSheet.swift */,
 				9F35BB8B5A8F874EF144C2A5 /* AnthropicClient.swift */,
 				1126C2B82E9B21B4B217F42A /* ChatStore.swift */,
@@ -658,6 +661,7 @@
 				D0BF20013C94859FD83DF73E /* Actions.swift in Sources */,
 				3E51350EF734353241AAC43B /* Agent.swift in Sources */,
 				8700A6C8CA62CA259D4DBBEA /* AgentAwake.swift in Sources */,
+				EA27CD9B1D3450AB2FBC3753 /* AgentBridge.swift in Sources */,
 				27F60029AAEA9D936A97B104 /* AgentsModule.swift in Sources */,
 				8B4BDBEF601BD93E893C70BC /* AnswerSheet.swift in Sources */,
 				35FC076107E85073CB73438C /* AnthropicClient.swift in Sources */,

@@ -23,7 +23,7 @@ enum QuickClick {
 
     static let clickableRoles: Set<String> = [
         kAXButtonRole, kAXCheckBoxRole, kAXRadioButtonRole, kAXPopUpButtonRole, kAXMenuButtonRole,
-        kAXMenuBarItemRole, kAXMenuItemRole, kAXDisclosureTriangleRole, kAXSliderRole, kAXTextFieldRole,
+        kAXMenuBarItemRole, kAXMenuItemRole, kAXDisclosureTriangleRole, kAXSliderRole, kAXTextFieldRole, kAXTextAreaRole,
         kAXComboBoxRole, "AXLink", "AXTab", kAXIncrementorRole, kAXCellRole, kAXRowRole, kAXStaticTextRole
     ]
     static let risky = ["send", "pay", "buy", "purchase", "order", "delete", "remove", "submit", "post", "transfer",
@@ -85,28 +85,28 @@ enum QuickClick {
 
     /// Presses the control (Accessibility "press", so the mouse doesn't move); falls back to a real click.
     static func press(_ c: Control) -> Bool {
-        if AXUIElementPerformAction(c.element, kAXPressAction as CFString) == .success { return true }
-        if c.role == kAXTextFieldRole || c.role == kAXComboBoxRole {
+        if c.role == kAXTextFieldRole || c.role == kAXComboBoxRole || c.role == kAXTextAreaRole {
             if AXUIElementSetAttributeValue(c.element, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success { return true }
         }
+        if AXUIElementPerformAction(c.element, kAXPressAction as CFString) == .success { return true }
         let p = CGPoint(x: c.frame.midX, y: c.frame.midY)
         MacStep.click(at: p)
         return true
     }
 
     /// The whole fast path. nil = not handled (no permission, no clear match, or risky): ask Claude instead.
-    static func tryClick(_ what: String) -> String? {
+    static func tryClick(_ what: String, allowRisky: Bool = false) -> String? {
         guard MacStep.canControlInput else { return nil }
         let low = what.lowercased()
-        if risky.contains(where: { low.contains($0) }) { return nil }
+        if !allowRisky, risky.contains(where: { low.contains($0) }) { return nil }
         guard let app = PersonalContext.visibleApp(), app.bundleIdentifier != Bundle.main.bundleIdentifier else { return nil }
         let t0 = Date()
         let list = controls(of: app)
         guard let (c, score) = best(for: what, in: list) else {
             log("QUICKCLICK no clear match for '\(what)' among \(list.count) controls in \(ms(t0)) ms")
-            return tryMenu(what, strict: false)
+            return tryMenu(what, allowRisky: allowRisky)
         }
-        if risky.contains(where: { c.label.lowercased().contains($0) }) { return nil }
+        if !allowRisky, risky.contains(where: { c.label.lowercased().contains($0) }) { return nil }
         let ok = press(c)
         log("QUICKCLICK '\(what)' -> '\(c.label)' [\(c.role)] score \(String(format: "%.2f", score)) of \(list.count) controls, \(ms(t0)) ms")
         return ok ? "Clicked \(c.label)." : nil
@@ -148,24 +148,24 @@ enum QuickClick {
         return out
     }
 
-    /// Presses the menu item whose title matches. strict = the user said only the item's name ("export as pdf"),
-    /// so it must match the title as a whole; otherwise ("click export as pdf") the normal click threshold applies.
-    static func tryMenu(_ what: String, strict: Bool) -> String? {
+    /// Presses the menu item with exactly this name ("export as pdf", "click new folder"). Anything in a Share menu is
+    /// left alone: those hand the user's things to other people.
+    static func tryMenu(_ what: String, allowRisky: Bool = false) -> String? {
         guard MacStep.canControlInput else { return nil }
-        if risky.contains(where: { what.lowercased().contains($0) }) { return nil }
+        if !allowRisky, risky.contains(where: { what.lowercased().contains($0) }) { return nil }
         guard let app = PersonalContext.visibleApp(), app.bundleIdentifier != Bundle.main.bundleIdentifier else { return nil }
         let t0 = Date()
-        let items = menuItems(of: app, keepStale: true)
+        let items = menuItems(of: app, keepStale: true).filter { !$0.path.contains(" › Share") }
         let q = normalize(what)
         guard !q.isEmpty else { return nil }
         let scored = items.map { ($0, textScore(q, normalize($0.title), role: kAXMenuItemRole)) }.sorted { $0.1 > $1.1 }
-        guard let top = scored.first, top.1 >= (strict ? 0.999 : 0.9) else {
+        guard let top = scored.first, top.1 >= 0.999 else {      // whole name only: "Message" must never press Share › Messages
             log("MENUCLICK no match for '\(what)' among \(items.count) items, \(ms(t0)) ms")
             return nil
         }
         // the same name in two menus ("Show Sidebar" in View and in Window): too ambiguous
         if scored.dropFirst().contains(where: { $0.1 >= top.1 - 0.02 && normalize($0.0.title) == normalize(top.0.title) }) { return nil }
-        if risky.contains(where: { top.0.title.lowercased().contains($0) }) { return nil }
+        if !allowRisky, risky.contains(where: { top.0.title.lowercased().contains($0) }) { return nil }
         if !top.0.enabled {
             // Open its menu for a moment so macOS rechecks the item; press only if it really applies now.
             AXUIElementPerformAction(top.0.bar, kAXPressAction as CFString)

@@ -228,6 +228,31 @@ Skills are linked in read-only, nothing is copied, and a skill you already have 
 
 Only a short summary goes with each request. Nothing is copied to a server of ours, because there isn't one.
 
+## Let your other agents use Notch
+
+Hermes, Claude Code, Codex, Cursor or any agent that speaks MCP can use Notch as its eyes and hands on your Mac. It can read the front window, click, type, press keys, run Notch's instant commands, show you a message in the notch, or ask you a yes/no question there.
+
+**Hermes:** add this to `~/.hermes/config.yaml`:
+
+```yaml
+mcp_servers:
+  notch:
+    command: "/Applications/Notch.app/Contents/MacOS/Notch"
+    args: ["--mcp"]
+```
+
+**Claude Code:** `claude mcp add notch -- /Applications/Notch.app/Contents/MacOS/Notch --mcp`
+
+**Any other agent:** a stdio MCP server with that same command and `--mcp`. Notch has to be running.
+
+You stay in charge:
+
+- Each agent asks you once per app, until Notch quits. No answer means no.
+- Sending, paying, deleting, posting, pressing Return in a text field, running a Shortcut and changing Wi-Fi ask every time.
+- Private apps, terminals, System Settings and password managers are always off limits.
+- What an agent reads goes to whichever model that agent uses, so only allow agents you trust.
+- One switch in Settings turns it all off.
+
 ## Privacy you can check
 
 <p align="center"><img src="assets/trust-cards.png" width="720" alt="What Notch is doing: not looking at your screen, 80 MB, 0.0% CPU, today's tokens and cost" /></p>
@@ -240,7 +265,7 @@ Only a short summary goes with each request. Nothing is copied to a server of ou
 - **Nothing acts without you.** Clicks and typing need approval. Background agents cannot send, post, delete or pay.
 - **Idle is cheap.** Hidden views never animate and polling is gated, so a closed notch sits near 0% CPU.
 
-What does leave your Mac: the question and a short context summary, sent to Anthropic through your own login or key. Optional cloud transcription uses your own key.
+What does leave your Mac: the question and a short context summary, sent to Anthropic through your own login or key. If you let another agent read an app through Notch, that text goes to the agent. Optional cloud transcription uses your own key.
 
 ## How it works
 

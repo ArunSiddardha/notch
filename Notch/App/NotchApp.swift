@@ -17,6 +17,7 @@ import SwiftUI
 struct NotchMain {
     static func main() {
         if CommandLine.arguments.contains("--claude-hook") { ClaudeHookClient.run() }
+        if CommandLine.arguments.contains("--mcp") { AgentMCPServer.run() }              // started by another agent (Hermes, Claude Code...): MCP on stdio
         if CommandLine.arguments.contains("--ocr") { ScreenText.runHelper() }          // text recognition in a throwaway process   // started by Claude Code: pass its question to Notch
         let app = NSApplication.shared
         let delegate = AppDelegate()
@@ -171,6 +172,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if ProcessInfo.processInfo.environment["NOTCH_TALKKEYS_TEST"] != nil {
             let ok = TalkKeys.selfTest(); fflush(stdout); exit(ok ? 0 : 1)
         }
+        AgentBridge.shared.start()
         if let f = ProcessInfo.processInfo.environment["NOTCH_INSTANT_CASES"] {
             // Dev: which instant command each line of a file maps to (no action is taken), with timing, then quit.
             let lines = (try? String(contentsOfFile: f, encoding: .utf8))?.split(separator: "\n").map(String.init) ?? []
@@ -184,6 +186,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
                 fflush(stdout); exit(0)
             }
+        }
+        if let k = ProcessInfo.processInfo.environment["NOTCH_COMBOS_TEST"] {
+            print("COMBOS \(AgentBridge.combos(k).map { $0.sorted() })"); fflush(stdout); exit(0)
         }
         if let d = ProcessInfo.processInfo.environment["NOTCH_TEXTCLICK_TEST"] {
             Task { @MainActor in await TextClick.benchmark(d); fflush(stdout); exit(0) }

@@ -182,7 +182,7 @@ enum Instant {
             if let r = QuickClick.tryClick(h.args) { return r }
             return await TextClick.tryClick(h.args, allowedToLook: allowedToLook)
         case "menu.item":
-            return QuickClick.tryMenu(h.args, strict: true)
+            return QuickClick.tryMenu(h.args)
         case "mac.search", "mac.find", "mac.type":
             guard MacStep.canControlInput else { return nil }
             MacStep.target = app

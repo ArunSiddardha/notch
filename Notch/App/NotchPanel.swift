@@ -1905,6 +1905,7 @@ struct SettingsView: View {
             Section("In the notch") { HoverOpensSetting(); NotchMomentsSettings() }
             Section("Usage (last 7 days)") { UsageHistoryView() }
             Section("Claude Code") { ClaudeApprovalsSettings(); TerminalAccessRow() }
+            Section("Other agents") { AgentBridgeSettings() }
             Section("On Home") {
                 ForEach(ModuleCenter.shared.modules.map { ($0.id, $0.title, $0.symbol) }, id: \.0) { m in
                     Toggle(isOn: Binding(get: { !center.hidden.contains(m.0) },

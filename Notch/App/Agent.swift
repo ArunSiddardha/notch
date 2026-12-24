@@ -121,8 +121,12 @@ final class Agent: ObservableObject {
 
     static let maxRounds = 6
 
+    /// The one agent of this app, for the agent bridge (other agents' notify / confirm).
+    static weak var current: Agent?
+
     init(overlay: OverlayController) {
         self.overlay = overlay
+        Self.current = self
         narrator.onWord = { [weak overlay, weak self] text, range in
             guard let overlay, let self else { return }
             if text != nil, self.speaking == false { self.speaking = true }
