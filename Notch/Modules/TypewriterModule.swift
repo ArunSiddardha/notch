@@ -59,6 +59,8 @@ final class TypewriterModule: NotchModule {
                 _ = code
                 if ch == "\r" { tv.insertNewline(nil) } else { tv.insertText(String(ch), replacementRange: tv.selectedRange()) }
                 if ch != "\r" { tv.strikeAndBell(ch == " " ? .space : .key) }
+                d.motion.strike(ch == "\r" ? .carriage : ch == " " ? .space : .key)
+                if i == 60 { print("TYPEWRITER motion carriage \(d.motion.carriage) knock \(d.motion.knock)") }
                 RunLoop.main.run(until: Date().addingTimeInterval(i == 40 ? 0.035 : 0.02))
                 if i == 40 { snap("typing-strike") }
             }
@@ -175,6 +177,7 @@ final class TypewriterDesk: ObservableObject {
     @Published private(set) var isOpen = false
 
     let clicks = TypewriterClicks()
+    let motion = TypewriterMotion()
     private var window: TypewriterWindow?
     private var saveWork: DispatchWorkItem?
 
@@ -294,6 +297,54 @@ final class TypewriterDesk: ObservableObject {
     func uiClick() { keyStruck(.backspace) }
 }
 
+// MARK: - the punch: the paper takes each key's knock and moves with the carriage
+
+/// What makes it feel like a machine and not a text box. Each key knocks the sheet down a couple of points and it
+/// springs back (the typebar hitting the platen). Each letter moves the carriage a little to the left; return slides it
+/// back home with the ratchet. Kept small, so reading is never disturbed. Off with Reduce Motion.
+@MainActor
+final class TypewriterMotion: ObservableObject {
+    @Published var knock: CGFloat = 0
+    @Published var carriage: CGFloat = 0
+    static let carriageMax: CGFloat = 38
+
+    private var still: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+
+    func strike(_ kind: TypewriterClicks.Kind) {
+        guard !still else { return }
+        switch kind {
+        case .key, .space:
+            knock = kind == .key ? 2.6 : 1.6                  // down on impact, no animation: it is a hit
+            DispatchQueue.main.async {
+                withAnimation(.interpolatingSpring(stiffness: 1100, damping: 16)) { self.knock = 0 }
+            }
+        case .backspace:
+            break
+        case .carriage:
+            knock = 1.2
+            withAnimation(.easeOut(duration: 0.2)) { carriage = 0; knock = 0 }   // home, in time with the ratchet
+        case .bell, .none: break
+        }
+    }
+
+    /// The carriage follows where the letter landed on the line (0 = left margin, 1 = right margin), so a line that
+    /// wraps by itself also brings it home.
+    func follow(_ fraction: CGFloat) {
+        guard !still else { return }
+        let target = -Self.carriageMax * min(1, max(0, fraction))
+        let home = target > carriage + 8                       // a big move right: the line wrapped
+        withAnimation(.easeOut(duration: home ? 0.2 : 0.05)) { carriage = target }
+    }
+}
+
+struct TypewriterSheet<Content: View>: View {
+    @ObservedObject var motion: TypewriterMotion
+    @ViewBuilder var content: Content
+    var body: some View {
+        content.offset(x: motion.carriage, y: motion.knock)
+    }
+}
+
 // MARK: - window
 
 final class TypewriterWindow: NSPanel {
@@ -326,7 +377,8 @@ struct TypewriterView: View {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(Color(red: 0.075, green: 0.068, blue: 0.062))
 
-            // the sheet
+            // the sheet: it takes each key's knock and rides the carriage
+            TypewriterSheet(motion: desk.motion) {
             ZStack {
                 desk.paper.sheet
                 TypewriterGrain(strength: desk.paper.grain, dark: desk.paper.dark)
@@ -336,6 +388,7 @@ struct TypewriterView: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
             .shadow(color: .black.opacity(0.45), radius: 14, y: 6)
+            }
             .padding(.horizontal, 22)
             .padding(.top, 44)
             .padding(.bottom, 22)
@@ -561,7 +614,7 @@ final class TypewriterNSTextView: NSTextView {
             case 123, 124, 125, 126: kind = .none  // arrows are silent
             default: kind = (event.characters?.isEmpty ?? true) ? .none : .key
             }
-            if kind != .none, let desk { MainActor.assumeIsolated { desk.keyStruck(kind) } }
+            if kind != .none, let desk { MainActor.assumeIsolated { desk.keyStruck(kind); desk.motion.strike(kind) } }
         }
         if kind == .carriage { lineFeed = true; bellRung = false }
         super.keyDown(with: event)
@@ -587,6 +640,7 @@ final class TypewriterNSTextView: NSTextView {
             if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("TYPEWRITER bell at column x \(Int(rect.maxX)) of \(Int(tc.size.width))") }
         }
         if rect.maxX < tc.size.width * 0.5 { bellRung = false }
+        desk.motion.follow(rect.maxX / max(1, tc.size.width))
 
         guard kind == .key, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, rect.width > 0 else { return }
         wantsLayer = true
@@ -599,11 +653,11 @@ final class TypewriterNSTextView: NSTextView {
         t.alignmentMode = .center
         host.addSublayer(t)
         let scale = CABasicAnimation(keyPath: "transform.scale")
-        scale.fromValue = 1.32; scale.toValue = 1.0
+        scale.fromValue = 1.55; scale.toValue = 1.0
         let fade = CABasicAnimation(keyPath: "opacity")
-        fade.fromValue = 0.9; fade.toValue = 0.0
+        fade.fromValue = 1.0; fade.toValue = 0.0
         let g = CAAnimationGroup()
-        g.animations = [scale, fade]; g.duration = 0.13
+        g.animations = [scale, fade]; g.duration = 0.11
         g.timingFunction = CAMediaTimingFunction(name: .easeOut)
         t.opacity = 0
         CATransaction.begin()
