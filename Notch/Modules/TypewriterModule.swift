@@ -30,7 +30,44 @@ final class TypewriterModule: NotchModule {
     func start() {
         TypewriterDesk.shared.loadSheets()
         if let out = ProcessInfo.processInfo.environment["NOTCH_TYPEWRITER_SNAP"] { Self.snapshot(to: out) }
+        if let out = ProcessInfo.processInfo.environment["NOTCH_TYPEWRITER_TYPE"] { Self.typeTest(to: out) }
         if let out = ProcessInfo.processInfo.environment["NOTCH_TYPEWRITER_SOUNDS"] { TypewriterDesk.shared.clicks.export(to: out); print("TYPEWRITER SOUNDS done"); NSApp.terminate(nil) }
+    }
+
+    /// Dev: type a sentence into an offscreen desk with synthesised key events sent straight to the page (no window
+    /// takes focus, sounds muted), photograph a strike mid-flight and the finished page, then quit. Nothing is saved.
+    private static func typeTest(to dir: String) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            let d = TypewriterDesk.shared
+            d.sounds = false; d.text = ""
+            let host = NSHostingView(rootView: TypewriterView(desk: d))
+            host.frame = NSRect(x: 0, y: 0, width: 760, height: 560)
+            let w = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            w.contentView = host; w.alphaValue = 0.01; w.orderFrontRegardless()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+            func find(_ v: NSView) -> TypewriterNSTextView? { (v as? TypewriterNSTextView) ?? v.subviews.lazy.compactMap(find).first }
+            guard let tv = find(host) else { print("TYPEWRITER TYPE no text view"); NSApp.terminate(nil); return }
+            func snap(_ name: String) {
+                if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                    host.cacheDisplay(in: host.bounds, to: rep)
+                    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/" + name + ".png"))
+                }
+            }
+            let sentence = "The quick brown fox jumps over the lazy dog, and then it naps by the warm stove until supper.\rNew line here."
+            for (i, ch) in sentence.enumerated() {
+                let code: UInt16 = ch == " " ? 49 : ch == "\r" ? 36 : 0
+                _ = code
+                if ch == "\r" { tv.insertNewline(nil) } else { tv.insertText(String(ch), replacementRange: tv.selectedRange()) }
+                if ch != "\r" { tv.strikeAndBell(ch == " " ? .space : .key) }
+                RunLoop.main.run(until: Date().addingTimeInterval(i == 40 ? 0.035 : 0.02))
+                if i == 40 { snap("typing-strike") }
+            }
+            RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+            snap("typing-done")
+            print("TYPEWRITER TYPE done: \(d.words) words, text ok: \(d.text.hasPrefix("The quick brown fox"))")
+            d.saveWork_cancel()
+            NSApp.terminate(nil)
+        }
     }
 
     /// Dev: draw the desk with a sample sheet on each paper to PNGs (nothing is shown or saved), then quit.
@@ -205,7 +242,7 @@ final class TypewriterDesk: ObservableObject {
 
     func saveNow() {
         saveWork?.cancel(); saveWork = nil
-        if ProcessInfo.processInfo.environment["NOTCH_TYPEWRITER_SNAP"] != nil { return }   // dev snapshot never writes
+        if ProcessInfo.processInfo.environment.keys.contains(where: { $0.hasPrefix("NOTCH_TYPEWRITER") }) { return }   // dev tests never write
         guard !currentID.isEmpty else { return }
         let u = url(currentID)
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -246,10 +283,15 @@ final class TypewriterDesk: ObservableObject {
     }
 
     /// Called by the text view on every key it accepts.
+    /// The Typewriter's sounds follow only its own speaker button (on by default), not Notch's quieter sound mode:
+    /// the key sounds are the point of it.
     func keyStruck(_ kind: TypewriterClicks.Kind) {
-        guard sounds, Sounds.mode != .off else { return }
+        guard sounds else { return }
         clicks.play(kind)
     }
+
+    /// A soft click for the desk's own buttons (paper, lamp, type size).
+    func uiClick() { keyStruck(.backspace) }
 }
 
 // MARK: - window
@@ -306,7 +348,7 @@ struct TypewriterView: View {
     private var bar: some View {
         HStack(spacing: 14) {
             ForEach(TypewriterPaper.allCases) { p in
-                Button { desk.paper = p } label: {
+                Button { desk.paper = p; desk.uiClick() } label: {
                     Circle().fill(p.sheet)
                         .overlay(Circle().strokeBorder(Color.white.opacity(desk.paper == p ? 0.9 : 0.2), lineWidth: desk.paper == p ? 2 : 1))
                         .frame(width: 14, height: 14)
@@ -347,7 +389,7 @@ struct TypewriterView: View {
     }
 
     private func barButton(_ symbol: String, _ help: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button(action: { desk.uiClick(); action() }) {
             Image(systemName: symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.7))
                 .frame(width: 20, height: 20).contentShape(Rectangle())
         }
@@ -423,7 +465,8 @@ struct TypewriterTextView: NSViewRepresentable {
         tv.string = desk.text
         scroll.documentView = tv
         context.coordinator.textView = tv
-        apply(tv)
+        tv.textStorage?.delegate = context.coordinator
+        apply(tv, context.coordinator)
         DispatchQueue.main.async { tv.window?.makeFirstResponder(tv); tv.setSelectedRange(NSRange(location: (tv.string as NSString).length, length: 0)); tv.centreCaret() }
         return scroll
     }
@@ -433,8 +476,9 @@ struct TypewriterTextView: NSViewRepresentable {
         if tv.string != desk.text {
             tv.string = desk.text
             tv.setSelectedRange(NSRange(location: (tv.string as NSString).length, length: 0))
+            context.coordinator.look = ""
         }
-        apply(tv)
+        apply(tv, context.coordinator)
         // half a page of paper above the first line and below the last, so the line being typed can always sit mid-page
         let pad = max(8, (scroll.bounds.height * 0.45).rounded())
         if abs(tv.textContainerInset.height - pad) > 1 { tv.textContainerInset = NSSize(width: 0, height: pad) }
@@ -442,28 +486,56 @@ struct TypewriterTextView: NSViewRepresentable {
         DispatchQueue.main.async { tv.centreCaret() }
     }
 
-    private func apply(_ tv: NSTextView) {
-        let font = NSFont(name: "American Typewriter", size: desk.fontSize)
-            ?? NSFont(name: "Courier New", size: desk.fontSize)
-            ?? .monospacedSystemFont(ofSize: desk.fontSize, weight: .regular)
+    static func font(_ size: CGFloat) -> NSFont {
+        NSFont(name: "American Typewriter", size: size) ?? NSFont(name: "Courier New", size: size) ?? .monospacedSystemFont(ofSize: size, weight: .regular)
+    }
+
+    static func baseAttributes(_ desk: TypewriterDesk) -> [NSAttributedString.Key: Any] {
         let para = NSMutableParagraphStyle()
         para.lineHeightMultiple = 1.35
-        let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: desk.paper.ink, .paragraphStyle: para]
-        tv.typingAttributes = attrs
-        tv.insertionPointColor = desk.paper.ink.withAlphaComponent(0.8)
-        if let storage = tv.textStorage, storage.length > 0 {
-            storage.beginEditing()
-            storage.setAttributes(attrs, range: NSRange(location: 0, length: storage.length))
-            storage.endEditing()
+        return [.font: font(desk.fontSize), .foregroundColor: desk.paper.ink, .paragraphStyle: para]
+    }
+
+    /// Typewriter ink: every letter is struck a little harder or softer and sits a hair above or below the line, like a
+    /// real ribbon and typebar. Worked out from the letter's position, so it never changes once on the paper.
+    @MainActor static func ink(_ storage: NSTextStorage, _ range: NSRange, _ desk: TypewriterDesk) {
+        let r = NSIntersectionRange(range, NSRange(location: 0, length: storage.length))
+        guard r.length > 0 else { return }
+        let base = baseAttributes(desk)
+        storage.setAttributes(base, range: r)
+        let ink = desk.paper.ink
+        for i in r.location..<(r.location + r.length) {
+            let h = UInt32(truncatingIfNeeded: (i &+ 1) &* 2654435761)
+            let strength = 0.74 + 0.26 * Double(h & 0xFF) / 255           // ribbon pressure
+            let lift = (Double((h >> 8) & 0xFF) / 255 - 0.5) * 0.9         // typebar not quite on the line
+            storage.addAttributes([.foregroundColor: ink.withAlphaComponent(strength), .baselineOffset: lift],
+                                  range: NSRange(location: i, length: 1))
         }
+    }
+
+    private func apply(_ tv: NSTextView, _ c: Coordinator) {
+        tv.typingAttributes = Self.baseAttributes(desk)
+        tv.insertionPointColor = desk.paper.ink.withAlphaComponent(0.85)
+        let look = "\(desk.paper.rawValue)-\(desk.fontSize)"
+        guard look != c.look, let storage = tv.textStorage else { return }   // restyle the whole sheet only when the look changes
+        c.look = look
+        storage.beginEditing()
+        Self.ink(storage, NSRange(location: 0, length: storage.length), desk)
+        storage.endEditing()
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(desk: desk) }
 
-    final class Coordinator: NSObject, NSTextViewDelegate {
+    final class Coordinator: NSObject, NSTextViewDelegate, NSTextStorageDelegate {
         let desk: TypewriterDesk
         weak var textView: TypewriterNSTextView?
+        var look = ""
         init(desk: TypewriterDesk) { self.desk = desk }
+        /// New letters get their ink as they land.
+        func textStorage(_ storage: NSTextStorage, didProcessEditing mask: NSTextStorageEditActions, range: NSRange, changeInLength: Int) {
+            guard mask.contains(.editedCharacters), range.length > 0 else { return }
+            MainActor.assumeIsolated { TypewriterTextView.ink(storage, range, desk) }
+        }
         func textDidChange(_ n: Notification) {
             guard let tv = n.object as? NSTextView else { return }
             MainActor.assumeIsolated { desk.text = tv.string }
@@ -475,10 +547,13 @@ struct TypewriterTextView: NSViewRepresentable {
 final class TypewriterNSTextView: NSTextView {
     weak var desk: TypewriterDesk?
 
+    private var bellRung = false
+    private var lineFeed = false
+
     override func keyDown(with event: NSEvent) {
         let plain = event.modifierFlags.intersection([.command, .control]).isEmpty
-        if plain, let desk {
-            let kind: TypewriterClicks.Kind
+        var kind: TypewriterClicks.Kind = .none
+        if plain {
             switch event.keyCode {
             case 36, 76: kind = .carriage          // return, enter
             case 49: kind = .space
@@ -486,9 +561,62 @@ final class TypewriterNSTextView: NSTextView {
             case 123, 124, 125, 126: kind = .none  // arrows are silent
             default: kind = (event.characters?.isEmpty ?? true) ? .none : .key
             }
-            if kind != .none { MainActor.assumeIsolated { desk.keyStruck(kind) } }
+            if kind != .none, let desk { MainActor.assumeIsolated { desk.keyStruck(kind) } }
         }
+        if kind == .carriage { lineFeed = true; bellRung = false }
         super.keyDown(with: event)
+        lineFeed = false
+        if kind == .key || kind == .space { MainActor.assumeIsolated { strikeAndBell(kind) } }
+    }
+
+    /// The letter just typed hits the paper: a darker, slightly larger copy stamps down onto it and fades.
+    /// Near the right margin the bell rings once per line, as on a real machine.
+    @MainActor func strikeAndBell(_ kind: TypewriterClicks.Kind) {
+        guard let lm = layoutManager, let tc = textContainer, let desk else { return }
+        let loc = selectedRange().location
+        guard loc > 0, loc <= (string as NSString).length else { return }
+        let charRange = NSRange(location: loc - 1, length: 1)
+        let glyphs = lm.glyphRange(forCharacterRange: charRange, actualCharacterRange: nil)
+        var rect = lm.boundingRect(forGlyphRange: glyphs, in: tc)
+        rect.origin.x += textContainerOrigin.x; rect.origin.y += textContainerOrigin.y
+
+        // bell: about six letters before the end of the line
+        let em = (("m" as NSString).size(withAttributes: [.font: TypewriterTextView.font(desk.fontSize)]).width).nonZero ?? desk.fontSize * 0.6
+        if rect.maxX > tc.size.width - em * 6, !bellRung {
+            bellRung = true; desk.keyStruck(.bell)
+            if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("TYPEWRITER bell at column x \(Int(rect.maxX)) of \(Int(tc.size.width))") }
+        }
+        if rect.maxX < tc.size.width * 0.5 { bellRung = false }
+
+        guard kind == .key, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, rect.width > 0 else { return }
+        wantsLayer = true
+        guard let host = layer else { return }
+        let ch = (string as NSString).substring(with: charRange)
+        let t = CATextLayer()
+        t.string = NSAttributedString(string: ch, attributes: [.font: TypewriterTextView.font(desk.fontSize), .foregroundColor: desk.paper.ink])
+        t.contentsScale = window?.backingScaleFactor ?? 2
+        t.frame = rect.insetBy(dx: -2, dy: -2)
+        t.alignmentMode = .center
+        host.addSublayer(t)
+        let scale = CABasicAnimation(keyPath: "transform.scale")
+        scale.fromValue = 1.32; scale.toValue = 1.0
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 0.9; fade.toValue = 0.0
+        let g = CAAnimationGroup()
+        g.animations = [scale, fade]; g.duration = 0.13
+        g.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        t.opacity = 0
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { t.removeFromSuperlayer() }
+        t.add(g, forKey: "strike")
+        CATransaction.commit()
+    }
+
+    /// A typebar-like caret: a short, solid bar sitting on the line.
+    override func drawInsertionPoint(in rect: NSRect, color: NSColor, turnedOn flag: Bool) {
+        var r = rect
+        r.size.width = 2
+        super.drawInsertionPoint(in: r, color: color, turnedOn: flag)
     }
 
     /// Keep the caret's line in the middle of the visible page: the paper moves, the line you type stays put.
@@ -505,8 +633,19 @@ final class TypewriterNSTextView: NSTextView {
         let target = max(0, caretY - clip.bounds.height * 0.5)
         if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("TYPEWRITER inset \(Int(textContainerInset.height)) originY \(Int(clip.bounds.origin.y)) caretY \(Int(caretY)) clipH \(Int(clip.bounds.height)) docH \(Int(frame.height)) target \(Int(target))") }
         guard abs(clip.bounds.origin.y - target) > 0.5 else { return }
-        clip.scroll(to: NSPoint(x: 0, y: target))   // a typewriter moves the paper in one step
-        enclosingScrollView?.reflectScrolledClipView(clip)
+        if lineFeed, window?.isVisible == true, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            // return: the platen turns and the paper rolls up one line
+            NSAnimationContext.runAnimationGroup { ctx in
+                ctx.duration = 0.16
+                ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                clip.animator().setBoundsOrigin(NSPoint(x: 0, y: target))
+            } completionHandler: { [weak self] in
+                if let sv = self?.enclosingScrollView { sv.reflectScrolledClipView(sv.contentView) }
+            }
+        } else {
+            clip.scroll(to: NSPoint(x: 0, y: target))
+            enclosingScrollView?.reflectScrolledClipView(clip)
+        }
     }
 }
 
@@ -540,7 +679,7 @@ struct TypewriterCard: View {
 /// Typewriter is open.
 @MainActor
 final class TypewriterClicks {
-    enum Kind { case key, space, backspace, carriage, none }
+    enum Kind { case key, space, backspace, carriage, bell, none }
 
     private let engine = AVAudioEngine()
     private var voices: [AVAudioPlayerNode] = []
@@ -550,6 +689,7 @@ final class TypewriterClicks {
     private var space: AVAudioPCMBuffer?
     private var back: AVAudioPCMBuffer?
     private var carriage: AVAudioPCMBuffer?
+    private var bell: AVAudioPCMBuffer?
     private let rate = 44100.0
     private lazy var format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!
 
@@ -584,6 +724,7 @@ final class TypewriterClicks {
         case .space: buf = space; pitch = Float.random(in: 0.97...1.03)
         case .backspace: buf = back
         case .carriage: buf = carriage
+        case .bell: buf = bell
         case .none: buf = nil
         }
         guard let buf else { return }
@@ -607,6 +748,7 @@ final class TypewriterClicks {
         if let space { write(space, "space") }
         if let back { write(back, "backspace") }
         if let carriage { write(carriage, "carriage") }
+        if let bell { write(bell, "bell") }
         // a sentence: "the cat sat" typed at about 6 keys a second, then return
         let pattern: [Kind] = [.key, .key, .key, .space, .key, .key, .key, .space, .key, .key, .key, .carriage]
         let step = Int(rate * 0.16), total = step * pattern.count + Int(rate)
@@ -666,11 +808,11 @@ final class TypewriterClicks {
         space = strike(seed: 59, clack: 0.7, body: 900, thump: 95, length: 0.11, gain: 0.36)
         back = strike(seed: 71, clack: 0.5, body: 1300, thump: 120, length: 0.05, gain: 0.18)
 
-        // carriage return: a ratchet of small clicks sliding back, then the bell
-        let ratchet = 0.18, bellAt = 0.20, total = 0.95
+        // carriage return: a ratchet of small clicks sliding back, ending in the carriage's stop
+        let ratchet = 0.18
         var s: UInt64 = 97
         var lp = 0.0
-        carriage = buffer(total) { _, t in
+        carriage = buffer(0.26) { _, t in
             var v = 0.0
             if t < ratchet {
                 let tooth = 0.011                                  // a click every 11 ms, slowing slightly
@@ -679,13 +821,20 @@ final class TypewriterClicks {
                 let white = Double(Int64(bitPattern: s) >> 11) / Double(1 << 52)
                 lp += (white - lp) * 0.5
                 v += lp * exp(-local / 0.0016) * 0.8 * (1 - t / ratchet * 0.4)
-            }
-            if t >= bellAt {
-                let b = t - bellAt
-                let env = exp(-b / 0.28) * min(1, b / 0.002)
-                v += (sin(2 * .pi * 2093 * b) * 0.55 + sin(2 * .pi * 4186 * b) * 0.18 + sin(2 * .pi * 6279 * b) * 0.07) * env
+            } else {
+                let k = t - ratchet                                // the stop: a low knock
+                v += sin(2 * .pi * 110 * k) * exp(-k / 0.02) * 0.9 + sin(2 * .pi * 900 * k) * exp(-k / 0.006) * 0.3
             }
             return Float(v) * 0.26
         }
+        // the margin bell: struck once, rings out
+        bell = buffer(0.9) { _, t in
+            let env = exp(-t / 0.28) * min(1, t / 0.002)
+            return Float((sin(2 * .pi * 2093 * t) * 0.55 + sin(2 * .pi * 4186 * t) * 0.18 + sin(2 * .pi * 6279 * t) * 0.07) * env) * 0.24
+        }
     }
+}
+
+private extension CGFloat {
+    var nonZero: CGFloat? { self > 0.5 ? self : nil }
 }
