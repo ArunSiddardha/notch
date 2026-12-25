@@ -127,6 +127,7 @@ final class Agent: ObservableObject {
     init(overlay: OverlayController) {
         self.overlay = overlay
         Self.current = self
+        overlay.onUserScroll = { [weak self] in self?.scrolledWhileListening() }
         narrator.onWord = { [weak overlay, weak self] text, range in
             guard let overlay, let self else { return }
             if text != nil, self.speaking == false { self.speaking = true }
@@ -403,6 +404,22 @@ final class Agent: ObservableObject {
         if settings.provider == "subscription" {
             for quick in [false, true] { SubscriptionClient.standby(model: "sonnet", system: Self.systemPrompt(quick: quick), effort: "low") }
         }
+        lookAhead()
+    }
+
+    /// The user scrolled while talking: take the picture again once the page has settled, so it is ready in time.
+    private func scrolledWhileListening() {
+        guard phase == .listening else { return }
+        relook?.cancel()
+        relook = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            guard let self, !Task.isCancelled, self.phase == .listening else { return }
+            self.lookAhead()
+        }
+    }
+    private var relook: Task<Void, Never>?
+
+    private func lookAhead() {
         // Look at the screen while the user is still talking (only when no "may I look?" question is needed),
         // so the first round doesn't wait for the screenshot and screen text after they let go.
         preShot?.cancel(); preShot = nil
@@ -785,6 +802,7 @@ final class Agent: ObservableObject {
     /// Dev only: an invisible test copy (NOTCH_AUTO_APPROVE=1) answers its own look/act questions, since no one can see them.
     static let testAutoApprove = AppDelegate.devRun && ProcessInfo.processInfo.environment["NOTCH_AUTO_APPROVE"] == "1"
 
+    func captureForTests() async -> (blocks: [JSON], mapping: ScreenMapping?) { await captureScreen() }
     private func captureScreen() async -> (blocks: [JSON], mapping: ScreenMapping?) {
         shotWindow = Self.frontWindowSignature()
         let appName = DemoStage.appName ?? targetApp?.localizedName ?? "unknown"
@@ -812,26 +830,32 @@ final class Agent: ObservableObject {
             }
         }
         do {
+            let scrolledBefore = LiveMarks.shared.scrolled
             let shots = try await CompanionScreenCaptureUtility.captureAllScreensAsJPEG(excludingBundleIDs: Privacy.privateBundleIDs)
             let shot: CompanionScreenCapture
             if let region, let s = shots.first(where: { $0.displayFrame == region.display }) { shot = s }
             else { shot = shots.first(where: \.isCursorScreen) ?? shots[0] }
+            // Kept so marks can be found again on the live screen (a demo rectangle isn't a whole display: left out).
+            let seen = NSScreen.screens.contains { $0.frame == shot.displayFrame }
+                ? LiveMarks.Reference(jpeg: shot.imageData, display: shot.displayFrame, scrolled: scrolledBefore) : nil
             let privateNote = Privacy.isPrivate(targetApp)
                 ? " The user is in \(appName), a private app: its window is blacked out and you must not try to read it." : ""
             if let region, let cropped = Self.crop(shot, to: region.rect) {
-                let m = ScreenMapping(displayFrame: shot.displayFrame,
+                var m = ScreenMapping(displayFrame: shot.displayFrame,
                                       pointsPerPixelX: region.rect.width / CGFloat(cropped.width),
                                       pointsPerPixelY: region.rect.height / CGFloat(cropped.height),
                                       offset: region.rect.origin)
+                m.ref = seen
                 var blocks: [JSON] = [["type": "image", "source": ["type": "base64", "media_type": "image/jpeg",
                                                                    "data": cropped.data.base64EncodedString()]],
                                       ["type": "text", "text": "The user marked this part of their screen (\(cropped.width)x\(cropped.height) pixels); the question is about it. Coordinates refer to this image.\(privateNote)\(noteBrightness(shot.imageData))"]]
                 if let ocr = await ScreenText.lines(in: cropped.data), !ocr.isEmpty { blocks.append(["type": "text", "text": ocr]) }
                 return (blocks, m)
             }
-            let m = ScreenMapping(displayFrame: shot.displayFrame,
+            var m = ScreenMapping(displayFrame: shot.displayFrame,
                                   shotWidth: CGFloat(shot.screenshotWidthInPixels),
                                   shotHeight: CGFloat(shot.screenshotHeightInPixels))
+            m.ref = seen
             var blocks: [JSON] = [["type": "image", "source": ["type": "base64", "media_type": "image/jpeg",
                                                                "data": shot.imageData.base64EncodedString()]],
                                   ["type": "text", "text": "Screenshot of the user's screen, \(shot.screenshotWidthInPixels)x\(shot.screenshotHeightInPixels) pixels. App the user is working in: \(appName).\(privateNote)\(noteBrightness(shot.imageData))"]]
@@ -1170,7 +1194,11 @@ final class Agent: ObservableObject {
                 if round == 0, let pre = preShot, Date().timeIntervalSince(preShotAt) < 30,
                    preShotWindow == Self.frontWindowSignature() {
                     (screen, mapping) = await pre.value            // taken while the user was talking
-                    if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("TIMING used the screenshot taken while listening") }
+                    // …unless the page has moved or changed since: Claude must see what the user sees now.
+                    if let ref = mapping?.ref, await LiveMarks.shared.changed(since: ref) {
+                        (screen, mapping) = await captureScreen()
+                        if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("TIMING the screen changed while listening: looked again") }
+                    } else if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("TIMING used the screenshot taken while listening") }
                 } else {
                     (screen, mapping) = await captureScreen()
                 }

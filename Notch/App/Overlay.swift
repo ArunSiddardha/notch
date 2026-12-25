@@ -36,6 +36,9 @@ struct OverlayElement: Identifiable {
     var color = ""            // pen colour by meaning: yellow, green, red, blue, orange
     var spec: [String: Any] = [:]   // explainer: kind + items/sides/center/takeaway
     var pinned = false        // stays on screen (like a sticky board) until the user closes it
+    /// Marks only: the picture they were placed on, and where they were placed in it (see LiveMarks).
+    var ref: LiveMarks.Reference?
+    var home: (rect: CGRect, end: CGPoint) = (.zero, .zero)
 }
 
 /// Just the buddy's position (60 updates a second while it follows the pointer), observed only by BuddyOffset.
@@ -105,6 +108,8 @@ struct ScreenMapping {
     let pointsPerPixelX: CGFloat
     let pointsPerPixelY: CGFloat
     var offset: CGPoint = .zero
+    /// The picture these coordinates belong to, so marks can be found again on the live screen (nil = not from the screen).
+    var ref: LiveMarks.Reference? = nil
 
     init(displayFrame: CGRect, shotWidth: CGFloat, shotHeight: CGFloat) {
         self.displayFrame = displayFrame
@@ -194,7 +199,16 @@ final class OverlayController {
         if let m = NSEvent.addGlobalMonitorForEvents(matching: [.scrollWheel], handler: { [weak self] e in
             let precise = e.hasPreciseScrollingDeltas
             let dx = e.scrollingDeltaX * (precise ? 1 : 12), dy = e.scrollingDeltaY * (precise ? 1 : 12)
-            MainActor.assumeIsolated { self?.followScroll(dx: dx, dy: dy) }
+            MainActor.assumeIsolated {
+                LiveMarks.shared.noteScroll(dx: dx, dy: dy)
+                self?.followScroll(dx: dx, dy: dy)
+                self?.recheckMarks(after: 0.18)
+                self?.onUserScroll?()
+            }
+        }) { monitors.append(m) }
+        // Page Down, arrows, a shortcut that changes the page: look again.
+        if let m = NSEvent.addGlobalMonitorForEvents(matching: [.keyUp], handler: { [weak self] _ in
+            MainActor.assumeIsolated { self?.recheckMarks(after: 0.25) }
         }) { monitors.append(m) }
     }
 
@@ -202,18 +216,116 @@ final class OverlayController {
     private static let anchored: Set<OverlayElement.Kind> = [.highlight, .point, .arrow, .circle, .underline, .label, .highlighter, .margin]
 
     private func followScroll(dx: CGFloat, dy: CGFloat) {
-        guard dx != 0 || dy != 0, model.elements.contains(where: { Self.anchored.contains($0.kind) }) else { return }
+        guard dx != 0 || dy != 0, mode == .pointing || model.elements.contains(where: { Self.anchored.contains($0.kind) }) else { return }
         var els = model.elements
         for i in els.indices where Self.anchored.contains(els[i].kind) {
             els[i].rect.origin.x += dx; els[i].rect.origin.y += dy
             els[i].end.x += dx; els[i].end.y += dy
         }
-        // Gone off screen: drop it.
+        // Gone off screen: put it aside, it comes back when its place does.
         let screen = CGRect(origin: .zero, size: model.canvas).insetBy(dx: -40, dy: -40)
-        els.removeAll { Self.anchored.contains($0.kind) && !screen.intersects($0.rect.insetBy(dx: -2, dy: -2)) && !screen.contains($0.end) }
+        let out: (OverlayElement) -> Bool = { Self.anchored.contains($0.kind) && !screen.intersects($0.rect.insetBy(dx: -2, dy: -2)) && !screen.contains($0.end) }
+        away += els.filter { $0.ref != nil && out($0) }
+        els.removeAll(where: out)
         withAnimation(nil) { model.elements = els }
         if mode == .pointing { model.buddyPos = model.buddyPos + CGPoint(x: dx, y: dy) }
     }
+
+    // MARK: Marks stay on the thing they point at (LiveMarks)
+
+    /// The user scrolled (the agent refreshes its picture if they are still talking).
+    var onUserScroll: (() -> Void)?
+    /// Marks whose place isn't on screen right now.
+    private var away: [OverlayElement] = []
+    private var recheck: Task<Void, Never>?
+    /// The screen at the last look, and which marks were settled on it: unchanged screen, nothing to do.
+    private var lastLook: (image: GrayImage, marks: Set<UUID>)?
+
+    /// What the mark is about: an arrow is about its tip, a note about the spot it was put.
+    private static func subject(_ e: OverlayElement) -> CGRect {
+        switch e.kind {
+        case .arrow: return CGRect(x: e.home.end.x - 24, y: e.home.end.y - 12, width: 48, height: 24)
+        case .point: return CGRect(x: e.home.rect.minX - 24, y: e.home.rect.minY - 12, width: 48, height: 24)
+        case .label, .margin: return CGRect(origin: e.home.rect.origin, size: CGSize(width: max(60, e.home.rect.width), height: max(20, e.home.rect.height)))
+        default: return e.home.rect
+        }
+    }
+    private static func moved(_ e: OverlayElement, _ d: CGSize) -> OverlayElement {
+        var n = e
+        n.rect.origin = CGPoint(x: e.home.rect.minX + d.width, y: e.home.rect.minY + d.height)
+        n.end = CGPoint(x: e.home.end.x + d.width, y: e.home.end.y + d.height)
+        return n
+    }
+
+    /// The mark, moved to where its subject is on the screen now. nil = it isn't on screen (kept aside).
+    private func placed(_ e: OverlayElement) async -> OverlayElement? {
+        guard let ref = e.ref, Self.anchored.contains(e.kind), let now = await LiveMarks.shared.grab(ref.display) else { return e }
+        switch await LiveMarks.shared.locate(Self.subject(e), since: ref, on: now) {
+        case .shift(let d):
+            if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("LIVEMARK \(e.kind) moved \(Int(d.width)),\(Int(d.height)) \(e.title)") }
+            return Self.moved(e, d)
+        case .unknown: return e
+        case .gone:
+            if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("LIVEMARK \(e.kind) not on screen \(e.title)") }
+            if !Task.isCancelled { if !away.contains(where: { $0.id == e.id }) { away.append(e) }; recheckMarks(after: 0.4) }
+            return nil
+        }
+    }
+
+    /// Look again once the screen has settled, and twice a second while marks are up (pages load and change by themselves).
+    private func recheckMarks(after s: Double) {
+        guard !away.isEmpty || model.elements.contains(where: { $0.ref != nil }) else { return }
+        recheck?.cancel()
+        recheck = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(s * 1e9))
+            guard let self, !Task.isCancelled else { return }
+            let before = LiveMarks.shared.scrolled
+            let shown = self.model.elements.filter { $0.ref != nil }, aside = self.away
+            var grabs: [ObjectIdentifier: GrayImage] = [:]
+            let ids = Set((shown + aside).map(\.id))
+            if let r = shown.first?.ref ?? aside.first?.ref, let g = await LiveMarks.shared.grab(r.display) {
+                grabs[ObjectIdentifier(r)] = g
+                if let l = self.lastLook, l.marks == ids, l.image.w == g.w, await Task.detached(operation: { g.same(as: l.image) }).value {
+                    if !Task.isCancelled { self.recheckMarks(after: 0.4) }
+                    return
+                }
+            }
+            var spots: [UUID: CGSize?] = [:]
+            for e in shown + aside {
+                guard let ref = e.ref else { continue }
+                if grabs[ObjectIdentifier(ref)] == nil { grabs[ObjectIdentifier(ref)] = await LiveMarks.shared.grab(ref.display) }
+                guard let now = grabs[ObjectIdentifier(ref)], !Task.isCancelled else { return }
+                switch await LiveMarks.shared.locate(Self.subject(e), since: ref, on: now) {
+                case .shift(let d): spots[e.id] = .some(d)
+                case .gone: spots[e.id] = .some(nil)
+                case .unknown: break
+                }
+            }
+            guard !Task.isCancelled else { return }
+            guard LiveMarks.shared.scrolled == before else { self.recheckMarks(after: 0.18); return }      // moved again meanwhile
+            var els = self.model.elements, off = self.away, changed = false
+            for e in shown {
+                guard let i = els.firstIndex(where: { $0.id == e.id }), let spot = spots[e.id] else { continue }
+                if let d = spot {
+                    let n = Self.moved(els[i], d)
+                    if abs(n.rect.minX - els[i].rect.minX) + abs(n.rect.minY - els[i].rect.minY) > 1.5 { els[i] = n; changed = true }
+                } else { off.append(els.remove(at: i)); changed = true }
+            }
+            for e in aside {
+                guard let spot = spots[e.id], let d = spot, let i = off.firstIndex(where: { $0.id == e.id }) else { continue }
+                off.remove(at: i); els.append(Self.moved(e, d)); changed = true
+            }
+            self.away = off
+            if let r = shown.first?.ref ?? aside.first?.ref, let g = grabs[ObjectIdentifier(r)] { self.lastLook = (g, ids) }
+            if changed { withAnimation(nil) { self.model.elements = els } }
+            self.recheckMarks(after: 0.4)
+        }
+    }
+    /// Dev: where each mark is now, and how many are waiting off screen.
+    var marksNow: String {
+        model.elements.filter { $0.ref != nil }.map { "\($0.title)@\(Int($0.rect.minX)),\(Int($0.rect.minY))" }.joined(separator: " ") + " away=\(away.count)"
+    }
+    private func forgetAway() { away = []; lastLook = nil; recheck?.cancel(); recheck = nil }
 
     // MARK: Generated UI
 
@@ -230,6 +342,7 @@ final class OverlayController {
                 body: e["body"] as? String ?? "",
                 items: e["items"] as? [String] ?? [])
             el.end = mapping.point(num("x2"), num("y2"))
+            if Self.anchored.contains(kind) { el.ref = mapping.ref; el.home = (el.rect, el.end) }
             (el.nodes, el.edges) = Self.diagramParts(e)
             if kind == .diagram, e["_streaming"] as? Bool == true {
                 streamingDiagram = el.id; streamPatch = nil      // more boxes are still being written
@@ -329,13 +442,14 @@ final class OverlayController {
         }
         plannedRects += parsed.map(\.rect)
         var flyTarget: (CGPoint, String)?
+        var flyMark: OverlayElement?                   // the thing the buddy points at, found again just before it flies
         if let i = parsed.firstIndex(where: { $0.kind == .point }) {
-            flyTarget = (parsed[i].rect.origin, parsed[i].title)
+            flyTarget = (parsed[i].rect.origin, parsed[i].title); flyMark = parsed[i]
             parsed.remove(at: i)                       // the buddy *is* this pointer
         } else if let h = parsed.first(where: { $0.kind == .highlight }) {
-            flyTarget = (CGPoint(x: h.rect.midX, y: h.rect.maxY), h.title)
+            flyTarget = (CGPoint(x: h.rect.midX, y: h.rect.maxY), h.title); flyMark = h
         }
-        if !(spec["keep_existing"] as? Bool ?? false) { model.elements = model.elements.filter(\.pinned) }
+        if !(spec["keep_existing"] as? Bool ?? false) { model.elements = model.elements.filter(\.pinned); forgetAway() }
         // One card at a time: a new explanation card replaces the previous one (unless the user pinned it) — never a stack.
         let incoming = (spec["elements"] as? [JSON] ?? []).compactMap { $0["type"] as? String ?? ($0["kind"] as? String) }
         if incoming.contains(where: { ["diagram", "explainer", "graphic"].contains($0) }) {
@@ -347,7 +461,9 @@ final class OverlayController {
         // Only marks without a line that don't need drawing (plain boxes/cards) appear at once.
         let penKinds: Set<OverlayElement.Kind> = [.arrow, .circle, .underline, .label, .diagram, .graphic, .highlighter, .sticky, .explainer]
         let drawn = parsed.filter { penKinds.contains($0.kind) || !$0.say.isEmpty }
-        model.elements.append(contentsOf: parsed.filter { !penKinds.contains($0.kind) && $0.say.isEmpty })
+        let atOnce = parsed.filter { !penKinds.contains($0.kind) && $0.say.isEmpty }
+        model.elements.append(contentsOf: atOnce.filter { $0.ref == nil })
+        let boxes = atOnce.filter { $0.ref != nil }
         let keep = spec["keep_existing"] as? Bool ?? false
         let previous = drawing
         if !keep { previous?.cancel() }
@@ -356,12 +472,24 @@ final class OverlayController {
         drawing = Task { [weak self] in
             if keep { await previous?.value }          // streaming: draw after the one in progress
             guard let self else { return }
-            defer { self.drawingDone = true }
+            defer { self.drawingDone = true; self.recheckMarks(after: 0.3) }
+            for el in boxes {
+                guard let p = await self.placed(el), !Task.isCancelled else { continue }
+                self.model.elements.append(p)
+            }
             for el in drawn {
                 if Task.isCancelled { return }
                 await self.draw(el)
             }
-            if let (pt, label) = flyTarget, !Task.isCancelled { await self.flyBuddy(to: pt, label: label, hold: true) }
+            if let (home, label) = flyTarget, !Task.isCancelled {
+                var pt: CGPoint? = home
+                if let m = flyMark, m.ref != nil {
+                    let p = await self.placed(m)
+                    if m.kind == .highlight { self.away.removeAll { $0.id == m.id && self.model.elements.contains { $0.id == m.id } } }
+                    pt = p.map { CGPoint(x: home.x + $0.rect.minX - m.home.rect.minX, y: home.y + $0.rect.minY - m.home.rect.minY) }
+                }
+                if let pt, !Task.isCancelled { await self.flyBuddy(to: pt, label: label, hold: true) }
+            }
             else if !drawn.isEmpty { self.pointHoldUntil = Date().addingTimeInterval(2.5) }
         }
         scheduleAutoClear()
@@ -438,12 +566,18 @@ final class OverlayController {
     /// The diagram a click-to-explore answer should replace.
     var replaceTarget: UUID?
 
-    private func draw(_ el: OverlayElement) async {
+    private func draw(_ planned: OverlayElement) async {
+        var el = planned
         if el.kind == .graphic && el.html.contains("data-notch-pending") && pendingSuperseded { return }
         var spoken = false
         if !el.say.isEmpty {
             // Like a person beside you: say the line, and draw while the words are coming out.
             spoken = await narrate?(el.say) ?? false
+        }
+        // The user may have scrolled since the picture was taken: find the place again before the pen goes down.
+        if el.ref != nil {
+            guard let p = await placed(el), !Task.isCancelled else { return }
+            el = p
         }
 
         if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("DRAW \(el.kind) nodes=\(el.nodes.count) look=\(el.look) at \(Int(el.rect.minX)),\(Int(el.rect.minY)) \(el.title) | say: \(el.say)") }
@@ -575,6 +709,7 @@ final class OverlayController {
 
     func clear(keepAnswer: Bool = false) {
         drawing?.cancel()
+        forgetAway()
         model.caption = nil
         let sheet = keepAnswer ? model.elements.first { $0.kind == .answer && $0.id == answerID } : nil
         clearDrawings()
@@ -683,6 +818,7 @@ final class OverlayController {
 
     /// Clear only the pointing marks; keep explanations on screen.
     private func clearPointing() {
+        forgetAway()
         let keep = model.elements.filter { Self.lasting.contains($0.kind) || $0.pinned }
         if keep.count != model.elements.count { model.elements = keep }
         if mode == .pointing { buddyReturn() }

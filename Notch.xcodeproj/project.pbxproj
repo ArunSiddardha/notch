@@ -99,6 +99,7 @@
 		8700A6C8CA62CA259D4DBBEA /* AgentAwake.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F5414A87DEBC588F690360E /* AgentAwake.swift */; };
 		8B4BDBEF601BD93E893C70BC /* AnswerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBE4E930F98228417D2AF95B /* AnswerSheet.swift */; };
 		8EA400E4C04926F12AF23A54 /* Soak.swift in Sources */ = {isa = PBXBuildFile; fileRef = 259A8E64AB5837049731FA11 /* Soak.swift */; };
+		9048461F0B69AD44DC26B58D /* LiveMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F7BC6A673305EF8C5338CC2 /* LiveMarks.swift */; };
 		91971F199921C1F5A815F7BB /* Instant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0506C14F11D98465749101F8 /* Instant.swift */; };
 		92206E4DA6949B4E042A68F9 /* cue-agent_done.wav in Resources */ = {isa = PBXBuildFile; fileRef = 3EC40F9048977B494FE4CA5C /* cue-agent_done.wav */; };
 		926F714493F29102AE77E198 /* BuddyDictationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A276F0280DBAE07D2D6C504C /* BuddyDictationManager.swift */; };
@@ -183,6 +184,7 @@
 		1ADF738BBF1590F13181E976 /* Updater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updater.swift; sourceTree = "<group>"; };
 		1CA84F564FF2A0EE0F8F4CA9 /* DevExploreTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevExploreTest.swift; sourceTree = "<group>"; };
 		1E78ADDE68B0442879F13647 /* BuddyAudioConversionSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuddyAudioConversionSupport.swift; sourceTree = "<group>"; };
+		1F7BC6A673305EF8C5338CC2 /* LiveMarks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveMarks.swift; sourceTree = "<group>"; };
 		2438195E62F9664D8C7C9BD6 /* UsageModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageModule.swift; sourceTree = "<group>"; };
 		252C7AADE6E2816DE3E5AABB /* GraphicExampleGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphicExampleGlass.swift; sourceTree = "<group>"; };
 		258C0F2F01389F8F4C40860D /* LocalVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalVoice.swift; sourceTree = "<group>"; };
@@ -425,6 +427,7 @@
 				0506C14F11D98465749101F8 /* Instant.swift */,
 				D60C168BEB2319136F5073A3 /* IslandEvents.swift */,
 				A2529483512858FE5DDC1119 /* JobCards.swift */,
+				1F7BC6A673305EF8C5338CC2 /* LiveMarks.swift */,
 				258C0F2F01389F8F4C40860D /* LocalVoice.swift */,
 				8956823E5278D7810EE4B7B3 /* Lyrics.swift */,
 				9045388BD509554B262D1F21 /* MarkMode.swift */,
@@ -713,6 +716,7 @@
 				3BD92EB0B4B320C52A703271 /* JobCards.swift in Sources */,
 				6931897498975796D7E34A47 /* LessonsModule.swift in Sources */,
 				04E3E6A476C2D6C5C53F1D23 /* LiveActivitiesModule.swift in Sources */,
+				9048461F0B69AD44DC26B58D /* LiveMarks.swift in Sources */,
 				0D555F02770CE4B1D8933CCF /* LocalVoice.swift in Sources */,
 				F47C4E67EB6328EA5E67866C /* Lyrics.swift in Sources */,
 				7E811E99D2FBECBDD03BF0A0 /* MarkMode.swift in Sources */,

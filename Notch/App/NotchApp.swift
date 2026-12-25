@@ -187,6 +187,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 fflush(stdout); exit(0)
             }
         }
+        if let d = ProcessInfo.processInfo.environment["NOTCH_LIVEMARKS_TEST"] {
+            Task { @MainActor in await LiveMarks.benchmark(d); fflush(stdout); exit(0) }
+            return
+        }
+        if let r = ProcessInfo.processInfo.environment["NOTCH_LIVEMARKS_E2E"] {
+            // Dev: picture now, marks drawn 3 s later at "title,x,y,w,h|…" (display points), then their places twice a second.
+            setvbuf(stdout, nil, _IONBF, 0)
+            Task { @MainActor in
+                let (_, m) = await self.agent.captureForTests()
+                guard let m else { print("E2E no picture"); exit(1) }
+                print("E2E picture taken ref=\(m.ref != nil)")
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                let els: [JSON] = r.split(separator: "|").map { q in
+                    let v = q.split(separator: ",").map(String.init), k = Double(1 / m.pointsPerPixelX)
+                    return ["type": "highlight", "title": v[0], "x": Double(v[1])! * k, "y": Double(v[2])! * k, "width": Double(v[3])! * k, "height": Double(v[4])! * k]
+                }
+                _ = self.overlay.show(spec: ["elements": els], mapping: m)
+                let c0 = clock(), w0 = Date()
+                for _ in 0..<150 { try? await Task.sleep(nanoseconds: 80_000_000); print("E2E \(String(format: "%.3f", Date().timeIntervalSince1970)) \(self.overlay.marksNow)") }
+                print("E2E cpu while marks are up: \(String(format: "%.1f", Double(clock() - c0) / Double(CLOCKS_PER_SEC) / Date().timeIntervalSince(w0) * 100))% of one core"); exit(0)
+            }
+            return
+        }
         if let k = ProcessInfo.processInfo.environment["NOTCH_COMBOS_TEST"] {
             print("COMBOS \(AgentBridge.combos(k).map { $0.sorted() })"); fflush(stdout); exit(0)
         }
