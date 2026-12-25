@@ -6,14 +6,14 @@
     <description>Notch updates</description>
     <language>en</language>
     <item>
-      <title>Notch 0.1.14</title>
-      <pubDate>Thu, 24 Dec 2026 06:50:53 GMT</pubDate>
-      <sparkle:version>16</sparkle:version>
-      <sparkle:shortVersionString>0.1.14</sparkle:shortVersionString>
+      <title>Notch 0.1.15</title>
+      <pubDate>Fri, 25 Dec 2026 21:15:37 GMT</pubDate>
+      <sparkle:version>17</sparkle:version>
+      <sparkle:shortVersionString>0.1.15</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
-      <sparkle:releaseNotesLink>https://github.com/ArunSiddardha/notch/releases/tag/v0.1.14</sparkle:releaseNotesLink>
-      <description><![CDATA[<ul><li>Search, find, type, open sites and folders, and more clicks happen on your Mac with no model call</li><li>Hermes, Claude Code and other agents can use Notch, with your OK for each app</li></ul>]]></description>
-      <enclosure url="https://github.com/ArunSiddardha/notch/releases/download/v0.1.14/Notch.dmg" length="23517179" type="application/octet-stream" sparkle:edSignature="tOEcWqyBW+AKcyg8/5Fn/dAsIPXueCK9PDVTU/ntlwRkm9cv7pIHENGPQ0Bv6OzSVQoJfZdQZSap/LfUPWKzBA=="/>
+      <sparkle:releaseNotesLink>https://github.com/ArunSiddardha/notch/releases/tag/v0.1.15</sparkle:releaseNotesLink>
+      <description><![CDATA[<ul><li>Marks stay on the thing they point at when you scroll</li><li>Claude sees your current screen</li><li>Answers start sooner</li></ul>]]></description>
+      <enclosure url="https://github.com/ArunSiddardha/notch/releases/download/v0.1.15/Notch.dmg" length="23612595" type="application/octet-stream" sparkle:edSignature="5AcC7DpbNMdR3WJwXsRk/e1GimSiz/7HFa/Tl/ECdJRJRTccAad+IbCdlzcM72rUXstcJhOSnXzjL24TEPU2BQ=="/>
     </item>
   </channel>
 </rss>
