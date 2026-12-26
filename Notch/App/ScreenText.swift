@@ -12,6 +12,17 @@ import Vision
 
 enum ScreenText {
     /// "Text on screen" block: one line per recognised text, `"text" @ x,y,w,h` in image pixels (top-left origin).
+    /// The same, read from a sharper picture; the boxes are given in the smaller picture's pixels (scale = small / sharp).
+    static func lines(inSharp d: Data, scale: Double, maxLines: Int = 160) async -> String? {
+        guard let t = await lines(in: d, maxLines: maxLines) else { return nil }
+        guard abs(scale - 1) > 0.01 else { return t }
+        return t.split(separator: "\n", omittingEmptySubsequences: false).map { l -> String in
+            guard let m = l.firstMatch(of: #/ @ (-?\d+),(-?\d+),(\d+),(\d+)$/#) else { return String(l) }
+            let v = [m.output.1, m.output.2, m.output.3, m.output.4].map { String(Int(((Double($0) ?? 0) * scale).rounded())) }
+            return l[..<m.range.lowerBound] + " @ " + v.joined(separator: ",")
+        }.joined(separator: "\n")
+    }
+
     static func lines(in imageData: Data, maxLines: Int = 160) async -> String? {
         // in a throwaway helper process, so the ~300 MB the text model uses never stays in Notch (OCRHelper.swift)
         if !inProcess, let out = await viaHelper(imageData, maxLines: maxLines) { return out.isEmpty ? nil : out }

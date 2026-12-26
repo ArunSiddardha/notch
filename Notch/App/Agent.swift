@@ -128,6 +128,10 @@ final class Agent: ObservableObject {
         self.overlay = overlay
         Self.current = self
         overlay.onUserScroll = { [weak self] in self?.scrolledWhileListening() }
+        overlay.onScreensChanged = { [weak self] in
+            self?.preShot?.cancel(); self?.preShot = nil
+            self?.scrolledWhileListening()
+        }
         narrator.onWord = { [weak overlay, weak self] text, range in
             guard let overlay, let self else { return }
             if text != nil, self.speaking == false { self.speaking = true }
@@ -796,12 +800,15 @@ final class Agent: ObservableObject {
         let w = list.first { ($0[kCGWindowLayer as String] as? Int) == 0 && ($0[kCGWindowOwnerPID as String] as? Int32) != me }
         let pid = w?[kCGWindowOwnerPID as String] as? Int32 ?? 0
         let num = w?[kCGWindowNumber as String] as? Int ?? 0
-        return "\(pid):\(num):\(w?[kCGWindowName as String] as? String ?? "")"
+        let b = w?[kCGWindowBounds as String] as? [String: Any] ?? [:]          // moved, resized or on another monitor: look again
+        let place = ["X", "Y", "Width", "Height"].map { "\((b[$0] as? NSNumber)?.intValue ?? 0)" }.joined(separator: ",")
+        return "\(pid):\(num):\(w?[kCGWindowName as String] as? String ?? ""):\(place):\(NSScreen.screens.map { "\($0.frame)" }.joined())"
     }
 
     /// Dev only: an invisible test copy (NOTCH_AUTO_APPROVE=1) answers its own look/act questions, since no one can see them.
     static let testAutoApprove = AppDelegate.devRun && ProcessInfo.processInfo.environment["NOTCH_AUTO_APPROVE"] == "1"
 
+    func setTargetForTests(_ a: NSRunningApplication?) { targetApp = a }
     func captureForTests() async -> (blocks: [JSON], mapping: ScreenMapping?) { await captureScreen() }
     private func captureScreen() async -> (blocks: [JSON], mapping: ScreenMapping?) {
         shotWindow = Self.frontWindowSignature()
@@ -833,11 +840,16 @@ final class Agent: ObservableObject {
             let scrolledBefore = LiveMarks.shared.scrolled
             let shots = try await CompanionScreenCaptureUtility.captureAllScreensAsJPEG(excludingBundleIDs: Privacy.privateBundleIDs)
             let shot: CompanionScreenCapture
+            var front: (screen: NSScreen, window: CGRect, number: Int)?
             if let region, let s = shots.first(where: { $0.displayFrame == region.display }) { shot = s }
-            else { shot = shots.first(where: \.isCursorScreen) ?? shots[0] }
+            else {
+                // The monitor with the window they are using; the one with the mouse only if that can't be told.
+                front = (targetApp?.processIdentifier).flatMap { LiveMarks.screen(ofFrontWindowOf: $0) }
+                shot = shots.first(where: { s in front.map { $0.screen.frame == s.displayFrame } ?? false }) ?? shots.first(where: \.isCursorScreen) ?? shots[0]
+            }
             // Kept so marks can be found again on the live screen (a demo rectangle isn't a whole display: left out).
             let seen = NSScreen.screens.contains { $0.frame == shot.displayFrame }
-                ? LiveMarks.Reference(jpeg: shot.imageData, display: shot.displayFrame, scrolled: scrolledBefore) : nil
+                ? LiveMarks.Reference(jpeg: shot.sharpData, display: shot.displayFrame, scrolled: scrolledBefore) : nil
             let privateNote = Privacy.isPrivate(targetApp)
                 ? " The user is in \(appName), a private app: its window is blacked out and you must not try to read it." : ""
             if let region, let cropped = Self.crop(shot, to: region.rect) {
@@ -852,6 +864,21 @@ final class Agent: ObservableObject {
                 if let ocr = await ScreenText.lines(in: cropped.data), !ocr.isEmpty { blocks.append(["type": "text", "text": ocr]) }
                 return (blocks, m)
             }
+            // A tall or very wide monitor shrinks text until it can't be read: show the window they are using, sharp, instead.
+            let density = CGFloat(shot.screenshotWidthInPixels) / shot.displayFrame.width
+            if density < 0.7, seen != nil, let f = front, f.screen.frame == shot.displayFrame {
+                let r = f.window.insetBy(dx: -12, dy: -12).intersection(CGRect(origin: .zero, size: shot.displayFrame.size)).integral
+                if !r.isNull, max(r.width, r.height) * density * 1.2 < 1600, max(r.width, r.height) <= 1650,
+                   let c = Self.crop(shot, to: r, sharp: true) {
+                    var m = ScreenMapping(displayFrame: shot.displayFrame, pointsPerPixelX: r.width / CGFloat(c.width),
+                                          pointsPerPixelY: r.height / CGFloat(c.height), offset: r.origin)
+                    m.ref = seen
+                    var blocks: [JSON] = [["type": "image", "source": ["type": "base64", "media_type": "image/jpeg", "data": c.data.base64EncodedString()]],
+                                          ["type": "text", "text": "Screenshot of the window the user is working in, \(c.width)x\(c.height) pixels. App: \(appName).\(privateNote)\(noteBrightness(shot.imageData))"]]
+                    if let ocr = await ScreenText.lines(in: c.data), !ocr.isEmpty { blocks.append(["type": "text", "text": ocr]) }
+                    return (blocks, m)
+                }
+            }
             var m = ScreenMapping(displayFrame: shot.displayFrame,
                                   shotWidth: CGFloat(shot.screenshotWidthInPixels),
                                   shotHeight: CGFloat(shot.screenshotHeightInPixels))
@@ -859,7 +886,7 @@ final class Agent: ObservableObject {
             var blocks: [JSON] = [["type": "image", "source": ["type": "base64", "media_type": "image/jpeg",
                                                                "data": shot.imageData.base64EncodedString()]],
                                   ["type": "text", "text": "Screenshot of the user's screen, \(shot.screenshotWidthInPixels)x\(shot.screenshotHeightInPixels) pixels. App the user is working in: \(appName).\(privateNote)\(noteBrightness(shot.imageData))"]]
-            if let ocr = await ScreenText.lines(in: shot.imageData), !ocr.isEmpty { blocks.append(["type": "text", "text": ocr]) }
+            if let ocr = await ScreenText.lines(inSharp: shot.sharpData, scale: Double(shot.screenshotWidthInPixels) / Double(max(1, shot.sharpWidth))), !ocr.isEmpty { blocks.append(["type": "text", "text": ocr]) }
             return (blocks, m)
         } catch {
             return ([["type": "text", "text": "(No screenshot: Screen Recording permission is missing. App the user is working in: \(appName).)"]], nil)
@@ -867,10 +894,10 @@ final class Agent: ObservableObject {
     }
 
     /// Crops a capture to a region given in display points (top-left origin).
-    private static func crop(_ shot: CompanionScreenCapture, to r: CGRect) -> (data: Data, width: Int, height: Int)? {
-        guard let cg = NSBitmapImageRep(data: shot.imageData)?.cgImage else { return nil }
-        let sx = CGFloat(shot.screenshotWidthInPixels) / shot.displayFrame.width
-        let sy = CGFloat(shot.screenshotHeightInPixels) / shot.displayFrame.height
+    private static func crop(_ shot: CompanionScreenCapture, to r: CGRect, sharp: Bool = false) -> (data: Data, width: Int, height: Int)? {
+        guard let cg = NSBitmapImageRep(data: sharp ? shot.sharpData : shot.imageData)?.cgImage else { return nil }
+        let sx = CGFloat(cg.width) / shot.displayFrame.width
+        let sy = CGFloat(cg.height) / shot.displayFrame.height
         let px = CGRect(x: r.minX * sx, y: r.minY * sy, width: r.width * sx, height: r.height * sy).integral
         guard let c = cg.cropping(to: px),
               let d = NSBitmapImageRep(cgImage: c).representation(using: .jpeg, properties: [.compressionFactor: 0.85])

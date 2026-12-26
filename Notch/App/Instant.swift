@@ -311,6 +311,7 @@ enum Instant {
             MacStep.keysInOrder = false
             let (msg, failed) = await step.perform(mapping: nil)
             if failed { return msg }
+            if msg.hasPrefix("NOT DONE") { return "The page didn't move. It may already be at the end." }
             let reply = h.reply("")
             lastStep = (h.args, reply, Date())
             return reply

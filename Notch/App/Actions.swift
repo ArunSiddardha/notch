@@ -57,6 +57,7 @@ struct MacStep {
     /// The batch mixes shortcuts with typing (cmd+b, type, cmd+b): send the text as key events too, in the same
     /// queue as the shortcuts, so the app sees them in order (text inserted through Accessibility can overtake them).
     nonisolated(unsafe) static var keysInOrder = false
+    @MainActor private static var scrollByHand: Set<pid_t> = []
     private static var targetPID: pid_t? { MainActor.assumeIsolated { target?.processIdentifier } }
 
     /// Fallback only: bring the target app forward so real mouse/keyboard input reaches it.
@@ -161,27 +162,64 @@ struct MacStep {
             return await Self.readPage(value)
         case .scroll:
             guard Self.canControlInput else { return (Self.axMessage, true) }
-            // Scroll the content under (x,y) — or the middle of the screen — by about one page, smoothly.
-            let frame = mapping?.displayFrame ?? NSScreen.main?.frame ?? .zero
-            let p: CGPoint = (x >= 0 && y >= 0 && mapping != nil) ? Self.globalPoint(x, y, mapping!)
-                : CGPoint(x: frame.midX - (NSScreen.screens.first?.frame.minX ?? 0), y: (NSScreen.screens.first?.frame.maxY ?? frame.maxY) - frame.midY)
+            // Scroll what is under (x,y), or the middle of the app's own window, by about one page of that window. Then look:
+            // some apps ignore a scroll sent straight to them, so try the next way until the page really moves.
             let up = value.lowercased().contains("up")
-            let page = Int(frame.height * 0.8)
             let pid = Self.targetPID
-            if pid == nil {       // no known target: the old way (moves the pointer there)
-                CGEvent(mouseEventSource: Self.source, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
-                usleep(50_000)
+            let win = pid.flatMap { LiveMarks.frontWindow(of: $0) }
+            let frame = mapping?.displayFrame ?? NSScreen.main?.frame ?? .zero
+            let middle = win.map { CGPoint(x: $0.midX, y: $0.midY) } ?? Self.globalPoint(0, 0, ScreenMapping(displayFrame: frame, pointsPerPixelX: 1, pointsPerPixelY: 1, offset: CGPoint(x: frame.width / 2, y: frame.height / 2)))
+            var p = middle
+            if x >= 0, y >= 0, let mapping {
+                let g = Self.globalPoint(x, y, mapping)
+                if win?.contains(g) ?? true { p = g }
             }
-            var done = 0
-            while done < page {
-                let step = min(80, page - done)
-                if let e = CGEvent(scrollWheelEvent2Source: Self.source, units: .pixel, wheelCount: 1, wheel1: Int32(up ? step : -step), wheel2: 0, wheel3: 0) {
-                    if let pid { e.location = p; e.postToPid(pid) } else { e.post(tap: .cghidEventTap) }   // scroll that window, pointer stays put
+            let page = Int((win?.height ?? frame.height) * 0.75)
+            let on = pid.flatMap { LiveMarks.screen(ofFrontWindowOf: $0) }
+            let display = on?.screen.frame, area = on?.window ?? .zero
+            func look() async -> GrayImage? { if let display { return await LiveMarks.shared.grab(display) } else { return nil } }
+            func wheel(_ direct: Bool) async {
+                var done = 0
+                while done < page {
+                    let step = min(80, page - done)
+                    if let e = CGEvent(scrollWheelEvent2Source: Self.source, units: .pixel, wheelCount: 1, wheel1: Int32(up ? step : -step), wheel2: 0, wheel3: 0) {
+                        if direct, let pid {
+                            e.location = p
+                            // say which window it is for: without this Chrome throws the scroll away
+                            if let n = on?.number { for f in [UInt32(91), 92] { e.setIntegerValueField(CGEventField(rawValue: f)!, value: Int64(n)) } }
+                            e.postToPid(pid)
+                        } else { e.post(tap: .cghidEventTap) }
+                    }
+                    done += step
+                    try? await Task.sleep(nanoseconds: 12_000_000)
                 }
-                done += step
-                usleep(12_000)
+                try? await Task.sleep(nanoseconds: 350_000_000)
             }
-            return (up ? "Scrolled up a page." : "Scrolled down a page.", false)
+            let before = await look()
+            func moved() async -> Bool {
+                guard let before, let after = await look() else { return true }        // can't see: assume it worked, as before
+                return await LiveMarks.differ(before, after, in: area)
+            }
+            let word = up ? "up" : "down"
+            func done(_ how: String) -> (String, Bool) {
+                if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1" { print("SCROLL \(word): \(how)") }
+                return ("Scrolled \(word) a page.", false)
+            }
+            // Chrome and its relatives throw away scrolls sent straight to them; other apps are learned as they come.
+            let byHand = pid.map { Self.scrollByHand.contains($0) } ?? true
+                || (Self.target?.bundleIdentifier.map { Instant.browsers.contains($0) && !["com.apple.Safari", "org.mozilla.firefox"].contains($0) } ?? false)
+            if !byHand { await wheel(true); if await moved() { return done("sent to the app, pointer untouched") } }
+            // The way a hand does it: pointer over the page, scroll, pointer back.
+            let was = CGEvent(source: nil)?.location
+            CGEvent(mouseEventSource: Self.source, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
+            usleep(50_000)
+            await wheel(false)
+            if let was { CGEvent(mouseEventSource: Self.source, mouseType: .mouseMoved, mouseCursorPosition: was, mouseButton: .left)?.post(tap: .cghidEventTap) }
+            if await moved() { if let pid { Self.scrollByHand.insert(pid) }; return done("with the pointer over the page") }
+            _ = Self.press(up ? "pageup" : "pagedown", toPID: pid)
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            if await moved() { return done("with the page key") }
+            return ("NOT DONE: tried to scroll \(word) three ways and the page didn't move. It is probably at its \(up ? "top" : "end") already, or the part that scrolls is somewhere else (give x,y inside it). Don't say it scrolled.", false)
         }
     }
 

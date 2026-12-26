@@ -195,18 +195,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Dev: picture now, marks drawn 3 s later at "title,x,y,w,h|…" (display points), then their places twice a second.
             setvbuf(stdout, nil, _IONBF, 0)
             Task { @MainActor in
+                if let p = ProcessInfo.processInfo.environment["NOTCH_E2E_PID"].flatMap(Int32.init) { self.agent.setTargetForTests(NSRunningApplication(processIdentifier: p)) }
                 let (_, m) = await self.agent.captureForTests()
                 guard let m else { print("E2E no picture"); exit(1) }
-                print("E2E picture taken ref=\(m.ref != nil)")
+                print("E2E picture taken ref=\(m.ref != nil) display=\(Int(m.displayFrame.width))x\(Int(m.displayFrame.height)) points per pixel \(m.pointsPerPixelX)")
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
                 let els: [JSON] = r.split(separator: "|").map { q in
                     let v = q.split(separator: ",").map(String.init), k = Double(1 / m.pointsPerPixelX)
-                    return ["type": "highlight", "title": v[0], "x": Double(v[1])! * k, "y": Double(v[2])! * k, "width": Double(v[3])! * k, "height": Double(v[4])! * k]
+                    return ["type": "highlight", "title": v[0], "x": (Double(v[1])! - Double(m.offset.x)) * k, "y": (Double(v[2])! - Double(m.offset.y)) * k, "width": Double(v[3])! * k, "height": Double(v[4])! * k]
                 }
                 _ = self.overlay.show(spec: ["elements": els], mapping: m)
                 let c0 = clock(), w0 = Date()
-                for _ in 0..<150 { try? await Task.sleep(nanoseconds: 80_000_000); print("E2E \(String(format: "%.3f", Date().timeIntervalSince1970)) \(self.overlay.marksNow)") }
+                for _ in 0..<150 { try? await Task.sleep(nanoseconds: 80_000_000); print("E2E \(String(format: "%.3f", Date().timeIntervalSince1970)) \(self.overlay.marksNow) panel=\(Int(self.overlay.panel?.frame.width ?? 0))") }
                 print("E2E cpu while marks are up: \(String(format: "%.1f", Double(clock() - c0) / Double(CLOCKS_PER_SEC) / Date().timeIntervalSince(w0) * 100))% of one core"); exit(0)
+            }
+            return
+        }
+        if let r = ProcessInfo.processInfo.environment["NOTCH_SCROLL_TEST"] {
+            // Dev: "pid,down|up": the real scroll step on that app's window, then quit.
+            let v = r.split(separator: ",").map(String.init)
+            Task { @MainActor in
+                MacStep.target = NSRunningApplication(processIdentifier: pid_t(v[0]) ?? 0)
+                let t = Date()
+                let (msg, _) = await MacStep(["kind": "scroll", "value": v[1]])!.perform(mapping: nil)
+                print("SCROLL-TEST \(Int(Date().timeIntervalSince(t) * 1000)) ms: \(msg.prefix(60))"); fflush(stdout); exit(0)
             }
             return
         }

@@ -19,6 +19,10 @@ struct CompanionScreenCapture {
     let displayFrame: CGRect
     let screenshotWidthInPixels: Int
     let screenshotHeightInPixels: Int
+    /// Notch: the same moment at one pixel per point (or better), for reading text and for finding marks again. A tall or
+    /// very wide monitor is shrunk a lot for the model; small text is only readable here.
+    let sharpData: Data
+    let sharpWidth: Int
 }
 
 @MainActor
@@ -103,14 +107,20 @@ enum CompanionScreenCaptureUtility {
                 configuration.width = Int(CGFloat(maxDimension) * aspectRatio)
             }
 
-            let cgImage = try await SCScreenshotManager.captureImage(
-                contentFilter: filter,
-                configuration: configuration
-            )
-
-            guard let jpegData = NSBitmapImageRep(cgImage: cgImage)
-                    .representation(using: .jpeg, properties: [.compressionFactor: 0.8]) else {
-                continue
+            let modelSize = CGSize(width: configuration.width, height: configuration.height)
+            let sharper = max(1, displayFrame.width / modelSize.width)
+            configuration.width = Int((modelSize.width * sharper).rounded()); configuration.height = Int((modelSize.height * sharper).rounded())
+            let sharp = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration)
+            configuration.width = Int(modelSize.width); configuration.height = Int(modelSize.height)
+            guard let sharpData = NSBitmapImageRep(cgImage: sharp).representation(using: .jpeg, properties: [.compressionFactor: 0.8]) else { continue }
+            var jpegData = sharpData
+            if sharper > 1.01 {
+                guard let c = CGContext(data: nil, width: configuration.width, height: configuration.height, bitsPerComponent: 8, bytesPerRow: 0,
+                                        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { continue }
+                c.interpolationQuality = .high
+                c.draw(sharp, in: CGRect(origin: .zero, size: modelSize))
+                guard let small = c.makeImage(), let d = NSBitmapImageRep(cgImage: small).representation(using: .jpeg, properties: [.compressionFactor: 0.8]) else { continue }
+                jpegData = d
             }
 
             let screenLabel: String
@@ -130,7 +140,9 @@ enum CompanionScreenCaptureUtility {
                 displayHeightInPoints: Int(displayFrame.height),
                 displayFrame: displayFrame,
                 screenshotWidthInPixels: configuration.width,
-                screenshotHeightInPixels: configuration.height
+                screenshotHeightInPixels: configuration.height,
+                sharpData: sharpData,
+                sharpWidth: sharp.width
             ))
         }
 

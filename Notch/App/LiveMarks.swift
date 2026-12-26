@@ -18,11 +18,12 @@ import ScreenCaptureKit
 nonisolated final class GrayImage: @unchecked Sendable {
     let w: Int, h: Int
     let px: [Float]
+    private let small: Bool          // the quarter-size copy (searched everywhere, so it gets lookup tables)
     private(set) lazy var quarter: GrayImage? = w >= 80 && h >= 80 ? shrunk(4) : nil
     private lazy var sums: (s: [Double], q: [Double]) = integrals()
     private let lock = NSLock()
 
-    init(w: Int, h: Int, px: [Float]) { self.w = w; self.h = h; self.px = px }
+    init(w: Int, h: Int, px: [Float], small: Bool = false) { self.w = w; self.h = h; self.px = px; self.small = small }
 
     convenience init?(_ cg: CGImage, width: Int) {
         let w = width, h = Int((Double(cg.height) * Double(width) / Double(cg.width)).rounded())
@@ -71,7 +72,7 @@ nonisolated final class GrayImage: @unchecked Sendable {
                 }
             }
         }
-        return GrayImage(w: nw, h: nh, px: o)
+        return GrayImage(w: nw, h: nh, px: o, small: true)
     }
 
     private func integrals() -> ([Double], [Double]) {
@@ -88,7 +89,7 @@ nonisolated final class GrayImage: @unchecked Sendable {
     }
     /// mean and spread (standard deviation x sqrt n) of a window
     private func stats(_ x: Int, _ y: Int, _ pw: Int, _ ph: Int) -> (mean: Double, norm: Double) {
-        if w > 800 {                                     // full size: only a few windows are ever asked for, no tables
+        if !small {                                      // full size: only a few windows are ever asked for, no tables
             var s = 0.0, q = 0.0
             px.withUnsafeBufferPointer { p in
                 for j in 0..<ph {
@@ -248,18 +249,45 @@ final class LiveMarks {
         func image() async -> GrayImage? {
             if let decoded { return decoded }
             guard let j = jpeg else { return nil }
+            let width = LiveMarks.width(of: display)
             let g = await Task.detached { () -> GrayImage? in
-                guard let cg = NSBitmapImageRep(data: j)?.cgImage, let g = GrayImage(cg, width: LiveMarks.width) else { return nil }
+                guard let cg = NSBitmapImageRep(data: j)?.cgImage, let g = GrayImage(cg, width: width) else { return nil }
                 g.prepare(); return g
             }.value
             decoded = g; jpeg = nil
             return g
         }
     }
-    nonisolated static let width = 1600
+    /// One pixel per point on every monitor, wide, tall or turned on its side.
+    nonisolated static func width(of display: CGRect) -> Int { Int(display.width.rounded()) }
+    nonisolated static let testWidth = 1600
 
     /// Every scroll the user made, added up (points). A reference remembers the total when it was taken.
     private(set) var scrolled = CGPoint.zero
+    /// A monitor was added, removed or rearranged: nothing remembered about the old layout holds.
+    func displaysChanged() { lastFound = nil }
+
+    /// The monitor most of the app's front window is on (AppKit frame), and that window in its points, top-left origin.
+    static func screen(ofFrontWindowOf pid: pid_t) -> (screen: NSScreen, window: CGRect, number: Int)? {
+        guard let (w, number) = frontWindowAndNumber(of: pid), let main = NSScreen.screens.first else { return nil }
+        let best = NSScreen.screens.map { s -> (NSScreen, CGRect, CGFloat) in
+            let f = CGRect(x: s.frame.minX, y: main.frame.height - s.frame.maxY, width: s.frame.width, height: s.frame.height)   // top-left origin
+            let i = f.intersection(w); return (s, f, i.isNull ? 0 : i.width * i.height)
+        }.max { $0.2 < $1.2 }
+        guard let (s, f, area) = best, area > 0 else { return nil }
+        return (s, w.offsetBy(dx: -f.minX, dy: -f.minY), number)
+    }
+    /// The app's front window on the whole desktop (top-left origin, as mouse events use).
+    static func frontWindow(of pid: pid_t) -> CGRect? { frontWindowAndNumber(of: pid)?.0 }
+    private static func frontWindowAndNumber(of pid: pid_t) -> (CGRect, Int)? {
+        let l = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        for w in l where (w[kCGWindowOwnerPID as String] as? pid_t) == pid && (w[kCGWindowLayer as String] as? Int) == 0 {
+            guard let d = w[kCGWindowBounds as String] as? NSDictionary, let r = CGRect(dictionaryRepresentation: d), r.width > 150, r.height > 120 else { continue }
+            return (r, w[kCGWindowNumber as String] as? Int ?? 0)
+        }
+        return nil
+    }
+
     func noteScroll(dx: CGFloat, dy: CGFloat) { scrolled.x += dx; scrolled.y += dy }
 
     private var lastFound: (Int, Int)?
@@ -269,7 +297,7 @@ final class LiveMarks {
     /// How far the thing in `rect` (points on that display) has moved since the picture was taken.
     func locate(_ rect: CGRect, since ref: Reference, on now: GrayImage) async -> Place {
         guard let old = await ref.image() else { return .unknown }
-        let k = CGFloat(Self.width) / ref.display.width
+        let k = CGFloat(Self.width(of: ref.display)) / ref.display.width
         let byScroll = CGSize(width: scrolled.x - ref.scrolled.x, height: scrolled.y - ref.scrolled.y)
         let r = CGRect(x: rect.minX * k, y: rect.minY * k, width: rect.width * k, height: rect.height * k)
         let hint = (Int((byScroll.width * k).rounded()), Int((byScroll.height * k).rounded()))
@@ -291,9 +319,23 @@ final class LiveMarks {
             return b == Bundle.main.bundleIdentifier || b.map { Privacy.privateBundleIDs.contains($0) } ?? false
         }
         let cfg = SCStreamConfiguration()
-        cfg.width = Self.width; cfg.height = Int(CGFloat(Self.width) * display.height / display.width); cfg.showsCursor = false
+        let width = Self.width(of: display)
+        cfg.width = width; cfg.height = Int(display.height.rounded()); cfg.showsCursor = false
         guard let cg = try? await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(display: d, excludingWindows: hide), configuration: cfg) else { return nil }
-        return await Task.detached { let g = GrayImage(cg, width: LiveMarks.width); g?.prepare(); return g }.value
+        return await Task.detached { let g = GrayImage(cg, width: width); g?.prepare(); return g }.value
+    }
+
+    /// Two looks at the same screen: did a real part of it change?
+    /// Only inside `area` (points on that monitor): a video or a clock in another window doesn't count.
+    static func differ(_ a: GrayImage, _ b: GrayImage, in area: CGRect) async -> Bool {
+        await Task.detached {
+            guard let p = a.quarter, let q = b.quarter, p.px.count == q.px.count else { return true }
+            let x0 = max(0, Int(area.minX / 4)), x1 = min(p.w, Int(area.maxX / 4)), y0 = max(0, Int(area.minY / 4)), y1 = min(p.h, Int(area.maxY / 4))
+            guard x1 > x0, y1 > y0 else { return true }
+            var n = 0
+            for y in y0..<y1 { for x in x0..<x1 where abs(p.px[y * p.w + x] - q.px[y * p.w + x]) > 12 { n += 1 } }
+            return n > (x1 - x0) * (y1 - y0) / 50
+        }.value
     }
 
     /// Has the screen changed since that picture? (more than a blinking cursor or a clock)
@@ -312,7 +354,7 @@ final class LiveMarks {
         let names = Set(all.map { String($0.page.split(separator: " ")[0]) }).sorted()
         let cs = all.filter { c in half == nil || names.firstIndex(of: String(c.page.split(separator: " ")[0]))! % 2 == half! }
         nonisolated func img(_ f: String) -> GrayImage? {
-            guard let x = FileManager.default.contents(atPath: dir + "/" + f), let cg = NSBitmapImageRep(data: x)?.cgImage, let g = GrayImage(cg, width: LiveMarks.width) else { return nil }
+            guard let x = FileManager.default.contents(atPath: dir + "/" + f), let cg = NSBitmapImageRep(data: x)?.cgImage, let g = GrayImage(cg, width: LiveMarks.testWidth) else { return nil }
             g.prepare(); return g
         }
         // one pair of pictures at a time per worker, so memory stays small

@@ -181,6 +181,17 @@ final class OverlayController {
         moveToScreen(NSScreen.main?.notchFrame ?? .zero)
         p.orderFrontRegardless()
 
+        // A monitor plugged in, unplugged, switched or turned: old marks point at nothing now.
+        observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                LiveMarks.shared.displaysChanged()
+                self.drawing?.cancel(); self.drawingDone = true; self.clearPointing()
+                let s = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main
+                if let s { self.moveToScreen(s.notchFrame) }
+                self.onScreensChanged?()
+            }
+        })
         setTick(fast: false)
         let ws = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
@@ -188,7 +199,13 @@ final class OverlayController {
                 MainActor.assumeIsolated {
                     let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
                     guard app?.bundleIdentifier != Bundle.main.bundleIdentifier else { return }
-                    self?.clearPointing()
+                    // Apps open and quit in the background all day: only leaving the app the marks are about clears them.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                        guard let self else { return }
+                        let front = NSWorkspace.shared.frontmostApplication
+                        if front?.processIdentifier == self.marksApp || front?.bundleIdentifier == Bundle.main.bundleIdentifier { return }
+                        self.clearPointing()
+                    }
                 }
             })
         }
@@ -235,6 +252,10 @@ final class OverlayController {
 
     /// The user scrolled (the agent refreshes its picture if they are still talking).
     var onUserScroll: (() -> Void)?
+    /// Monitors changed: a picture taken before is no good.
+    var onScreensChanged: (() -> Void)?
+    /// The app that was in front when the marks were asked for.
+    private var marksApp: pid_t?
     /// Marks whose place isn't on screen right now.
     private var away: [OverlayElement] = []
     private var recheck: Task<Void, Never>?
@@ -398,6 +419,7 @@ final class OverlayController {
             parsed.append(el)
         }
         moveToScreen(mapping.displayFrame)
+        if let f = NSWorkspace.shared.frontmostApplication, f.bundleIdentifier != Bundle.main.bundleIdentifier { marksApp = f.processIdentifier }
         if parsed.contains(where: { $0.kind == .highlight || $0.kind == .point }) { Sounds.play(.point) }   // Full only
         // Only one live 3D scene at a time (memory): a new 3D graphic replaces an older one.
         if parsed.contains(where: { $0.kind == .graphic && $0.html.contains("Kit3D") }) {
@@ -818,6 +840,7 @@ final class OverlayController {
 
     /// Clear only the pointing marks; keep explanations on screen.
     private func clearPointing() {
+        if ProcessInfo.processInfo.environment["NOTCH_LOG"] == "1", !away.isEmpty || !model.elements.isEmpty || !drawingDone { print("MARKS cleared by \(Thread.callStackSymbols.dropFirst().prefix(3).map { $0.split(separator: " ").dropFirst(3).first.map(String.init) ?? "" })") }
         forgetAway()
         let keep = model.elements.filter { Self.lasting.contains($0.kind) || $0.pinned }
         if keep.count != model.elements.count { model.elements = keep }
@@ -950,7 +973,8 @@ final class OverlayController {
         if !busy { return }   // hidden: don't chase the mouse (no SwiftUI work at all)
         switch mode {
         case .following:
-            if model.elements.isEmpty,
+            // never while something is waiting to be drawn: the marks belong to the monitor the question was about
+            if model.elements.isEmpty, drawingDone, away.isEmpty,
                let s = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }),
                s.notchFrame != panel?.frame {
                 moveToScreen(s.notchFrame)
