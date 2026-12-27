@@ -185,6 +185,10 @@ final class OverlayController {
         observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                // macOS also sends this when nothing moved (the Dock, a colour profile): only a new layout counts.
+                let now = NSScreen.screens.map(\.frame)
+                guard now != self.layout else { return }
+                self.layout = now
                 LiveMarks.shared.displaysChanged()
                 self.drawing?.cancel(); self.drawingDone = true; self.clearPointing()
                 let s = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main
@@ -254,6 +258,8 @@ final class OverlayController {
     var onUserScroll: (() -> Void)?
     /// Monitors changed: a picture taken before is no good.
     var onScreensChanged: (() -> Void)?
+    /// Where the monitors are, to tell a real change from a false alarm.
+    private var layout = NSScreen.screens.map(\.frame)
     /// The app that was in front when the marks were asked for.
     private var marksApp: pid_t?
     /// Marks whose place isn't on screen right now.
