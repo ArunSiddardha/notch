@@ -180,7 +180,8 @@ enum Instant {
         switch h.command {
         case "quick.click":
             if let r = QuickClick.tryClick(h.args) { return r }
-            return await TextClick.tryClick(h.args, allowedToLook: allowedToLook)
+            if let r = await TextClick.tryClick(h.args, allowedToLook: allowedToLook) { return r }
+            return await FastClicks.tryClick(h.args, allowedToLook: allowedToLook)      // only if the user switched it on
         case "menu.item":
             return QuickClick.tryMenu(h.args)
         case "mac.search", "mac.find", "mac.type":

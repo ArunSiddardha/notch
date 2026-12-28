@@ -403,6 +403,7 @@ final class Agent: ObservableObject {
         // No prompt-cache warm-up: measured 15 Dec, Claude Code's cache was still warm after 5.5 min idle, and a
         // warm-up running while the user talks competed with the real question (slower, not faster).
         if voiceOn && Narrator.engine == "builtin" { LocalVoice.shared.warmUp() }
+        FastClicks.shared.wake()              // only if the user switched "Faster clicks" on
         // Start Claude for the two likeliest kinds of question (something to explain, something to do). Whichever
         // matches is used; nothing is sent and no tokens are spent until then.
         if settings.provider == "subscription" {

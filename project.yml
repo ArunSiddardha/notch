@@ -25,13 +25,21 @@ targets:
         product: FluidAudio
       - package: Sparkle
         product: Sparkle
+    postBuildScripts:
+      # The optional "Faster clicks" helper, if NotchClick/build.sh has been run. Without it the feature isn't offered.
+      - name: Copy the click helper
+        basedOnDependencyAnalysis: false
+        script: |
+          H="$SRCROOT/build/helper/NotchClick.app"
+          D="$TARGET_BUILD_DIR/$WRAPPER_NAME/Contents/Helpers"
+          if [ -d "$H" ]; then mkdir -p "$D" && ditto "$H" "$D/NotchClick.app"; fi
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.feynixai.notch
         PRODUCT_NAME: Notch
         SWIFT_VERSION: "5.0"
-        MARKETING_VERSION: "0.1.16"
-        CURRENT_PROJECT_VERSION: "18"
+        MARKETING_VERSION: "0.1.17"
+        CURRENT_PROJECT_VERSION: "19"
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: J3JQ6D6LG4
         ENABLE_HARDENED_RUNTIME: YES

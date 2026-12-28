@@ -228,6 +228,16 @@ Skills are linked in read-only, nothing is copied, and a skill you already have 
 
 Only a short summary goes with each request. Nothing is copied to a server of ours, because there isn't one.
 
+## Faster clicks, optional
+
+Notch clicks buttons with a name, and words on the screen, on your Mac without waiting for Claude. For icons with no name you can add a small open model: **Settings > Faster clicks > Download 2.5 GB**. It is off unless you turn it on.
+
+- **What it is:** [UI-Venus-1.5-2B](https://huggingface.co/mlx-community/UI-Venus-1.5-2B-6bit) (Apache 2.0), running on your Mac with Apple's MLX. Pictures of your screen don't leave the Mac for this step and are never written to disk.
+- **What it needs:** a Mac with 16 GB of memory or more. It uses about 4 GB while it works and gives it back after three minutes.
+- **How good it is:** on 138 things to click on 15 pages it pressed the right one 108 times, a wrong one 20 times and left 10 to Claude. Asked for 138 things that weren't on the page, it left 110 to Claude. In Notch it is only tried after the button names and the words on screen, and only presses things that can be pressed.
+- **What it never does:** anything that looks like sending, paying or deleting. Those go to Claude, which asks you first.
+- **Changed your mind?** "Turn off and delete" removes it completely.
+
 ## Let your other agents use Notch
 
 Hermes, Claude Code, Codex, Cursor or any agent that speaks MCP can use Notch as its eyes and hands on your Mac. It can read the front window, click, type, press keys, run Notch's instant commands, show you a message in the notch, or ask you a yes/no question there.

@@ -222,6 +222,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             return
         }
+        if let q = ProcessInfo.processInfo.environment["NOTCH_FASTCLICK_FILE"] {
+            // Dev: "picture.png|thing|thing…": what the installed helper answers. Nothing is captured or clicked.
+            let v = q.split(separator: "|").map(String.init)
+            Task { @MainActor in
+                print("FASTCLICK-TEST state \(FastClicks.shared.state) canRun \(FastClicks.canRun)")
+                if ProcessInfo.processInfo.environment["NOTCH_FASTCLICK_DOWNLOAD"] == "1" {
+                    FastClicks.shared.turnOn(); let t = Date()
+                    while Date().timeIntervalSince(t) < 500 { if case .failed(let w) = FastClicks.shared.state { print("download failed: \(w)"); break }; if FastClicks.shared.state == .ready { print("downloaded and checked in \(Int(Date().timeIntervalSince(t))) s"); break }; try? await Task.sleep(nanoseconds: 500_000_000) }
+                }
+                let png = FileManager.default.contents(atPath: v[0]) ?? Data()
+                for c in v.dropFirst() { let t = Date(); let p = await FastClicks.shared.find(c, in: png); print("FASTCLICK-TEST '\(c)' -> \(p.map { String(format: "%.3f,%.3f", $0.x, $0.y) } ?? "not there") \(Int(Date().timeIntervalSince(t) * 1000)) ms") }
+                if ProcessInfo.processInfo.environment["NOTCH_FASTCLICK_DELETE"] == "1" { FastClicks.shared.turnOff(); print("FASTCLICK-TEST after turning off: \(FastClicks.shared.state)") }
+                fflush(stdout); exit(0)
+            }
+            return
+        }
         if let k = ProcessInfo.processInfo.environment["NOTCH_COMBOS_TEST"] {
             print("COMBOS \(AgentBridge.combos(k).map { $0.sorted() })"); fflush(stdout); exit(0)
         }

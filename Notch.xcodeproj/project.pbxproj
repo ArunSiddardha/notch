@@ -29,6 +29,7 @@
 		1D9C7DFEBD049EE59DFDC25C /* DemoRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84A18550719D13CEB7C809A4 /* DemoRecorder.swift */; };
 		1E5A9A6273929F33B9462EB4 /* ExplainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02DC0FB4F3DD395649D88202 /* ExplainerView.swift */; };
 		1E7846C59ED2DB107F9CC8F5 /* CompanionScreenCaptureUtility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58D19D4EFD0D7EDFC73936EB /* CompanionScreenCaptureUtility.swift */; };
+		1E8A3AF23654176FE8E99FDA /* FastClicks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 814F4C2D4BD67125FC92AC18 /* FastClicks.swift */; };
 		1ECE3056E4BCB20CF64C4828 /* PersonalContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5026CF59728E4B1400BE8431 /* PersonalContext.swift */; };
 		1F487C44E6EE83F1086A22C8 /* WebGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97276AB2F3449ECAA5BDBD7D /* WebGuide.swift */; };
 		1FB42486D011CBAEE9F6EBB4 /* DownloadsModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D67AD25042FC693D667B425 /* DownloadsModule.swift */; };
@@ -228,6 +229,7 @@
 		7E5553944BA16EFC830ECFC5 /* QuickClick.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickClick.swift; sourceTree = "<group>"; };
 		7F7D73AFB1536DF801DAB3ED /* RecapModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapModule.swift; sourceTree = "<group>"; };
 		80A9AF7A982F82F3E4C0F9A5 /* Virgil-LICENSE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "Virgil-LICENSE.md"; sourceTree = "<group>"; };
+		814F4C2D4BD67125FC92AC18 /* FastClicks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FastClicks.swift; sourceTree = "<group>"; };
 		820D0739B47A1A7F52169C97 /* Memory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Memory.swift; sourceTree = "<group>"; };
 		821AD5E7C2736793CA29381C /* NowPlayingModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingModule.swift; sourceTree = "<group>"; };
 		822275CDAE52B0B6578CC883 /* SystemModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemModule.swift; sourceTree = "<group>"; };
@@ -412,6 +414,7 @@
 				1CA84F564FF2A0EE0F8F4CA9 /* DevExploreTest.swift */,
 				86E05A031CB1D0045AD4ED18 /* DrawMode.swift */,
 				02DC0FB4F3DD395649D88202 /* ExplainerView.swift */,
+				814F4C2D4BD67125FC92AC18 /* FastClicks.swift */,
 				D0F57CBCBAA5AE03657D23B3 /* FileReader.swift */,
 				E0992C6731163CD63A3C91CA /* Freehand.swift */,
 				E89930D164209285B03D31C0 /* Glass.swift */,
@@ -565,6 +568,7 @@
 				992986C2D8BB6365FECB7A27 /* Sources */,
 				429B9751365801CDB5177D81 /* Resources */,
 				02390BDD89BD5D81A08169A9 /* Frameworks */,
+				A793CDC5143F32A2DA99BED4 /* Copy the click helper */,
 			);
 			buildRules = (
 			);
@@ -658,6 +662,28 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		A793CDC5143F32A2DA99BED4 /* Copy the click helper */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copy the click helper";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "H=\"$SRCROOT/build/helper/NotchClick.app\"\nD=\"$TARGET_BUILD_DIR/$WRAPPER_NAME/Contents/Helpers\"\nif [ -d \"$H\" ]; then mkdir -p \"$D\" && ditto \"$H\" \"$D/NotchClick.app\"; fi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		992986C2D8BB6365FECB7A27 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -696,6 +722,7 @@
 				1FB42486D011CBAEE9F6EBB4 /* DownloadsModule.swift in Sources */,
 				F04105E619FB6AE161574CA7 /* DrawMode.swift in Sources */,
 				1E5A9A6273929F33B9462EB4 /* ExplainerView.swift in Sources */,
+				1E8A3AF23654176FE8E99FDA /* FastClicks.swift in Sources */,
 				F586736A043D0CF5FCEC5633 /* FileReader.swift in Sources */,
 				5ED12508551B5BED4183B35E /* FocusModule.swift in Sources */,
 				6A9462239D66530937CDCF5B /* Freehand.swift in Sources */,
@@ -912,7 +939,7 @@
 				CODE_SIGN_ENTITLEMENTS = Notch/Notch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = J3JQ6D6LG4;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -921,7 +948,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.1.16;
+				MARKETING_VERSION = 0.1.17;
 				PRODUCT_BUNDLE_IDENTIFIER = com.feynixai.notch;
 				PRODUCT_NAME = Notch;
 				SDKROOT = macosx;
@@ -936,7 +963,7 @@
 				CODE_SIGN_ENTITLEMENTS = Notch/Notch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = J3JQ6D6LG4;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -945,7 +972,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.1.16;
+				MARKETING_VERSION = 0.1.17;
 				PRODUCT_BUNDLE_IDENTIFIER = com.feynixai.notch;
 				PRODUCT_NAME = Notch;
 				SDKROOT = macosx;

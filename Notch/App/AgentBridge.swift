@@ -219,6 +219,7 @@ final class AgentBridge {
             guard await settledFront(app) else { return err("The front app changed, so nothing was clicked.") }
             if let r = QuickClick.tryClick(t, allowRisky: risky) { return ok(r) }
             if let r = await TextClick.tryClick(t, allowedToLook: true, allowRisky: risky) { return ok(r) }
+            if !risky, let r = await FastClicks.tryClick(t, allowedToLook: true) { return ok(r) }
             return err("No clear match for \"\(t)\". Call notch_look to see the names on screen.")
 
         case "notch_type":

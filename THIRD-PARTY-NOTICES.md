@@ -27,3 +27,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Optional "Faster clicks" helper (NotchClick)
+
+- mlx-swift and mlx-swift-lm, Copyright (c) 2023-2026 ml-explore, MIT License. https://github.com/ml-explore
+- swift-transformers, Copyright Hugging Face, Apache License 2.0. https://github.com/huggingface/swift-transformers
+
+The model UI-Venus-1.5-2B (inclusionAI, Apache License 2.0; MLX conversion by mlx-community) is not part of Notch. It is downloaded from Hugging Face only if the user asks for it.
