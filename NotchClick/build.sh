@@ -13,6 +13,10 @@ if [ -d "$A" ]; then mkdir -p "$D/old" && mv "$A" "$D/old/NotchClick-$(date +%s)
 mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources"
 cp "$R/NotchClick" "$A/Contents/MacOS/NotchClick"
 strip -x "$A/Contents/MacOS/NotchClick" 2>/dev/null || true
+# macOS 14 and 15 don't have this Swift library; newer ones use their own copy.
+mkdir -p "$A/Contents/Frameworks"
+cp "$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-6.2/macosx/libswiftCompatibilitySpan.dylib" "$A/Contents/Frameworks/"
+install_name_tool -add_rpath @executable_path/../Frameworks "$A/Contents/MacOS/NotchClick" 2>/dev/null
 for b in "$R"/*.bundle; do ditto "$b" "$A/Contents/Resources/$(basename "$b")"; done
 cat > "$A/Contents/Info.plist" <<'PL'
 <?xml version="1.0" encoding="UTF-8"?>

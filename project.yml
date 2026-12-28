@@ -32,7 +32,7 @@ targets:
         script: |
           H="$SRCROOT/build/helper/NotchClick.app"
           D="$TARGET_BUILD_DIR/$WRAPPER_NAME/Contents/Helpers"
-          if [ -d "$H" ]; then mkdir -p "$D" && ditto "$H" "$D/NotchClick.app"; fi
+          if [ -d "$H" ]; then rm -rf "$D/NotchClick.app" && mkdir -p "$D" && ditto "$H" "$D/NotchClick.app"; fi
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.feynixai.notch

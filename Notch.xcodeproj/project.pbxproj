@@ -680,7 +680,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "H=\"$SRCROOT/build/helper/NotchClick.app\"\nD=\"$TARGET_BUILD_DIR/$WRAPPER_NAME/Contents/Helpers\"\nif [ -d \"$H\" ]; then mkdir -p \"$D\" && ditto \"$H\" \"$D/NotchClick.app\"; fi\n";
+			shellScript = "H=\"$SRCROOT/build/helper/NotchClick.app\"\nD=\"$TARGET_BUILD_DIR/$WRAPPER_NAME/Contents/Helpers\"\nif [ -d \"$H\" ]; then rm -rf \"$D/NotchClick.app\" && mkdir -p \"$D\" && ditto \"$H\" \"$D/NotchClick.app\"; fi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
