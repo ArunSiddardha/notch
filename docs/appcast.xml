@@ -6,14 +6,14 @@
     <description>Notch updates</description>
     <language>en</language>
     <item>
-      <title>Notch 0.1.16</title>
-      <pubDate>Mon, 28 Dec 2026 01:51:52 GMT</pubDate>
-      <sparkle:version>18</sparkle:version>
-      <sparkle:shortVersionString>0.1.16</sparkle:shortVersionString>
+      <title>Notch 0.1.17</title>
+      <pubDate>Mon, 28 Dec 2026 05:56:52 GMT</pubDate>
+      <sparkle:version>19</sparkle:version>
+      <sparkle:shortVersionString>0.1.17</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
-      <sparkle:releaseNotesLink>https://github.com/ArunSiddardha/notch/releases/tag/v0.1.16</sparkle:releaseNotesLink>
-      <description><![CDATA[<ul><li>Scrolling works in Chrome</li><li>Marks appear on the right monitor</li><li>Marks no longer disappear when other apps open or quit</li></ul>]]></description>
-      <enclosure url="https://github.com/ArunSiddardha/notch/releases/download/v0.1.16/Notch.dmg" length="23651914" type="application/octet-stream" sparkle:edSignature="joXbLDZfLFMPd2YXE66bMrx8Qx1JB7VpLEWghVqXYponpOwOSYgZ8nZajwM4QEudGCqdV9nc6vt/KGvgoryKDA=="/>
+      <sparkle:releaseNotesLink>https://github.com/ArunSiddardha/notch/releases/tag/v0.1.17</sparkle:releaseNotesLink>
+      <description><![CDATA[<ul><li>Optional faster clicks: a small open model that finds icons on your Mac (off unless you turn it on)</li></ul>]]></description>
+      <enclosure url="https://github.com/ArunSiddardha/notch/releases/download/v0.1.17/Notch.dmg" length="34936444" type="application/octet-stream" sparkle:edSignature="R2sKHSambGAnZUSGrDVqxmlm0sojatIZYuVP+m0yhmYRWuL3IwH3f4qqb7/CaqumAerVqGwnasS6RVRPucGYBg=="/>
     </item>
   </channel>
 </rss>
