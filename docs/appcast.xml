@@ -6,14 +6,14 @@
     <description>Notch updates</description>
     <language>en</language>
     <item>
-      <title>Notch 0.1.15</title>
-      <pubDate>Fri, 25 Dec 2026 21:15:37 GMT</pubDate>
-      <sparkle:version>17</sparkle:version>
-      <sparkle:shortVersionString>0.1.15</sparkle:shortVersionString>
+      <title>Notch 0.1.16</title>
+      <pubDate>Mon, 28 Dec 2026 01:51:52 GMT</pubDate>
+      <sparkle:version>18</sparkle:version>
+      <sparkle:shortVersionString>0.1.16</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
-      <sparkle:releaseNotesLink>https://github.com/ArunSiddardha/notch/releases/tag/v0.1.15</sparkle:releaseNotesLink>
-      <description><![CDATA[<ul><li>Marks stay on the thing they point at when you scroll</li><li>Claude sees your current screen</li><li>Answers start sooner</li></ul>]]></description>
-      <enclosure url="https://github.com/ArunSiddardha/notch/releases/download/v0.1.15/Notch.dmg" length="23612595" type="application/octet-stream" sparkle:edSignature="5AcC7DpbNMdR3WJwXsRk/e1GimSiz/7HFa/Tl/ECdJRJRTccAad+IbCdlzcM72rUXstcJhOSnXzjL24TEPU2BQ=="/>
+      <sparkle:releaseNotesLink>https://github.com/ArunSiddardha/notch/releases/tag/v0.1.16</sparkle:releaseNotesLink>
+      <description><![CDATA[<ul><li>Scrolling works in Chrome</li><li>Marks appear on the right monitor</li><li>Marks no longer disappear when other apps open or quit</li></ul>]]></description>
+      <enclosure url="https://github.com/ArunSiddardha/notch/releases/download/v0.1.16/Notch.dmg" length="23651914" type="application/octet-stream" sparkle:edSignature="joXbLDZfLFMPd2YXE66bMrx8Qx1JB7VpLEWghVqXYponpOwOSYgZ8nZajwM4QEudGCqdV9nc6vt/KGvgoryKDA=="/>
     </item>
   </channel>
 </rss>
